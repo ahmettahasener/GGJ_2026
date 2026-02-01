@@ -83,6 +83,13 @@ namespace GGJ_2026.Managers
             {
                 GameManager.Instance.ChangeState(GameState.Gameplay);
             }
+
+            // Notification
+            if (GGJ_2026.UI.InfoPopupManager.Instance != null)
+            {
+                GGJ_2026.UI.InfoPopupManager.Instance.QueueNotification(mask.MaskName, mask.Icon, Color.white);
+            }
+            
             cardSelectedEvent?.Invoke();
         }
 

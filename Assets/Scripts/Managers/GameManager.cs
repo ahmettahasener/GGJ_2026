@@ -214,7 +214,7 @@ namespace GGJ_2026.Managers
             if (ResourceManager.Instance != null)
             {
                 // 1. Sanity Drop
-                float sanityDrop = 10f + UnityEngine.Random.Range(0f, 10f);
+                float sanityDrop = 15f + UnityEngine.Random.Range(0f, 5f);
                 ResourceManager.Instance.ModifySanity(-sanityDrop);
                 if (GGJ_2026.UI.InfoPopupManager.Instance != null) GGJ_2026.UI.InfoPopupManager.Instance.NotifySanity(-sanityDrop);
 
