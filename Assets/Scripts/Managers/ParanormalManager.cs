@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections;
 
 namespace GGJ_2026.Managers
@@ -17,7 +17,7 @@ namespace GGJ_2026.Managers
         [SerializeField] private JumpscareManager _jumpscareManager;
 
         [Header("Audio")]
-        [SerializeField] private AudioSource _audioSource; // Paranormal olaylar i�in tek AudioSource
+        [SerializeField] private AudioSource _audioSource; // Paranormal olaylar için tek AudioSource
 
         private float _timer;
         private float _currentInterval;
@@ -68,11 +68,23 @@ namespace GGJ_2026.Managers
 
         private void TriggerEvent(float sanity)
         {
-            int roll = Random.Range(0, 4);
+            int roll = -1;
 
             if (sanity < 30f)
             {
-                roll = Random.Range(0, 5);
+                // %30 altı → her zaman jumpscare
+                roll = 3;
+            }
+            else if (sanity <= 60f)
+            {
+                // %30 - %60 arası → sadece 1, 2, 4
+                int[] possibleEvents = { 1, 2, 4 };
+                roll = possibleEvents[Random.Range(0, possibleEvents.Length)];
+            }
+            else
+            {
+                // Bu noktaya normalde düşmez ama güvenlik için
+                roll = Random.Range(0, 3);
             }
 
             Debug.Log($"Paranormal Event Triggered! (Roll: {roll}, Sanity: {sanity:F1})");
@@ -80,7 +92,6 @@ namespace GGJ_2026.Managers
             switch (roll)
             {
                 case 0:
-                    // Whispers - Kendi AudioSource'unu kullan
                     if (SoundManager.Instance != null)
                     {
                         SoundManager.Instance.PlayRandomSoundFromGroup(_audioSource, "Ambience_Creepy");
@@ -88,7 +99,6 @@ namespace GGJ_2026.Managers
                     break;
 
                 case 1:
-                    // Bang/Knock - Kendi AudioSource'unu kullan
                     if (SoundManager.Instance != null)
                     {
                         SoundManager.Instance.PlayRandomSoundFromGroup(_audioSource, "Jumpscare_Soft");
@@ -96,12 +106,10 @@ namespace GGJ_2026.Managers
                     break;
 
                 case 2:
-                    // Lights Flicker
                     StartCoroutine(FlickerLights());
                     break;
 
                 case 3:
-                    // Jumpscare
                     if (_jumpscareManager != null)
                     {
                         _jumpscareManager.TriggerRandomJumpscare();
@@ -109,7 +117,6 @@ namespace GGJ_2026.Managers
                     break;
 
                 case 4:
-                    // Intense - Kendi AudioSource'unu kullan
                     if (SoundManager.Instance != null)
                     {
                         SoundManager.Instance.PlayRandomSoundFromGroup(_audioSource, "Jumpscare_Loud");
@@ -118,6 +125,7 @@ namespace GGJ_2026.Managers
                     break;
             }
         }
+
 
         private IEnumerator FlickerLights(bool heavy = false)
         {

@@ -463,6 +463,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Managers
       objectReference: {fileID: 0}
+    - target: {fileID: 3127710463092106786, guid: dfb4894224dbabd489c7fa540bbe2f0c, type: 3}
+      propertyPath: _audioSource
+      value: 
+      objectReference: {fileID: 978835725}
     - target: {fileID: 3521499870555766491, guid: dfb4894224dbabd489c7fa540bbe2f0c, type: 3}
       propertyPath: _audioSource
       value: 
