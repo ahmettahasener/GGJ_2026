@@ -13,6 +13,7 @@ namespace GGJ_2026.UI
         [SerializeField] private GameObject _mainMenuPanel;
         [SerializeField] private GameObject _tutorialPanel;
         [SerializeField] private GameObject _gameOverPanel;
+        [SerializeField] private GameObject _gameWinPanel;
 
         [Header("Main Menu Buttons")]
         [SerializeField] private Button _playButton;
@@ -162,6 +163,7 @@ namespace GGJ_2026.UI
             SetPanelActive(_mainMenuPanel, false);
             SetPanelActive(_tutorialPanel, false);
             SetPanelActive(_gameOverPanel, true);
+            SetPanelActive(_gameWinPanel, false);
 
             SetPlayerControl(false);
             UnlockCursor();
@@ -174,7 +176,8 @@ namespace GGJ_2026.UI
             // You can create a separate Win Panel or reuse GameOver with different text
             SetPanelActive(_mainMenuPanel, false);
             SetPanelActive(_tutorialPanel, false);
-            SetPanelActive(_gameOverPanel, true);
+            SetPanelActive(_gameOverPanel, false);
+            SetPanelActive(_gameWinPanel, true);
 
             SetPlayerControl(false);
             UnlockCursor();
