@@ -109,7 +109,7 @@ namespace GGJ_2026.Machines
 
             //Debug.Log($"Radio Mini-game Started. Target Y: {randomY} (Range: +/- {safeRangeY})");
 
-            PlayMachineSound(_startSound);
+            if(_startSound != null) PlayMachineSound(_startSound);
         }
 
         // Called when 10s ends
@@ -276,7 +276,7 @@ namespace GGJ_2026.Machines
             }
             if (_successTimer > _sessionDuration * 0.5f) // %50+ başarı
             {
-                PlayMachineSound(_successSound);
+               if(_successSound != null) PlayMachineSound(_successSound);
             }
         }
 

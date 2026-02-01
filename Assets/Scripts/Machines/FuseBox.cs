@@ -20,6 +20,7 @@ namespace GGJ_2026.Machines
 
         [SerializeField] AudioClip fuseExplosion;
         [SerializeField] AudioClip fuseFix;
+        [SerializeField] AudioClip fuseBtn;
 
         private bool[] _switchStates; // true = ON (50), false = OFF (-50)
         private Coroutine _doorCoroutine;
@@ -157,6 +158,8 @@ namespace GGJ_2026.Machines
             {
                 float angle = isOn ? 50f : -50f;
                 _switches[index].localRotation = Quaternion.Euler(angle, 0, 0);
+
+                PlayMachineSound(fuseBtn);
             }
         }
 
