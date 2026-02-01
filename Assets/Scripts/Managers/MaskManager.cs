@@ -20,6 +20,9 @@ namespace GGJ_2026.Managers
 
         public Action cardSelectedEvent;
 
+        [SerializeField] AudioClip selectMask;
+        [SerializeField] AudioSource _audioSource;
+
         private void Awake()
         {
             if (Instance == null)
@@ -69,6 +72,9 @@ namespace GGJ_2026.Managers
 
         public void SelectMaskFromObject(MaskData mask)
         {
+            if (selectMask != null && _audioSource != null)
+                _audioSource.PlayOneShot(selectMask);
+
             ActivateMask(mask);
             ApplyMaskEffects(mask);
             ClearSpawnedMasksDelayed();

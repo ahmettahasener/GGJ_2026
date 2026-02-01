@@ -1653,8 +1653,8 @@ MonoBehaviour:
   _backgroundRect: {fileID: 3181531052427837090}
   _targetRect: {fileID: 469538955589172636}
   _playerRect: {fileID: 5638179900181399725}
-  _startSound: {fileID: 8300000, guid: 7518481a64a20344aa35b71b8dbbf53b, type: 3}
-  _successSound: {fileID: 8300000, guid: 07066090d39dd61459250464acd2b4bb, type: 3}
+  _startSound: {fileID: 0}
+  _successSound: {fileID: 0}
 --- !u!65 &8527897405444573715
 BoxCollider:
   m_ObjectHideFlags: 0

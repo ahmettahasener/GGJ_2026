@@ -16,17 +16,10 @@ namespace GGJ_2026.Machines
 
         [SerializeField] private TMPro.TMP_Text _descriptionText;
 
-        [SerializeField] AudioClip selectMask; //
 
-        private AudioSource _audioSource;
         public string InteractionPrompt => $"Press E to choose: {_maskData?.MaskName}";
         public Transform InteractionViewPoint => _viewPoint;
         public bool UseCameraFocus => false; // Masks don't lock camera
-
-        private void Awake()
-        {
-            _audioSource = GetComponent<AudioSource>();
-        }
 
         private void Update()
         {
@@ -71,7 +64,6 @@ namespace GGJ_2026.Machines
             if (_maskData == null) return;
 
             Debug.Log($"Picked Mask: {_maskData.MaskName}");
-
 
             // Confirm selection via Manager
             if (MaskManager.Instance != null)

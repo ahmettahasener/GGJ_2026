@@ -241,6 +241,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b293d067aae0bc445af0bf5cd8060593, type: 2}
   - {fileID: 11400000, guid: 93d800bf223991d498fe13c27122787d, type: 2}
   - {fileID: 11400000, guid: 7ed8bd4fb3b580b468fef0344a7cf68d, type: 2}
+  selectMask: {fileID: 8300000, guid: 0ef26a7e830e7374c83a6b13bd7bdbd7, type: 3}
+  _audioSource: {fileID: 0}
   _maskObjectPrefab: {fileID: 8796444381526872273, guid: 3888fd8253de7a7488e1d03d5dd049a2, type: 3}
   _spawnPoints:
   - {fileID: 0}

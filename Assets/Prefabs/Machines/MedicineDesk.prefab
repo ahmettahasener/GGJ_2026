@@ -750,7 +750,7 @@ MonoBehaviour:
   _interactionViewPoint: {fileID: 8015307774865481920}
   _audioSource: {fileID: 9101287974037183883}
   _sanityRestoreAmount: 20
-  _dispenseSound: {fileID: 0}
+  _dispenseSound: {fileID: 8300000, guid: de161aea6b5eb3d4c897fed9feedc762, type: 3}
   _visualEffect: {fileID: 0}
 --- !u!82 &9101287974037183883
 AudioSource:
