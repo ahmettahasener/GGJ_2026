@@ -17,6 +17,8 @@
 - [x] **Electricity:** Refactored consumption to "One-Time Cost" at interaction start. Fuse check is now immediate.
 - [x] **Notification System:** Implemented Sliding InfoPopup for resource changes (Electricity, Sanity, Distance, Frequency).
     - [x] **Formatting:** Updates numbers to display as integers (e.g. 50m instead of 50.43m).
+- [x] **Interaction System:** Refactored for dynamic text.
+    - [x] **Bug Fix:** Fixed 'sticky' focus on Door/Switch interactions (Auto-Exit implementation).
 
 ## [X] Milestone 3: Machine Mechanics
 - [x] **RadioMachine:** Refactored to 10s gravity-based minigame with World Canvas.

@@ -167,8 +167,9 @@ namespace GGJ_2026.Interactions
                     {
                         _currentInteractable?.OnExit();
                         _currentInteractable = interactable;
-                        UpdateUI(true, _currentInteractable.InteractionPrompt);
                     }
+                    // Update every frame for Dynamic Text
+                    UpdateUI(true, _currentInteractable.InteractionPrompt);
                 }
                 else
                 {
@@ -218,22 +219,29 @@ namespace GGJ_2026.Interactions
 
         private void StartInteraction()
         {
-            _isInteracting = true;
+            // Immediate interaction call
             _currentInteractable.OnInteract();
             
-            // Hide Prompt
-            UpdateUI(false);
-
             // Check if this interaction requires camera focus
             if (!_currentInteractable.UseCameraFocus)
             {
-                _isFocused = false;
-                // Do NOT lock movement or cursor
-                // Do NOT move camera
-                return;
+                // -- BUG FIX: Auto-Exit for Click-and-Go items (Doors, Switches) --
+                // Do NOT set _isInteracting = true.
+                // Do NOT lock player.
+                // Just trigger and return.
+                
+                // Ensure UI is refreshed if needed (though usually we are still looking at it)
+                UpdateUI(true, _currentInteractable.InteractionPrompt);
+                
+                return; 
             }
 
+            // Normal focused interaction
+            _isInteracting = true;
             _isFocused = true;
+
+            // Hide Prompt while interacting (focused)
+            UpdateUI(false);
 
             // Disable Movement & Unlock Cursor
             if (_playerMovement != null)
@@ -241,14 +249,12 @@ namespace GGJ_2026.Interactions
                 _playerMovement.SetControl(false);
             }
             
-            // Explicitly ensure cursor is free for interaction (Double check)
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
             // Start Camera Move
             if (_currentInteractable.InteractionViewPoint != null)
             {
-                // Store original local data (relative to player)
                 _originalLocalPos = _cam.transform.localPosition;
                 _originalLocalRot = _cam.transform.localRotation;
 

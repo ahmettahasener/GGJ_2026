@@ -18,9 +18,14 @@ namespace GGJ_2026.Machines
         [Header("Audio")]
         [SerializeField] protected AudioSource _audioSource;
 
-        public string InteractionPrompt => $"Press \"E\" to use {_machineName}";
+        public string InteractionPrompt => GetInteractionText();
         public Transform InteractionViewPoint => _interactionViewPoint;
         public bool UseCameraFocus => _useCameraFocus;
+
+        public virtual string GetInteractionText()
+        {
+            return $"Press \"E\" to use {_machineName}";
+        }
 
         private void Awake()
         {

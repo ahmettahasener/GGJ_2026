@@ -2,71 +2,69 @@ using UnityEngine;
 using GGJ_2026.Managers;
 using System.Collections;
 using GGJ_2026.Interactions;
+using GGJ_2026.UI;
 
 namespace GGJ_2026.Machines
 {
-    public class Door : MachineBase, IInteractable
+    public class Door : MachineBase
     {
         [Header("Door Settings")]
-        [SerializeField] private float _openAngle = 90f; // Açýlma açýsý
-        [SerializeField] private float _openDuration = 1.0f; // Açýlma süresi
-        [SerializeField] private bool _isOpen = false; // Baþlangýç durumu
+        [SerializeField] private float _openAngle = 90f; 
+        [SerializeField] private float _openDuration = 1.0f; 
+        [SerializeField] private bool _isOpen = false; 
         [SerializeField] private bool canOpenable = true;
 
         [SerializeField] AudioClip doorOpen;
         [SerializeField] AudioClip doorLock;
-        public bool GetCanOpen
+        
+        public bool CanOpen
         {
-            get
-            {
-                return canOpenable;
-            }
-            set
-            {
-                canOpenable = value;
-            }
+            get => canOpenable;
+            set => canOpenable = value;
         }
 
         [Header("Pivot Settings")]
-        [SerializeField] private Transform _doorPivot; // Kapýnýn pivot noktasý (boþ býrakýlýrsa kendi transform'u kullanýlýr)
+        [SerializeField] private Transform _doorPivot; 
 
         private bool _isAnimating = false;
         private Quaternion _closedRotation;
         private Quaternion _openRotation;
 
-        private FuseBox _fuseBox;
-
         private void Awake()
         {
-            _fuseBox = FindAnyObjectByType<FuseBox>();
+            _electricityCost = 0f; 
 
-            _electricityCost = 0f; // Kapý elektrik tüketmez
-
-            // Pivot ayarý
             if (_doorPivot == null)
             {
                 _doorPivot = transform;
             }
 
-            // Baþlangýç rotasyonlarýný kaydet
             _closedRotation = _doorPivot.localRotation;
             _openRotation = _closedRotation * Quaternion.Euler(0f, _openAngle, 0f);
         }
 
         private void Start()
         {
-            // Baþlangýç durumuna göre pozisyon ayarla
             if (_isOpen)
             {
                 _doorPivot.localRotation = _openRotation;
             }
         }
 
+        public override string GetInteractionText()
+        {
+            return canOpenable ? base.GetInteractionText() : "Door Locked";
+        }
+
         public override void OnInteract()
         {
-            if (!canOpenable && doorLock != null) PlayMachineSound(doorLock);
+            if (!canOpenable)
+            {
+                if (doorLock != null) PlayMachineSound(doorLock);
+                return;
+            }
 
-            if (_isAnimating || !canOpenable) return; // Animasyon sýrasýnda etkileþim engelle
+            if (_isAnimating) return;
 
             if (_isOpen)
             {
@@ -80,10 +78,9 @@ namespace GGJ_2026.Machines
 
         private IEnumerator OpenDoor()
         {
-            _audioSource.PlayOneShot(doorOpen);
+            if (doorOpen != null) PlayMachineSound(doorOpen);
 
             _isAnimating = true;
-            Debug.Log("Kapý açýlýyor...");
 
             float elapsed = 0f;
             Quaternion startRotation = _doorPivot.localRotation;
@@ -92,25 +89,21 @@ namespace GGJ_2026.Machines
             {
                 elapsed += Time.deltaTime;
                 float t = elapsed / _openDuration;
-
-                // Smooth interpolation
+                t = 1f - Mathf.Pow(1f - t, 3);
                 _doorPivot.localRotation = Quaternion.Slerp(startRotation, _openRotation, t);
-
                 yield return null;
             }
 
             _doorPivot.localRotation = _openRotation;
             _isOpen = true;
             _isAnimating = false;
-            Debug.Log("Kapý açýldý!");
         }
 
         private IEnumerator CloseDoor()
         {
-            _audioSource.PlayOneShot(doorOpen);
+            if (doorOpen != null) PlayMachineSound(doorOpen);
 
             _isAnimating = true;
-            Debug.Log("Kapý kapanýyor...");
 
             float elapsed = 0f;
             Quaternion startRotation = _doorPivot.localRotation;
@@ -119,58 +112,24 @@ namespace GGJ_2026.Machines
             {
                 elapsed += Time.deltaTime;
                 float t = elapsed / _openDuration;
-
-                // Smooth interpolation
+                t = 1f - Mathf.Pow(1f - t, 3);
                 _doorPivot.localRotation = Quaternion.Slerp(startRotation, _closedRotation, t);
-
                 yield return null;
             }
 
             _doorPivot.localRotation = _closedRotation;
             _isOpen = false;
             _isAnimating = false;
-            Debug.Log("Kapý kapandý!");
-        }
-        /// <summary>
-        /// Kapýyý otomatik olarak açar (zaten açýksa çalýþmaz)
-        /// </summary>
-        public void Open()
-        {
-            if (_isAnimating || _isOpen || !canOpenable) return;
-
-            StartCoroutine(OpenDoor());
-        }
-        /// <summary>
-        /// Kapýyý otomatik olarak kapatýr (zaten kapalýysa çalýþmaz)
-        /// </summary>
-        public void Close()
-        {
-            if (_isAnimating || !_isOpen || !canOpenable) return;
-            StartCoroutine(CloseDoor());
-        }
-        /// <summary>
-        /// Kapýnýn durumunu otomatik olarak deðiþtirir
-        /// </summary>
-        public void ToggleDoor()
-        {
-            if (_isAnimating || !canOpenable) return;
-
-            if (_isOpen)
-                Close();
-            else
-                Open();
         }
 
         public void ForceOpen()
         {
-            Debug.LogWarning("ForceOpen");
+            if (_isOpen) return;
             StartCoroutine(OpenDoor());
         }
         public void ForceClose()
         {
             if (!_isOpen) return;
-
-            Debug.LogWarning("ForceClose");
             StartCoroutine(CloseDoor());
         }
     }
