@@ -18,7 +18,7 @@ GameObject:
   - component: {fileID: 2992446425890119081}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -33,7 +33,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1.3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2843667506461200853}
@@ -169,7 +169,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2989020ede428b345a6a53b69809a990, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _interactionDistance: 15
+  _interactionDistance: 5
   _interactionLayer:
     serializedVersion: 2
     m_Bits: 64

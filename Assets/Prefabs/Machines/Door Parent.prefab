@@ -166,7 +166,7 @@ MonoBehaviour:
   _isOpen: 0
   canOpenable: 0
   doorOpen: {fileID: 8300000, guid: 6dcefe596efc6974ab2c54a7fc6d7554, type: 3}
-  doorLock: {fileID: 0}
+  doorLock: {fileID: 8300000, guid: bc67486dbbca09f43bea8d480c3c1506, type: 3}
   _doorPivot: {fileID: 2097987009078646748}
 --- !u!82 &7225643499137434709
 AudioSource:
