@@ -316,6 +316,7 @@ MonoBehaviour:
   fuseExplosion: {fileID: 8300000, guid: 99dcd3902c3082e4dbb7a666b4e1872e, type: 3}
   fuseFix: {fileID: 8300000, guid: 67057ed702b0b234a903c3a4ae55cb32, type: 3}
   fuseBtn: {fileID: 8300000, guid: 07066090d39dd61459250464acd2b4bb, type: 3}
+  door: {fileID: 0}
   lights:
   - {fileID: 0}
   - {fileID: 0}
@@ -342,10 +343,10 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 8
+  MinDistance: 10
+  MaxDistance: 500
   Pan2D: 0
-  rolloffMode: 1
+  rolloffMode: 0
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -378,7 +379,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0
