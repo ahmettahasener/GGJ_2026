@@ -10,6 +10,12 @@ namespace GGJ_2026.Machines
         [SerializeField] private float _maxFrequencyReward = 20f; // Max frequency gained for 100% success
         [SerializeField] private float _electricityConsumptionRate = 2f; // Per second
 
+        [Header("Juice Settings (DOTween)")]
+        [SerializeField] private float _needleShakeStrength = 5f;
+        [SerializeField] private float _pushShakeDuration = 0.05f;
+        [SerializeField] private float _pushShakeStrength = 0.05f;
+        [SerializeField] private float _successPulseAmount = 1.2f;
+
         [Header("Mini-Game Configuration")]
         [SerializeField] private float _sessionDuration = 10f;
         [SerializeField] private float _gravity = 800f; 
@@ -180,6 +186,12 @@ namespace GGJ_2026.Machines
             if (Input.GetMouseButtonDown(0) || Input.GetKey(KeyCode.Space))
             {
                 _playerVelocityY += _liftForce * dt;
+                
+                // Micro-Shake Feedback (Effort)
+                if (Camera.main != null)
+                {
+                    Camera.main.transform.DOShakePosition(_pushShakeDuration, _pushShakeStrength, 2, 90, false, true);
+                }
             }
             else
             {
@@ -281,19 +293,6 @@ namespace GGJ_2026.Machines
                if(_successSound != null) PlayMachineSound(_successSound);
             }
 
-            // Success Feedback (Juice)
-            if (successRatio > 0.8f && _targetRect != null)
-            {
-                 // Punch Scale
-                 _targetRect.transform.DOPunchScale(Vector3.one * 1.2f, 0.3f);
-                 
-                 // Color Flash (if it has an Image)
-                 var img = _targetRect.GetComponent<UnityEngine.UI.Image>();
-                 if (img != null)
-                 {
-                     img.DOColor(Color.green, 0.1f).SetLoops(2, LoopType.Yoyo);
-                 }
-            }
         }
 
 

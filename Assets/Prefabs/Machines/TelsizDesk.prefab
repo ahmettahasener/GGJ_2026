@@ -1638,6 +1638,10 @@ MonoBehaviour:
   _audioSource: {fileID: 777689136059571129}
   _maxFrequencyReward: 20
   _electricityConsumptionRate: 2
+  _needleShakeStrength: 0.7
+  _pushShakeDuration: 0.007
+  _pushShakeStrength: 0.007
+  _successPulseAmount: 0.15
   _sessionDuration: 10
   _gravity: 10
   _liftForce: 15
