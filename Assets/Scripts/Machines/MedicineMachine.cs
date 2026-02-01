@@ -72,6 +72,12 @@ namespace GGJ_2026.Machines
             ResourceManager.Instance.ModifySanity(_sanityRestoreAmount);
             Debug.Log($"Medicine Used: Sanity increased by {_sanityRestoreAmount}");
 
+            // UI Feedback
+            if (GGJ_2026.UI.InfoPopupManager.Instance != null)
+            {
+                GGJ_2026.UI.InfoPopupManager.Instance.NotifySanity(_sanityRestoreAmount);
+            }
+
             if (_dispenseSound != null)
             {
                PlayMachineSound(_dispenseSound);

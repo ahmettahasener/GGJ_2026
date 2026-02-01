@@ -19,7 +19,7 @@
     - [x] **Formatting:** Updates numbers to display as integers (e.g. 50m instead of 50.43m).
 - [x] **Interaction System:** Refactored for dynamic text.
     - [x] **Bug Fix:** Fixed 'sticky' focus on Door/Switch interactions (Auto-Exit implementation).
-- [x] **Game Feel:** implemented 'Zınk' shake for Radar and 'Micro-Shake' for Radio Input.
+- [x] **Game Feel:** implemented 'Zınk' shake for Radar, 'Micro-Shake' for Radio, and Sanity Notification for Medicine.
 
 ## [X] Milestone 3: Machine Mechanics
 - [x] **RadioMachine:** Refactored to 10s gravity-based minigame with World Canvas.
