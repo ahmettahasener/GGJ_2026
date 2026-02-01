@@ -1,5 +1,6 @@
 using UnityEngine;
 using GGJ_2026.Managers;
+using DG.Tweening;
 
 namespace GGJ_2026.Machines
 {
@@ -274,9 +275,24 @@ namespace GGJ_2026.Machines
                     GGJ_2026.UI.InfoPopupManager.Instance.NotifyFrequency(reward);
                 }
             }
+
             if (_successTimer > _sessionDuration * 0.5f) // %50+ başarı
             {
                if(_successSound != null) PlayMachineSound(_successSound);
+            }
+
+            // Success Feedback (Juice)
+            if (successRatio > 0.8f && _targetRect != null)
+            {
+                 // Punch Scale
+                 _targetRect.transform.DOPunchScale(Vector3.one * 1.2f, 0.3f);
+                 
+                 // Color Flash (if it has an Image)
+                 var img = _targetRect.GetComponent<UnityEngine.UI.Image>();
+                 if (img != null)
+                 {
+                     img.DOColor(Color.green, 0.1f).SetLoops(2, LoopType.Yoyo);
+                 }
             }
         }
 

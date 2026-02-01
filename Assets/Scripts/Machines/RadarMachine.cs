@@ -1,6 +1,7 @@
 using UnityEngine;
 using GGJ_2026.Managers;
 using GGJ_2026.UI;
+using DG.Tweening;
 
 namespace GGJ_2026.Machines
 {
@@ -144,6 +145,12 @@ namespace GGJ_2026.Machines
             // Check for user click to stop
             if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space))
             {
+                // 'Zınk' Effect: Camera Shake
+                if (Camera.main != null)
+                {
+                    Camera.main.transform.DOShakePosition(0.15f, 0.2f, 10, 90, false, true);
+                }
+
                 float accuracy = CalculateAccuracy();
                 FinishSession(accuracy);
                 return;
