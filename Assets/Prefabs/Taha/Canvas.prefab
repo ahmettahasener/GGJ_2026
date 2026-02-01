@@ -2241,7 +2241,7 @@ GameObject:
   - component: {fileID: 1082771640668800635}
   - component: {fileID: 6021990815609427324}
   m_Layer: 5
-  m_Name: Restart Btn
+  m_Name: Restart Win Btn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2473,7 +2473,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &874738671728335119
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2859,6 +2859,8 @@ MonoBehaviour:
   _closeTutorialButton: {fileID: 3820526264584356915}
   _restartButton: {fileID: 6880723377581663728}
   _quitFromGameOverButton: {fileID: 2501723273405777306}
+  _restartWinButton: {fileID: 1082771640668800635}
+  _quitFromWinGameOverButton: {fileID: 3091803245729413575}
 --- !u!1 &5793454467556546818
 GameObject:
   m_ObjectHideFlags: 0
@@ -4357,7 +4359,7 @@ GameObject:
   - component: {fileID: 3091803245729413575}
   - component: {fileID: 11713422092611937}
   m_Layer: 5
-  m_Name: quit Btn
+  m_Name: quit Win Btn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

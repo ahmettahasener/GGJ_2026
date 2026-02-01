@@ -27,6 +27,10 @@ namespace GGJ_2026.UI
         [SerializeField] private Button _restartButton;
         [SerializeField] private Button _quitFromGameOverButton;
 
+        [Header("Game Win Buttons")]
+        [SerializeField] private Button _restartWinButton;
+        [SerializeField] private Button _quitFromWinGameOverButton;
+
         private Player.PlayerMovement _playerMovement;
 
         private void Awake()
@@ -91,6 +95,12 @@ namespace GGJ_2026.UI
                 _restartButton.onClick.AddListener(OnRestartClicked);
             if (_quitFromGameOverButton != null)
                 _quitFromGameOverButton.onClick.AddListener(OnQuitClicked);
+
+            // Game Win
+            if (_restartWinButton != null)
+                _restartWinButton.onClick.AddListener(OnRestartClicked);
+            if (_quitFromWinGameOverButton != null)
+                _quitFromWinGameOverButton.onClick.AddListener(OnQuitClicked);
         }
 
         private void HandleGameStateChanged(GameState newState)
