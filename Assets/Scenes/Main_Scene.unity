@@ -19864,6 +19864,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9200090500637095354, guid: 866c1c362addffd4f86162e39f3562cb, type: 3}
+      propertyPath: _fuseBlowChance
+      value: 0.15
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
