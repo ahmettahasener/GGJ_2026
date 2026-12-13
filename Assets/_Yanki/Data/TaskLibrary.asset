@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd33cdf93054a49458f96c1c0cdfa2ce, type: 3}
+  m_Name: TaskLibrary
+  m_EditorClassIdentifier: 
+  tasks:
+  - id: go_to_bed
+    title: "Yata\u011Fa git ve uyu"
+    completion: 0
+    targetId: bed
+    requiredCount: 1
+    timeCostMinutes: 0
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Telsiz odas\u0131 kulenin kuzeyindeki ek odada: giri\u015F koridorunun
+      en sonundaki kap\u0131. Demir yata\u011Fa yakla\u015F\u0131p E'ye bas."
+  - id: inspect_rooms
+    title: "Kulenin odalar\u0131n\u0131 gez"
+    completion: 1
+    targetId: room_inspect
+    requiredCount: 3
+    timeCostMinutes: 15
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Farkl\u0131 odalara gir: misafir salonu, giri\u015F koridoru, merdiven
+      hol\xFC, bodrum, telsiz odas\u0131."
+  - id: check_radio
+    title: Telsiz sistemini kontrol et
+    completion: 0
+    targetId: radio
+    requiredCount: 1
+    timeCostMinutes: 20
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Giri\u015F koridorunun sonundaki kap\u0131dan telsiz odas\u0131na gir;
+      kuzey duvardaki masada telsiz var (E)."
+  - id: read_notes
+    title: "\xD6nceki operat\xF6r\xFCn notlar\u0131n\u0131 oku"
+    completion: 0
+    targetId: notes
+    requiredCount: 1
+    timeCostMinutes: 25
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Telsiz odas\u0131nda do\u011Fu duvardaki k\xFC\xE7\xFCk \xE7al\u0131\u015Fma
+      masas\u0131ndaki notlara bak (E)."
+  - id: answer_radio
+    title: Telsize cevap ver
+    completion: 0
+    targetId: radio
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Telsiz odas\u0131ndaki masada duran telsize git ve E'ye bas."
+  - id: answer_door
+    title: "Kap\u0131ya bak"
+    completion: 0
+    targetId: entrance
+    requiredCount: 1
+    timeCostMinutes: 5
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Giri\u015F kap\u0131s\u0131, koridorun g\xFCney ucunda. Kap\u0131ya yakla\u015F\u0131p
+      E'ye bas."
+  - id: fix_generator
+    title: "Bodrumdaki jenerat\xF6r\xFC onar"
+    completion: 0
+    targetId: generator
+    requiredCount: 1
+    timeCostMinutes: 30
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Merdiven hol\xFCndeki merdivenden bodruma in. Bodrum koridorunun bat\u0131
+      ucundaki kap\u0131n\u0131n ard\u0131nda jenerat\xF6r var (E)."
+  - id: check_fuseroom
+    title: "Sigorta odas\u0131n\u0131 kontrol et"
+    completion: 0
+    targetId: fusebox
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Bodrum koridorunun g\xFCney duvar\u0131ndaki ilk kap\u0131 sigorta odas\u0131.
+      Duvardaki gri kutuya bak (E)."
+  - id: fix_fuses
+    title: "Sigortalar\u0131 de\u011Fi\u015Ftir"
+    completion: 0
+    targetId: fusebox
+    requiredCount: 1
+    timeCostMinutes: 20
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Bodrumdaki sigorta odas\u0131nda, g\xFCney duvardaki gri sigorta kutusu
+      (E)."
+  - id: find_deer
+    title: "N\xF6bet kulesinden d\xFCrb\xFCnle geyi\u011Fi bul"
+    completion: 0
+    targetId: deer
+    requiredCount: 1
+    timeCostMinutes: 15
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Merdiven hol\xFCndeki demir merdivenden \xE7at\u0131ya \xE7\u0131k, basamaklardan
+      g\xF6zetleme kul\xFCbesine gir. Masadaki d\xFCrb\xFCn\xFC kullan, bat\u0131daki
+      a\xE7\u0131kl\u0131\u011Fa bak."
+  - id: collect_wood
+    title: Odunluktan odun getir
+    completion: 0
+    targetId: woodpile
+    requiredCount: 3
+    timeCostMinutes: 30
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Giri\u015F kap\u0131s\u0131ndan \xE7\u0131k, merdivenden in. Odunluk kulenin
+      g\xFCneydo\u011Fusunda, sundurman\u0131n alt\u0131ndaki odun y\u0131\u011F\u0131n\u0131
+      (3 kez E)."
+  - id: light_stove
+    title: "Misafirhanedeki sobay\u0131 yak"
+    completion: 0
+    targetId: stove
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Misafir salonunun kuzeybat\u0131 k\xF6\u015Fesindeki sobaya git ve E'ye
+      bas."
+  - id: go_yard
+    title: "Avluya \xE7\u0131k"
+    completion: 1
+    targetId: yard
+    requiredCount: 1
+    timeCostMinutes: 5
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Giri\u015F kap\u0131s\u0131ndan \xE7\u0131k ve merdivenden avluya in."
+  - id: follow_blood
+    title: Kan izini takip et
+    completion: 1
+    targetId: forest_body
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Araban\u0131n yan\u0131ndan ba\u015Flayan kan damlalar\u0131n\u0131 izle;
+      iz a\u011Fa\xE7lar\u0131n aras\u0131na giriyor."
+  - id: run_to_tower
+    title: "Kuleye ko\u015F!"
+    completion: 1
+    targetId: tower_inside
+    requiredCount: 1
+    timeCostMinutes: 0
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Hemen giri\u015F merdivenine ko\u015F ve kuleye gir!"
+  - id: call_help
+    title: "Telsizle yard\u0131m \xE7a\u011F\u0131r"
+    completion: 0
+    targetId: radio
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Telsiz odas\u0131ndaki masada duran telsize git ve E'ye bas."
+  - id: search_tower
+    title: Kuleyi ara
+    completion: 1
+    targetId: corridor
+    requiredCount: 1
+    timeCostMinutes: 10
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Giri\u015F kap\u0131s\u0131ndan i\xE7eri uzanan dar koridoru kontrol et."
+  - id: meet_relief
+    title: "Gelenleri avluda kar\u015F\u0131la"
+    completion: 1
+    targetId: yard_car
+    requiredCount: 1
+    timeCostMinutes: 5
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Avluya in ve araban\u0131n yan\u0131na git."
+  - id: get_in_car
+    title: Arabaya bin
+    completion: 0
+    targetId: car
+    requiredCount: 1
+    timeCostMinutes: 0
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Avludaki \u015Ferif arabas\u0131na yakla\u015F ve E'ye bas."
+  - id: inspect_yard
+    title: Avluyu incele
+    completion: 0
+    targetId: yard_clue
+    requiredCount: 3
+    timeCostMinutes: 20
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Avluda \xFC\xE7 iz var: odunlu\u011Fun yan\u0131ndaki eldiven, kardaki
+      ayak izleri, tuvaletin yan\u0131ndaki t\u0131rmalanm\u0131\u015F tahta."

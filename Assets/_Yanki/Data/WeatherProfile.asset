@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: beea607e6fc97f04489e88da3c14fcf1, type: 3}
+  m_Name: WeatherProfile
+  m_EditorClassIdentifier: 
+  dayIntensity:
+  - 0.38
+  - 0.2
+  - 0.35
+  - 0.3
+  - 0.5
+  - 0.45
+  - 0.65
+  - 0.75
+  - 1
+  - 0.35
+  intensityChangePerSecond: 0.05
+  gustVariation: 0.18
+  gustPeriod: 7
+  windDirectionYaw: 230
+  windDirectionWander: 25
+  windSpeedCalm: 1.2
+  windSpeedStorm: 15
+  snowRateCalm: 250
+  snowRateStorm: 5000
+  driftRateStorm: 900
+  snowCoverage: 0.92
+  fogDensityCalm: 0.0004
+  fogDensityMist: 0.012
+  fogDensityStorm: 0.065
+  cloudSpeedCalm: 0.006
+  cloudSpeedStorm: 0.05

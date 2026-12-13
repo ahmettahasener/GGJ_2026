@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using Yanki.Player;
+
+namespace Yanki.EditorTools
+{
+    /// <summary>
+    /// Character prefabs from the Rocketbox avatars (MIT): one prefab per story character with a
+    /// humanoid Animator (idle / walk / run / talk / sit / look-around), a capsule and nothing else,
+    /// so the NPC systems can be built on top later. The sheriff is seated in the car.
+    /// </summary>
+    public static partial class YankiLevelBuilder
+    {
+        private const string CharacterFolder = "Assets/_Yanki/Prefabs/Characters";
+        private const string AnimFolder = RocketboxImport.Root + "/Animations";
+
+        // Heights (top of head or cap, metres) follow the character sheets: the Rocketbox avatars all
+        // come in at 1.75-1.89 m, which made everyone look tall next to the 2.1 m doors.
+        private static readonly (string id, string avatar, bool female, float height)[] Cast =
+        {
+            ("Sheriff_Ray", "Police_Male_01", false, 1.81f),
+            ("Officer_A", "Police_Male_03", false, 1.79f),
+            ("Officer_B", "Police_Male_04", false, 1.76f),
+            ("June", "Medical_Female_02", true, 1.65f),   // 52
+            ("Danny", "Male_Adult_08", false, 1.78f),     // 19
+            ("Walt", "Delivery_Male_01", false, 1.74f),   // 61
+            ("Claire", "Female_Adult_04", true, 1.68f),   // 34
+            ("Benny", "Construction_Male_02", false, 1.82f), // 44, trucker
+            ("Agnes", "Female_Adult_06", true, 1.59f),    // 74
+            ("Lyle", "Construction_Male_01", false, 1.77f),
+            ("Eddie", "Male_Adult_02", false, 1.73f),
+        };
+
+        private static RuntimeAnimatorController npcMale, npcFemale, seatedMale;
+        private static readonly Dictionary<string, GameObject> characterPrefabs = new Dictionary<string, GameObject>();
+
+        private static bool HasRocketbox() =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(RocketboxImport.Root + "/Avatars/Police_Male_01/Police_Male_01.fbx") != null;
+
+        private static void BuildCharacterAssets()
+        {
+            characterPrefabs.Clear();
+            if (!HasRocketbox()) return;
+            EnsureFolder("Assets/_Yanki/Prefabs");
+            EnsureFolder(CharacterFolder);
+            EnsureFolder(GeneratedFolder + "/Animation");
+
+            npcMale = MakeNpcController("AC_NPC_Male", "m");
+            npcFemale = MakeNpcController("AC_NPC_Female", "f");
+            seatedMale = MakeSingleClipController("AC_Seated_Male", "m_sit_chair_idle_neutral_01", true);
+
+            foreach ((string id, string avatar, bool female, float height) in Cast)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RocketboxImport.Root}/Avatars/{avatar}/{avatar}.fbx");
+                if (model == null) continue;
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+                go.name = "NPC_" + id;
+                var animator = go.GetComponent<Animator>();
+                animator.runtimeAnimatorController = female ? npcFemale : npcMale;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                foreach (SkinnedMeshRenderer smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    smr.updateWhenOffscreen = false;
+                    smr.skinnedMotionVectors = false;
+                    smr.sharedMaterials = SnowyCopies(smr.sharedMaterials);
+                }
+                // Steps on boards and snow, like the player's.
+                var stepSource = go.AddComponent<AudioSource>();
+                stepSource.playOnAwake = false;
+                stepSource.spatialBlend = 1f;
+                go.AddComponent<FootstepAudio>().Configure(WoodStepClip(), 0.85f);
+                go.transform.localScale = Vector3.one * (height / Mathf.Max(0.5f, ModelHeight(go)));
+                var capsule = go.AddComponent<CapsuleCollider>();
+                capsule.center = new Vector3(0f, 0.9f, 0f);
+                capsule.radius = 0.28f;
+                capsule.height = 1.8f;
+                string path = $"{CharacterFolder}/NPC_{id}.prefab";
+                characterPrefabs[id] = PrefabUtility.SaveAsPrefabAsset(go, path);
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        /// <summary>Everyone has come in from the storm: snow on shoulders, cap and boots.</summary>
+        private static Material[] SnowyCopies(Material[] source)
+        {
+            var result = new Material[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                Material src = source[i];
+                if (src == null) continue;
+                bool hair = src.name.Contains("opacity") || src.name.Contains("hair");
+                result[i] = SaveMaterial("M_NPC_" + src.name, Shader.Find("Yanki/PropLit"),
+                    m => CopyCharacterMaterial(src, m, hair ? 0.3f : 0.55f, 0f, Vector3.zero, 0.01f));
+            }
+            return result;
+        }
+
+        private static AudioClip WoodStepClip() =>
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/tahtada ayak sesi.ogg");
+
+        /// <summary>Top of the skinned meshes above the root (bind pose), in the model's own scale.</summary>
+        private static float ModelHeight(GameObject go)
+        {
+            float top = 0f;
+            foreach (SkinnedMeshRenderer smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (smr.sharedMesh == null) continue;
+                top = Mathf.Max(top, smr.bounds.max.y - go.transform.position.y);
+            }
+            return top / Mathf.Max(1e-4f, go.transform.lossyScale.y);
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            int slash = path.LastIndexOf('/');
+            AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
+        }
+
+        private static AnimationClip RocketboxClip(string name)
+        {
+            foreach (Object o in AssetDatabase.LoadAllAssetsAtPath($"{AnimFolder}/{name}.fbx"))
+                if (o is AnimationClip clip && !clip.name.StartsWith("__preview")) return clip;
+            Debug.LogWarning("[Yanki] Missing Rocketbox clip " + name);
+            return null;
+        }
+
+        private static AnimatorController MakeNpcController(string name, string prefix)
+        {
+            string path = $"{GeneratedFolder}/Animation/{name}.controller";
+            AssetDatabase.DeleteAsset(path);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Talking", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("LookAround", AnimatorControllerParameterType.Trigger);
+
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+            AnimatorState idle = sm.AddState("Idle", new Vector3(300f, 0f));
+            idle.motion = RocketboxClip(prefix + "_idle_neutral_01");
+            AnimatorState walk = sm.AddState("Walk", new Vector3(550f, -80f));
+            walk.motion = RocketboxClip(prefix + "_walk_neutral_01");
+            AnimatorState run = sm.AddState("Run", new Vector3(800f, -80f));
+            run.motion = RocketboxClip(prefix + "_run_fast_01");
+            AnimatorState talk = sm.AddState("Talk", new Vector3(550f, 80f));
+            talk.motion = RocketboxClip(prefix + "_gestic_talk_neutral_01");
+            AnimatorState sit = sm.AddState("Sit", new Vector3(300f, 200f));
+            sit.motion = RocketboxClip(prefix + "_sit_chair_idle_neutral_01");
+            AnimatorState look = sm.AddState("LookAround", new Vector3(50f, 80f));
+            look.motion = RocketboxClip(prefix + "_idle_look_around_01");
+            sm.defaultState = idle;
+
+            System.Action<AnimatorState, AnimatorState, AnimatorConditionMode, float, string> link = (from, to, mode, threshold, param) =>
+            {
+                AnimatorStateTransition t = from.AddTransition(to);
+                t.hasExitTime = false;
+                t.duration = 0.25f;
+                t.AddCondition(mode, threshold, param);
+            };
+            link(idle, walk, AnimatorConditionMode.Greater, 0.1f, "Speed");
+            link(walk, idle, AnimatorConditionMode.Less, 0.05f, "Speed");
+            link(walk, run, AnimatorConditionMode.Greater, 2.6f, "Speed");
+            link(run, walk, AnimatorConditionMode.Less, 2.2f, "Speed");
+            link(idle, talk, AnimatorConditionMode.If, 0f, "Talking");
+            link(talk, idle, AnimatorConditionMode.IfNot, 0f, "Talking");
+            link(idle, sit, AnimatorConditionMode.If, 0f, "Seated");
+            link(talk, sit, AnimatorConditionMode.If, 0f, "Seated");
+            link(sit, idle, AnimatorConditionMode.IfNot, 0f, "Seated");
+            link(idle, look, AnimatorConditionMode.If, 0f, "LookAround");
+            AnimatorStateTransition back = look.AddTransition(idle);
+            back.hasExitTime = true;
+            back.exitTime = 0.95f;
+            back.duration = 0.3f;
+            return controller;
+        }
+
+        private static AnimatorController MakeSingleClipController(string name, string clip, bool ikPass = false)
+        {
+            string path = $"{GeneratedFolder}/Animation/{name}.controller";
+            AssetDatabase.DeleteAsset(path);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorState state = controller.layers[0].stateMachine.AddState("Pose");
+            state.motion = RocketboxClip(clip);
+            controller.layers[0].stateMachine.defaultState = state;
+            if (ikPass)
+            {
+                AnimatorControllerLayer[] layers = controller.layers;
+                layers[0].iKPass = true;
+                controller.layers = layers;
+            }
+            return controller;
+        }
+
+        /// <summary>Places a character; poses it with the first frame of a clip so edit mode matches play mode.</summary>
+        private static GameObject PlaceCharacter(string id, Transform parent, Vector3 localPosition, float yaw,
+                                                 RuntimeAnimatorController controller = null, string poseClip = null)
+        {
+            if (!characterPrefabs.TryGetValue(id, out GameObject prefab) || prefab == null) return null;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.transform.localPosition = localPosition;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var animator = go.GetComponent<Animator>();
+            if (controller != null) animator.runtimeAnimatorController = controller;
+            if (poseClip != null)
+            {
+                AnimationClip clip = RocketboxClip(poseClip);
+                if (clip != null)
+                {
+                    // Sampling a humanoid clip moves the root; keep the placement.
+                    Vector3 p = go.transform.localPosition;
+                    Quaternion r = go.transform.localRotation;
+                    AnimationMode.StartAnimationMode();
+                    AnimationMode.BeginSampling();
+                    AnimationMode.SampleAnimationClip(go, clip, 0f);
+                    AnimationMode.EndSampling();
+                    var pose = new List<(Transform t, Vector3 p, Quaternion r)>();
+                    foreach (Transform t in go.GetComponentsInChildren<Transform>()) pose.Add((t, t.localPosition, t.localRotation));
+                    AnimationMode.StopAnimationMode();
+                    foreach (var b in pose) { b.t.localPosition = b.p; b.t.localRotation = b.r; }
+                    go.transform.localPosition = p;
+                    go.transform.localRotation = r;
+                }
+            }
+            return go;
+        }
+    }
+}

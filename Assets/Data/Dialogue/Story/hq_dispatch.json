@@ -1,0 +1,55 @@
+{
+  "id": "hq",
+  "name": "Merkez — Dolores Kaye",
+  "occupation": "Fort St. John telsiz merkezi gece operatörü",
+  "notes": "Sadece telsizden duyulur. Gece kontrolleri, gün 9 durum raporu ve senaryo telsiz yayınları burada.",
+  "lines": {
+    "checkin.night": [
+      "Röle kulesi, merkez. Gece kontrolü. Durum normal mi? İki kere basman yeter, tatlım. Konuşmana gerek yok."
+    ],
+    "checkin.ok": [
+      "Anlaşıldı. İyi geceler, kule. Sabah yine ararım."
+    ],
+    "checkin.silent": [
+      "Kule? Kule, merkez. Cevap ver lütfen.",
+      "...Tamam. Bir saat sonra tekrar arayacağım. Lütfen o zaman cevap ver."
+    ],
+    "registry.lookup": [
+      "Bir saniye, kayıtlara bakıyorum.",
+      "Buldum. Söyleyeceğim ama telsizde değil, kodla. Sorunu sor, ben sana sadece doğru ya da yanlış derim."
+    ],
+    "registry.notfound": [
+      "Bu isimde kimse yok kayıtlarda. Ya yanlış söyledi ya da kayıtlarımız eksik. İkincisi de olur, burası Kuzey."
+    ],
+    "day9.report.request": [
+      "Röle kulesi, merkez. Fırtına zirvede. Durum raporu istiyorum. Kulede kaç kişi var, herkes iyi mi?",
+      "Kısa tut. Ve dikkatli konuş, tatlım. Bu kanalı kimlerin dinlediğini bilmiyoruz."
+    ],
+    "day9.report.allWell": [
+      "Anlaşıldı. Herkes iyi. Bunu duymak güzel."
+    ],
+    "day9.report.losses": [
+      "Anlaşıldı. ...Üzgünüm. Gerçekten üzgünüm. Kayda geçiyorum."
+    ],
+    "day9.report.alone": [
+      "Yalnız mısın? Hâlâ? Tanrım. Dayan, tatlım. Bir gün daha."
+    ],
+    "day9.relief": [
+      "Bir haberim var: yarın sabah operatör değişikliği yapılacak. Şerif Callahan yeni operatörü getiriyor.",
+      "Bir gece daha. Kapını kilitle, sobanı yak, ve kimseye cevap verme. Sabah görüşürüz."
+    ],
+    "day1.unanswered": [
+      "[Parazit.] ...kule? ...röle kulesi, duyuyor musunuz... yardım...",
+      "...ağaçların arasında... beni adımla çağırıyor... cevap verme... cevap ver...",
+      "[Uzun bir parazit. Sonra sessizlik.]"
+    ],
+    "day1.unanswered.afterPlayer": [
+      "[Sadece parazit. Sonra çok uzaktan, bir kadın sesi kısa bir süre gülüyor. Yayın kesilir.]"
+    ],
+    "day5.help": [
+      "Kule? Sesin kesik geliyor. Tekrar et, yerini söyle.",
+      "...Şerif mi? Tamam. Tamam, sakin ol. Kapıları kilitle. Birini gönderiyorum, ama yollar kapalı. Sabaha kadar—",
+      "[Parazit.]"
+    ]
+  }
+}

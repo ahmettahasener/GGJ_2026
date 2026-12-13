@@ -1,0 +1,73 @@
+{
+  "id": "endings",
+  "notes": "Gün 10 iyi ve kötü son sahneleri. İyi sonda oyuncu yeni operatöre uyarı seçenekleri verir; her seçeneğin yeni operatörden bir cevabı var.",
+  "newOperator": {
+    "name": "Eddie Mercer",
+    "lines": {
+      "greet": [
+        "Merhaba! Eddie. Eddie Mercer. Şerif bütün yol sizden bahsetti. Yani, aslında hiç bahsetmedi, sadece 'yaşıyor' dedi.",
+        "Bir şey söylemek ister misiniz? Bilmem gereken bir şey?"
+      ],
+      "warn.radio": [
+        "Telsizde yer ve isim söylememek. Anladım. Ama burası bir röle kulesi, işim konuşmak değil mi? ...Tamam. Anladım."
+      ],
+      "warn.door": [
+        "Kapıyı açmadan önce telsizde söylenmemiş bir şey sormak. Peki. Gerçekten bu kadar ciddi mi? ...Yüzünüze bakınca anlıyorum."
+      ],
+      "warn.alone": [
+        "Yalnız kalmamak. Ama burada... yalnız kalmak işin kendisi değil mi? ...Bunu bir şekilde halledeceğim. Söz."
+      ],
+      "warn.breath": [
+        "Nefesine bakmak mı? Soğukta? Bu tuhaf bir tavsiye. ...Ama yazdım. Bakın, yazdım."
+      ],
+      "warn.notes": [
+        "Thomas Avery'nin defterleri. Ve sizin defterleriniz. Hepsini okuyacağım. İlk gece."
+      ],
+      "farewell": [
+        "Sağ olun. Bilmiyorum gerçekten sizi anladım mı, ama sağ olun.",
+        "Bir gün size telsizden bir merhaba derim. ...Yoksa demeyeyim mi? Demeyeyim. Tamam."
+      ]
+    }
+  },
+  "badEnding": {
+    "officers": {
+      "name": "RCMP memurları",
+      "lines": {
+        "door": [
+          "Operatör? Kanada Kraliyet Atlı Polisi. Kapıyı açın lütfen.",
+          "Şerif Callahan'ı bulduk. Arabası bahçenizde. Kendisi... ağaçların arasında.",
+          "Bölgede son on günde dokuz kişi kayboldu. Telsiz kayıtlarına göre hepsi bu kuleden yardım istemiş.",
+          "Bizimle gelmeniz gerekiyor. Lütfen ellerinizi görebileceğimiz yerde tutun."
+        ]
+      }
+    },
+    "credits": [
+      "Kapıyı çalan çok kişi vardı.",
+      "Telsizde yardım isteyen daha da çok kişi.",
+      "Onları dışarıda bıraktın. Bazılarını kendi elinle kapıdan çıkardın. Sonunda şerif de geri dönmedi.",
+      "Bu dağın insanları yıllar sonra kışın hâlâ Yankı'dan bahsedecek.",
+      "Ama röle kulesinin son operatörünü daha çok hatırlayacaklar."
+    ]
+  },
+  "goodEnding": {
+    "credits": [
+      "Fırtına on birinci gün dindi.",
+      "Röle kulesinin telsizi o kış bir daha hiç bu kadar çok konuşmadı.",
+      "Ama bazı geceler, saat on biri kırk yedi geçe, kanalda biri hâlâ senin sesinle konuşuyor."
+    ]
+  },
+  "deaths": {
+    "chase.caught": [
+      "Röle kulesinin operatörü o kış kayboldu.",
+      "Kapı içeriden kilitliydi."
+    ],
+    "frozen.expelled": [
+      "Seni dışarı attıkları gece fırtına en sertindeydi.",
+      "Sabah kapı açıldığında içeride kimse yoktu. Dışarıda da."
+    ],
+    "sleep.killed": [
+      "Son gördüğün şey, tanıdığın bir yüzdü.",
+      "Ya da tanıdığını sandığın."
+    ]
+  }
+}

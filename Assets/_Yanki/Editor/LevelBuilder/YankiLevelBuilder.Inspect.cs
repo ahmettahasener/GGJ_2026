@@ -1,0 +1,340 @@
+using System.IO;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using Yanki.Atmosphere;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+using Yanki.World;
+
+namespace Yanki.EditorTools
+{
+    /// <summary>
+    /// Inspectable story items: the viewer UI, handwritten notes whose text is on the paper itself,
+    /// photos rendered from the level at build time (aged on the CPU) and personal effects of the
+    /// missing operator Thomas Avery.
+    /// </summary>
+    public static partial class YankiLevelBuilder
+    {
+        private static readonly Vector3 FlatPresent = new Vector3(-90f, 0f, 0f);
+        private static readonly Vector3 ObjectPresent = new Vector3(15f, 180f, 0f);
+        private static readonly Color Ink = new Color(0.1f, 0.12f, 0.24f);
+
+        private static void BuildInspection(Transform story)
+        {
+            Transform items = Group("Inspectables", story);
+            BuildInspectionViewer(story);
+            BuildNotes(items);
+            BuildPhotos(items);
+            BuildPersonalEffects(items);
+        }
+
+        // ------------------------------------------------------------------ viewer
+
+        private static void BuildInspectionViewer(Transform story)
+        {
+            Canvas canvas = OverlayCanvas("InspectionCanvas", story, 35);
+            var panel = new GameObject("Panel", typeof(RectTransform), typeof(CanvasGroup));
+            Stretch((RectTransform)panel.transform, canvas.transform);
+            var group = panel.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+
+            // Soft dark bands behind the text, top and bottom; the 3D dim plane does the rest.
+            TMP_Text title = Label("Title", panel.transform, "SemiBold", 40f, new Vector2(0.5f, 0.9f), new Vector2(1400f, 60f));
+            TMP_Text description = Label("Description", panel.transform, "Italic", 27f, new Vector2(0.5f, 0.84f), new Vector2(1300f, 80f));
+            TMP_Text transcript = Label("Transcript", panel.transform, "Regular", 26f, new Vector2(0.8f, 0.48f), new Vector2(560f, 640f));
+            transcript.alignment = TextAlignmentOptions.TopLeft;
+            transcript.color = new Color(0.92f, 0.9f, 0.84f);
+            TMP_Text help = Label("Help", panel.transform, "Regular", 20f, new Vector2(0.5f, 0.05f), new Vector2(1400f, 40f));
+            help.text = "Sol tık + sürükle: çevir   ·   Tekerlek: yaklaştır   ·   E / Sağ tık: bırak";
+            help.color = new Color(0.75f, 0.73f, 0.68f);
+
+            var lightGo = new GameObject("InspectLight");
+            lightGo.transform.SetParent(story, false);
+            Light light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 2.5f;
+            light.color = new Color(1f, 0.93f, 0.82f);
+            light.intensity = 0f;
+            light.shadows = LightShadows.None;
+            light.enabled = false;
+
+            var viewer = canvas.gameObject.AddComponent<InspectionViewer>();
+            viewer.Configure(group, title, description, transcript, light);
+            EditorUtility.SetDirty(viewer);
+        }
+
+        // ------------------------------------------------------------------ notes
+
+        private static void BuildNotes(Transform items)
+        {
+            float desk = GroundFloor + 0.76f;
+            // Thomas's work desk in the radio room (x 7.1..7.86, z 7.4..9.0); the reader sits west of it.
+            Note(items, "Note_Diary", new Vector3(7.42f, desk, 8.55f), 95f, new Vector2(0.15f, 0.21f),
+                "Thomas'ın günlüğünden bir sayfa",
+                "Kâğıt nemden kabarmış. Son satırlar aceleyle yazılmış.",
+                "29 Ekim '86\n\nTelsizde yine o boşluk. Kanal 4'ü dinlerken biri nefes alıyordu. Oda buz gibiydi ama camda buğu yoktu.\n\nŞerif Ray'e anlattım, güldü: \"Kule adamı yapar bunu, Tom.\"\n\nBu gece kapıyı kilitliyorum. Kim çalarsa çalsın.\n\n— T.A.",
+                "notes");
+            Note(items, "Note_RadioLog", new Vector3(7.45f, desk, 7.65f), 84f, new Vector2(0.16f, 0.22f),
+                "Telsiz kayıt defteri",
+                "Röle 7'nin gece kayıtları. Son satırın mürekkebi dağılmış.",
+                "TELSİZ KAYDI — RÖLE 7\n\n02:40  Kanal 2 — parazit\n03:05  Kanal 4 — kadın sesi: \"Tom, aç kapıyı\"\n03:12  Kanal 4 — KENDİ SESİM.\n            Ben konuşmuyordum.\n03:13  Telsizi kapattım.\n            Hâlâ duyuyorum.",
+                "notes");
+            // House rules on the guest-room table, for whoever shelters here.
+            Note(items, "Note_Rules", new Vector3(-1.95f, desk, -2.45f), 170f, new Vector2(0.15f, 0.21f),
+                "Kulede kalanlar için",
+                "Daktiloyla yazılmış, altına elle eklemeler yapılmış.",
+                "KULEDE KALANLAR İÇİN\n\n1. Gece kapıyı tanımadığın kimseye açma.\n2. Telsizde adını ve kimin nerede olduğunu söyleme. DİNLİYOR.\n3. Soğukta nefesine bak. Buhar çıkmıyorsa o insan değil.\n4. Kimseyle yalnız kalma.\n5. Seni çağıran sesin peşinden ormana girme.");
+            // Maintenance note on the generator plinth.
+            Note(items, "Note_Generator", new Vector3(-6.4f, BasementFloor + 0.122f, 2.85f), -80f, new Vector2(0.14f, 0.19f),
+                "Bakım notu",
+                "Yağlı parmak izleriyle kaplı bir kâğıt.",
+                "JENERATÖR — 2 Kasım\n\nYakıt hortumu yine gevşemiş. Ben gevşetmedim.\n\nSigortalar her gece aynı saatte atıyor: 03:12.\n\nYedek sigortalar sigorta odasındaki dolapta.");
+        }
+
+        /// <summary>A sheet of paper lying flat with its handwriting on it, inspectable.</summary>
+        private static GameObject Note(Transform parent, string name, Vector3 position, float yaw, Vector2 size,
+                                       string title, string description, string text, string taskTarget = null)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            LocalBox("Paper", root.transform, new Vector3(-size.x * 0.5f, 0f, -size.y * 0.5f), new Vector3(size.x * 0.5f, 0.002f, size.y * 0.5f), matPaper);
+            Handwriting(root.transform, text, size, 0.0025f);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.01f, 0f);
+            box.size = new Vector3(size.x, 0.02f, size.y);
+            root.AddComponent<InspectableItem>().Configure(title, description, text, FlatPresent, 0.33f, taskTarget);
+            return root;
+        }
+
+        /// <summary>Ink text lying on a sheet (local +y up, top of the page towards local +z).</summary>
+        private static TextMeshPro Handwriting(Transform parent, string text, Vector2 size, float lift, string weight = "Italic")
+        {
+            var go = new GameObject("Ink", typeof(RectTransform), typeof(TextMeshPro));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.localPosition = new Vector3(0f, lift, 0f);
+            rect.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            rect.sizeDelta = new Vector2(size.x - 0.022f, size.y - 0.024f);
+            var tmp = go.GetComponent<TextMeshPro>();
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(GeneratedFolder + "/Fonts/Spectral-" + weight + " SDF.asset");
+            if (font != null) tmp.font = font;
+            tmp.text = text;
+            tmp.color = Ink;
+            tmp.enableAutoSizing = false;
+            tmp.alignment = TextAlignmentOptions.TopLeft;
+            tmp.enableWordWrapping = true;
+            tmp.lineSpacing = -4f;
+            // TMP's own auto-size gets stuck at its minimum in the editor: fit the size by hand,
+            // as large as the sheet allows.
+            float room = rect.sizeDelta.y;
+            for (float fit = 0.2f; fit >= 0.03f; fit -= 0.004f)
+            {
+                tmp.fontSize = fit;
+                tmp.ForceMeshUpdate();
+                if (tmp.textBounds.size.y <= room) break;
+            }
+            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return tmp;
+        }
+
+        // ------------------------------------------------------------------ photos
+
+        private static void BuildPhotos(Transform items)
+        {
+            // 1) The tree line with something standing in it. Rendered with a gaunt figure, then the figure is removed.
+            Object.FindFirstObjectByType<DayNightCycle>()?.ApplyNow();
+            Vector3 figureBase = OnGround(new Vector3(-17f, 0f, -38f));
+            // Taken from the porch, a little above it, so the figure stands against the snow.
+            Vector3 shotFrom = OnGround(new Vector3(-8f, 0f, -22f)) + Vector3.up * 3.2f;
+            ClearSightLine(shotFrom, figureBase);
+            GameObject figure = BuildPhotoFigure(figureBase);
+            Texture2D treeLine = RenderPhoto("Photo_TreeLine", shotFrom, figureBase + Vector3.up * 0.9f, 30f);
+            Object.DestroyImmediate(figure);
+            // 2) The tower on Thomas's first day.
+            Vector3 towerShot = OnGround(new Vector3(-6f, 0f, -30f)) + Vector3.up * 1.7f;
+            ClearSightLine(towerShot, new Vector3(0f, towerShot.y, -8f));
+            Texture2D tower = RenderPhoto("Photo_Tower", towerShot, new Vector3(-0.5f, 5f, 0f), 44f);
+
+            float desk = GroundFloor + 0.79f;
+            Photo(items, "Photo_TreeLine", treeLine, new Vector3(4.3f, desk, 10.65f), 200f,
+                "Fotoğraf: ağaç hattı",
+                "Arkasında kurşun kalemle bir not var.",
+                "2 Kasım — ağaç hattı.\nÇektiğimde orada kimse yoktu.");
+            Photo(items, "Photo_Tower", tower, new Vector3(-7.2f, GroundFloor + 0.665f, 4.4f), 160f,
+                "Fotoğraf: kule",
+                "Köşesi kıvrılmış bir polaroid.",
+                "Kule, ilk gün.\n3 Ekim '86 — T.A.");
+        }
+
+        /// <summary>A tall, thin dark shape among the trees: only ever seen in the photo.</summary>
+        private static GameObject BuildPhotoFigure(Vector3 basePoint)
+        {
+            Transform f = new GameObject("PhotoFigure").transform;
+            f.position = OnGround(basePoint);
+            f.rotation = Quaternion.Euler(0f, 30f, 0f);
+            Material dark = matIron;
+            LocalBox("Legs", f, new Vector3(-0.13f, 0f, -0.08f), new Vector3(0.13f, 1.15f, 0.08f), dark);
+            LocalBox("Body", f, new Vector3(-0.2f, 1.1f, -0.1f), new Vector3(0.2f, 1.95f, 0.1f), dark);
+            LocalBox("Head", f, new Vector3(-0.1f, 1.98f, -0.1f), new Vector3(0.1f, 2.28f, 0.1f), dark);
+            LocalBox("ArmL", f, new Vector3(-0.3f, 0.55f, -0.05f), new Vector3(-0.22f, 1.9f, 0.05f), dark);
+            LocalBox("ArmR", f, new Vector3(0.22f, 0.5f, -0.05f), new Vector3(0.3f, 1.9f, 0.05f), dark);
+            return f.gameObject;
+        }
+
+        /// <summary>No trunk between the camera and what the photo is of.</summary>
+        private static void ClearSightLine(Vector3 from, Vector3 to)
+        {
+            var points = new System.Collections.Generic.List<Vector3>();
+            for (int i = 1; i <= 24; i++) points.Add(Vector3.Lerp(from, to, i / 25f));
+            RemoveTreesNear(points, 1.6f);
+        }
+
+        /// <summary>Renders the level from a viewpoint into an aged, grainy photo texture asset.</summary>
+        private static Texture2D RenderPhoto(string name, Vector3 from, Vector3 lookAt, float fov)
+        {
+            const int w = 512, h = 400;
+            var camGo = new GameObject("PhotoCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(lookAt - from));
+            cam.fieldOfView = fov;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 3000f;
+            var data = camGo.AddComponent<UniversalAdditionalCameraData>();
+            // No URP post here: in an editor render request it comes out near black. The photo
+            // gets its own grading below.
+            data.renderPostProcessing = false;
+            // sRGB target: the PNG holds display colours, not linear ones (which read far too dark).
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = rt;
+
+            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
+            else cam.Render();
+
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = previous;
+            cam.targetTexture = null;
+            Object.DestroyImmediate(camGo);
+            rt.Release();
+            Object.DestroyImmediate(rt);
+
+            // Age it: faded warm colours, crushed blacks lifted, vignette, grain.
+            var random = new System.Random(name.GetHashCode());
+            Color[] px = tex.GetPixels();
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    // Pushed exposure, like a cheap flash film in poor light.
+                    Color c = px[y * w + x];
+                    c = new Color(Mathf.Pow(c.r, 1.25f), Mathf.Pow(c.g, 1.25f), Mathf.Pow(c.b, 1.25f));   // a bit of contrast
+                    float luma = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                    var sepia = new Color(luma * 1.07f, luma * 0.98f, luma * 0.82f);
+                    c = Color.Lerp(c, sepia, 0.65f);
+                    c = c * 0.9f + new Color(0.08f, 0.07f, 0.055f);
+                    float dx = (x / (float)w - 0.5f) * 1.6f, dy = (y / (float)h - 0.5f) * 1.6f;
+                    float vignette = Mathf.Clamp01(1f - (dx * dx + dy * dy) * 0.55f);
+                    float grain = ((float)random.NextDouble() - 0.5f) * 0.09f;
+                    c = c * vignette + new Color(grain, grain, grain);
+                    px[y * w + x] = c;
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+
+            string folder = GeneratedFolder + "/Photos";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(GeneratedFolder, "Photos");
+            string path = folder + "/" + name + ".png";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>A polaroid lying on a surface: the rendered picture, a white border, the caption written below.</summary>
+        private static GameObject Photo(Transform parent, string name, Texture2D picture, Vector3 position, float yaw,
+                                        string title, string description, string caption)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            const float cw = 0.108f, ch = 0.13f;
+            LocalBox("Card", root.transform, new Vector3(-cw * 0.5f, 0f, -ch * 0.5f), new Vector3(cw * 0.5f, 0.0015f, ch * 0.5f), matPaper);
+            Material photoMat = SaveMaterial("M_" + name, Shader.Find("Yanki/PropLit"), m =>
+            {
+                m.SetTexture("_BaseMap", picture);
+                m.SetFloat("_SnowAmount", 0f);
+                m.SetFloat("_Roughness", 0.5f);
+            });
+            // Picture window in the upper part of the card (top of the photo towards local +z).
+            GameObject image = LocalBox("Picture", root.transform, new Vector3(-0.047f, 0.0015f, -0.02f), new Vector3(0.047f, 0.0019f, 0.0535f), photoMat);
+            image.GetComponent<MeshFilter>().sharedMesh = FlatQuad();
+            image.transform.localPosition = new Vector3(0f, 0.0018f, 0.0168f);
+            image.transform.localScale = new Vector3(0.094f, 1f, 0.0735f);
+            TextMeshPro ink = Handwriting(root.transform, caption, new Vector2(cw, 0.045f), 0.002f);
+            ink.transform.localPosition = new Vector3(0f, 0.002f, -0.042f);
+            ink.alignment = TextAlignmentOptions.Center;
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.01f, 0f);
+            box.size = new Vector3(cw, 0.02f, ch);
+            root.AddComponent<InspectableItem>().Configure(title, description, caption, FlatPresent, 0.24f);
+            return root;
+        }
+
+        private static Mesh flatQuad;
+
+        /// <summary>A 1x1 quad lying in XZ facing +y, uv (0,0) at -x -z.</summary>
+        private static Mesh FlatQuad()
+        {
+            if (flatQuad != null) return flatQuad;
+            string path = GeneratedFolder + "/Meshes/FlatQuad.asset";
+            flatQuad = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (flatQuad != null) return flatQuad;
+            flatQuad = new Mesh { name = "FlatQuad" };
+            flatQuad.vertices = new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f) };
+            flatQuad.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) };
+            flatQuad.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            flatQuad.RecalculateNormals();
+            flatQuad.RecalculateTangents();
+            if (!AssetDatabase.IsValidFolder(GeneratedFolder + "/Meshes")) AssetDatabase.CreateFolder(GeneratedFolder, "Meshes");
+            AssetDatabase.CreateAsset(flatQuad, path);
+            return flatQuad;
+        }
+
+        // ------------------------------------------------------------------ personal effects
+
+        private static void BuildPersonalEffects(Transform items)
+        {
+            float workDesk = GroundFloor + 0.76f;
+            Effect(items, "pocket_watch", new Vector3(-6.62f, GroundFloor + 0.55f, 5.45f), 30f, 1.3f, 0.22f,
+                "Cep saati", "Kapağında T.A. harfleri kazılı. Akrep ve yelkovan 3:12'de durmuş.");
+            Effect(items, "round_spectacles", new Vector3(7.7f, workDesk, 8.75f), 110f, 1f, 0.24f,
+                "Gözlük", "Bir camı çatlamış. Thomas onsuz okuyamazdı. Neden burada bıraktı?");
+            Effect(items, "magnifying_glass_01", new Vector3(7.73f, workDesk, 7.75f), 0f, 1f, 0.3f,
+                "Büyüteç", "Harita okumak için. Sapına bıçakla kazınmış: T.A.");
+            Effect(items, "vintage_lighter", new Vector3(-0.85f, workDesk, -2.55f), 60f, 1.2f, 0.2f,
+                "Çakmak", "Benzinli eski bir çakmak. Hâlâ yanıyor.");
+            Effect(items, "cigarette_pack", new Vector3(-0.95f, workDesk, -2.3f), -25f, 1.1f, 0.22f,
+                "Sigara paketi", "Yarısı dolu. Birkaç tanesi yakılıp hemen söndürülmüş.");
+            Effect(items, "vintage_flashlight", L(-5.38f, RoofTop + 11 * 0.19f + 0.75f, -2.62f), 10f, 1f, 0.3f,
+                "El feneri", "Pili bitmiş. Camında kurumuş, kahverengi lekeler var.");
+            Effect(items, "old_gas_mask", new Vector3(2.15f, BasementFloor + 0.85f, 1.45f), -100f, 0.7f, 0.4f,
+                "Gaz maskesi", "Soğuk Savaş'tan kalma. Filtresi sökülmüş, içi buz tutmuş.");
+        }
+
+        private static GameObject Effect(Transform parent, string id, Vector3 position, float yaw, float scale, float viewDistance,
+                                         string title, string description)
+        {
+            GameObject go = Prop(id, parent, position, yaw, scale, true);
+            go.AddComponent<InspectableItem>().Configure(title, description, null, ObjectPresent, viewDistance);
+            return go;
+        }
+    }
+}

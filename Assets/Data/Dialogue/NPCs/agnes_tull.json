@@ -1,0 +1,324 @@
+{
+  "id": "agnes",
+  "name": "Agnes Tull",
+  "age": 74,
+  "occupation": "Tetsa Nehri kıyısında elli yıllık yerleşimci",
+  "trait": "keeper",
+  "attitude": "local",
+  "secret": "1962 kışında kocası Harlan tuzaklardan dönüp kapıyı çaldı ve Agnes onu içeri aldı. İki gece sonra 'Harlan' onu odunluğa yalnız çağırdı. Agnes gitmedi, yerine kayınbiraderi Ned'i gönderdi. Ned dönmedi. Gerçek Harlan'ın cesedi baharda bulundu.",
+  "redHerring": "Baltasıyla uyuyor, kimseyle yalnız kalmayı reddediyor, herkese nefes testi yapıyor. Bu davranışlar onu hem şüpheli gösteriyor hem de grupta gerginlik yaratıyor.",
+  "registry": {
+    "question": "Yangında kaçan köpeğinin adı neydi?",
+    "truth": "Biscuit. Sarı, aptal, yaşlı bir dişi köpek."
+  },
+  "lines": {
+    "radio.call": [
+      "Bu alet... Şu düğmeye mi basıyorum? Kule. Kule, beni duyuyor musunuz? Ben Agnes Tull. Tetsa'daki Tull çiftliği.",
+      "Sobamın borusu tutuştu, ev yandı. Elli yıllık ev. Ben çıktım, köpeğim kaçtı.",
+      "Kimseden bir şey istemem ben. Ama yetmiş dört yaşındayım ve ayaklarım artık dinlemiyor. Bir gece. Bir gece yeter."
+    ],
+    "bark.radio.repeat": [
+      "Kule. Hâlâ Agnes. Hâlâ ölmedim, merak ettiyseniz.",
+      "Sesinizi duymadan kimseye yerimi söylemem. Önce siz konuşun.",
+      "Biscuit? ...Yok. Köpek değil o."
+    ],
+    "radio.invited": [
+      "Kırmızı ışık. Dere. Sol. Duydum, duydum, sağır değilim.",
+      "Yavrum, bir daha bunu telsizde söyleme. Kulenin yolunu. Kimseye. Annen sana öğretmedi mi?"
+    ],
+    "radio.directed": [
+      "Av kulübesi. Ned'in yaptığı kulübe o. Damı akar.",
+      "Akıllı çocuksun. Kapıyı herkese açan kule bekçisi uzun yaşamaz.",
+      "Sana bir şey söyleyeyim: bu gece adını söyleyen kim olursa olsun, sen önce onun adını sor."
+    ],
+    "radio.cut": [
+      "Kapattı. Hm.",
+      "İyi. En azından aptal değilsin."
+    ],
+    "bark.door.knock": [
+      "Agnes. Telsizdeki kocakarı.",
+      "Kapıyı açmadan önce bana bir soru sor. Sor! Ben öyle öğrettim insanlara."
+    ],
+    "door.uninvited": [
+      "Telsizden seni çağırmadım. Telsiz kötü bir şeydir. Işığını gördüm, yürüdüm.",
+      "Adım Agnes Tull. Bu dağda elli yıldır yaşıyorum. Bu kuleyi inşa edenlere kahve pişirdim. Bana istediğin soruyu sor."
+    ],
+    "door.answer.name": [
+      "Agnes Tull. Kızlık soyadım Beaulieu. Harlan Tull'un dulu. Bu dağda herkes bilir."
+    ],
+    "door.answer.why": [
+      "Evim yandı, yavrum. Sobanın borusu. Yaşlı kadın gece odun atmayı unutmaz, sobayı temizlemeyi unutur."
+    ],
+    "door.answer.seen": [
+      "Yangından kaçarken ağaçların arasında biri ellerini ateşe tutuyordu. Isınıyormuş gibi. Ama elleri titremiyordu.",
+      "Ben ona bakınca o da bana baktı. Sonra Harlan'ın sesiyle güldü. Harlan yirmi dört yıl önce öldü."
+    ],
+    "door.accepted": [
+      "Sağ ol, yavrum. Elini ver bakayım. [Elini sıkıca tutar, sonra bırakır.] Sıcak. Güzel.",
+      "Baltamı yanımda tutacağım. Sana karşı değil. Gece karşı."
+    ],
+    "door.rejected": [
+      "Hm. Doğru yaptın.",
+      "Kimseyi içeri alma bu gece. Beni bile. Hele beni.",
+      "Sabah olursa bana bir fincan kahve borçlusun."
+    ],
+    "arrival": [
+      "Bu soba iyi çekiyor. Kim yaktı bunu? Fena değil.",
+      "Otur. Otur yavrum, ayakta durma. Ayakta duran ya kaçar ya saldırır. Sen hangisisin?"
+    ],
+    "interrogate.who": {
+      "trust": [
+        "Otuz altıda gelin geldim bu dağa. On sekiz yaşındaydım. Harlan bana kulübeyi kendi elleriyle yaptı. Kapısı batıya bakardı, gün batımını göreyim diye.",
+        "Üç çocuk doğurdum. İkisi şehirde. Biri bu toprağın altında, bebekken. Burası beni almadı ama aldıklarını da geri vermedi."
+      ],
+      "uneasy": [
+        "Yaşlı bir kadınım. Daha ne bilmek istiyorsun?",
+        "Ben seni sorgulamadım, sen de beni sorgulama."
+      ],
+      "suspicious": [
+        "Bu dağda benden önce sorgu soran çok oldu, yavrum. Hiçbiri uzun yaşamadı.",
+        "Benden uzak dur."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Evim yandı. Elli yılım yandı. Harlan'ın tüfeği, çocukların fotoğrafları, annemin dikiş makinesi.",
+        "Bir tek baltamı kurtardım. Bir de şu ceketi. Önemli olanlar bunlar zaten. Gerisi eşya."
+      ],
+      "uneasy": [
+        "Evim yandı. Gidecek başka yerim yoktu."
+      ],
+      "suspicious": [
+        "Neden buradayım? Çünkü sen kapıyı açtın. Kapıyı neden açtığını sen bana söyle."
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Ateşin ışığında ağaçların arasında biri vardı. Ellerini ateşe tutuyordu ama nefesi buhar yapmıyordu.",
+        "Anam derdi ki: sıcak bir yüz, soğuk bir nefes. O şeyin nefesi olmaz. Sobanın başında oturur, ama ısınmaz.",
+        "Benim gördüğüm buydu. Şimdi sen de bil."
+      ],
+      "uneasy": [
+        "Yangın gördüm. Gördüğüm bu."
+      ],
+      "suspicious": [
+        "Ne gördüğümü sana söylersem sen de onu bilirsin. O zaman o da bilir."
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Uzun bir sessizlik. Baltanın sapını okşar.] Altmış ikinin kışı. Harlan tuzaklardan döndü. Kapıyı çaldı. Ben açtım.",
+        "İki gün evdeydi. Yemeğini yedi, yanımda uyudu. Ama bir kere bile sobanın başında titremedi. Bir kere bile.",
+        "İkinci gece beni odunluğa çağırdı. 'Agnes, gel bir yardım et, yalnız gel.' Gitmedim. Kayınbiraderim Ned'i gönderdim. 'Harlan seni istiyor' dedim.",
+        "Ned dönmedi. Ertesi sabah Harlan da yoktu. Gerçek Harlan'ı baharda, kar erirken bulduk. Tuzak hattının sonunda. Dört aydır oradaymış.",
+        "Ben Ned'i ona yedirdim, yavrum. Kendi canımı kurtarmak için. Yirmi dört yıldır her gece bunu biliyorum."
+      ],
+      "uneasy": [
+        "Herkesin bir yükü var. Benimki eski. Senin işin değil.",
+        "Baltamla uyuyorum, çünkü uyumam gerekiyor. Neden olduğunu bilmek zorunda değilsin."
+      ],
+      "suspicious": [
+        "Sırrımı soran son kişi kocamdı. Kocam değildi ama."
+      ]
+    },
+    "story.1": [
+      "Kayınvalidem bana bu dağın kurallarını öğretti. Kendi annesinden öğrenmiş. Kurallar yazılı değil, yavrum. Yazılı olsa o da okurdu.",
+      "Bir: kapıyı çalan adını söylemeden açma. İki: ormanda adını çağırana önce onun adını sor. Üç: kimseyle yalnız kalma, uyurken bile.",
+      "Dört: nefesine bak. O şeyin nefesi olmaz. Ama bunu bilir, o yüzden sobadan uzak durur."
+    ],
+    "story.2": [
+      "Harlan iyi adamdı. Yüksek sesle gülerdi, sessiz ağlardı. Elleri kalın, kalbi ince.",
+      "Kulübeyi yaparken bir kirişi yanlış kesmiş, kapı biraz eğri durdu. Elli yıl o kapı eğri kaldı. Ona her baktığımda gülerdim.",
+      "Şimdi o kapı da yandı. Bir tek ben kaldım eğri."
+    ],
+    "story.3": [
+      "Bu kulenin önceki bekçisi beni ziyarete gelirdi. Thomas. Kibar adamdı, karısını yeni kaybetmişti.",
+      "Ona kuralları anlattım. Dinledi. Ama bir gün bana 'Agnes, karım dün gece pencereme geldi' dedi. Gözleri parlıyordu.",
+      "Ona dedim ki: 'Açma. O Margaret değil.' Başını salladı. Ama ben biliyordum. Bir gün açacaktı. Sevgi kapıyı açar, yavrum. O şey de bunu bilir."
+    ],
+    "story.refuse": [
+      "Hikayelerim bana kalsın. Sen de kendi hikayeni kendine sakla."
+    ],
+    "verify.answer": {
+      "trust": [
+        "Biscuit. Sarı, aptal, yaşlı bir kız. On iki yaşında. Kuyruğu yarım, bir vaşak kopardı. Umarım bir yerde ısınıyordur."
+      ],
+      "uneasy": [
+        "Biscuit. Neden soruyorsun? Ha. Anladım. İyi. Sorman iyi. Biscuit."
+      ],
+      "suspicious": [
+        "Biscuit. Al cevabını. Şimdi ben sana soruyorum: senin annenin adı ne?"
+      ],
+      "echo": [
+        "Köpek mi? Köpekler bana yaklaşmaz, yavrum.",
+        "Onun adını söylemek istemiyorum. Kaçtı. Kaçanın adı söylenmez."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Ellerin soğuk. Gel, sobanın yanına otur.",
+        "Bu fasulyeyi ben pişireyim. Sen pişirirsen kimse yemez.",
+        "Odunu çapraz koy. Hava alsın. Kimse sana öğretmedi mi?",
+        "Sen iyi bir çocuksun. Bunu bilirim, elli yıldır yüz okurum."
+      ],
+      "uneasy": [
+        "Kimse yalnız uyumasın. İkişer ikişer.",
+        "Nefeslerinize bakıyorum. Hepinizin. Kusura bakmayın.",
+        "Kapıya bir kez daha bak, yavrum."
+      ],
+      "suspicious": [
+        "Baltam yanımda. Unutma.",
+        "Bana yaklaşma. Oradan konuş.",
+        "Seni izliyorum. Sen de beni izle, adil olsun."
+      ]
+    },
+    "bark.window": [
+      "Kar yağarken o daha cesurdur. Ayak izini kar örter.",
+      "Bahçedeki çit eğilmiş. Harlan'ın kapısı gibi.",
+      "Biscuit? ...Hayır. Değil."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Sobayı bana bırak. Elli yıl soba yaktım, bir gece daha yakarım."
+      ],
+      "uneasy": [
+        "Giderim. Ama yanıma biri gelsin. Kural üç."
+      ],
+      "suspicious": [
+        "Giderim. Ama baltamla."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bodruma yalnız inmem, yavrum. Kural üç. Bunu sana öğrettim."
+      ],
+      "suspicious": [
+        "Beni yalnız bir yere göndermek isteyen son kişi kocam değildi. Hayır."
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Bir şey yok. Ama yokluk da bir şeydir.",
+      "Sakin. Kuşlar bile susmuş, ama sakin."
+    ],
+    "bark.report.watch.alert": [
+      "Yavrum! Çitin dibinde biri ellerini bize doğru tutuyor! Isınıyor gibi!",
+      "Ağaçların arasında bir ateş. Kimse ateş yakmaz orada. O ateş yakmaz, gösterir."
+    ],
+    "bark.report.generator.ok": [
+      "Makine homurdanıyor. Harlan'ın horlaması gibi. İyi.",
+      "Yağ kokusu var ama çalışıyor."
+    ],
+    "bark.report.generator.trouble": [
+      "Bu makine öksürüyor! Ben bunlardan anlamam, in aşağı!",
+      "Işıklar titriyor. Karanlık gelirse ben merdivenden çıkamam."
+    ],
+    "offscreen.roof": [
+      "Çatıdayım. Yetmiş dört yaşında çatıdayım. Harlan görse gülerdi.",
+      "Buzu kırıyorum. Ellerim hâlâ işe yarıyor.",
+      "...Orada, ağaçların kenarında. Ned. Ned duruyor. Yirmi dört yıldır aynı ceketle.",
+      "İniyorum. Kapağı açık tut. Ve bana bir şey sor, aşağı inince."
+    ],
+    "offscreen.wood": [
+      "Odunluktayım. Kuru olanlar dipte. Her zaman dipte.",
+      "Dönüyorum. Kapıyı çalmayacağım. Adımı söyleyeceğim, sen de bana köpeğimin adını soracaksın."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Gelirim. Feneri tut, ben baltayı tutarım."
+      ],
+      "uneasy": [
+        "Gelirim. Kural üç. Ama önümde yürü."
+      ],
+      "suspicious": [
+        "Gelirim. Seni yalnız bırakmaktansa izlerim."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Bu bacaklarla o merdivenden inmem. Biri sobaya baksın."
+      ],
+      "suspicious": [
+        "Seninle odunluğa yalnız gitmeyeceğim. Bunu bir kere yaptım. Bir kere yeter."
+      ]
+    },
+    "bark.companion": [
+      "Yavaş. Yaşlı kadın burada.",
+      "Nefesini görüyorum. Güzel. Benimkini de görüyor musun? Söyle.",
+      "Bu koridorun sonu yok gibi."
+    ],
+    "wood.shadow": [
+      "Bakma ona! Bakma dedim! Gözlerini yere indir ve yürü.",
+      "Biz onu görürsek o da bizi görmüş olur. İçeri, yavrum."
+    ],
+    "bark.react.noise": [
+      "Duydun mu? Odunluk kapısı.",
+      "Ses verme. Cevap verme. Kural iki."
+    ],
+    "react.missing": [
+      "{other} yalnız mı kaldı? Kim bıraktı onu yalnız?",
+      "Kural üç. Kural üç! Kimse dinlemiyor!"
+    ],
+    "react.body": [
+      "Ned gibi. Aynı Ned gibi.",
+      "Örtün onu. Ve kimse yalnız kalmasın. Bu gece kimse uyumayacak."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} sobaya hiç yaklaşmıyor. Fark ettin mi?",
+        "{other}'ın nefesini soğukta görmedim. Belki göremedim. Belki."
+      ],
+      "suspicious": [
+        "{other} o. Bunu yirmi dört yıl önce bir kere gördüm. Aynı bakış.",
+        "{other} ile bu çatının altında bir gece daha uyursak, sabah biri eksik olacak."
+      ]
+    },
+    "defend.other": [
+      "{other} sobanın başında titriyor. Titreyen insandır, yavrum."
+    ],
+    "expel.plea": {
+      "trust": [
+        "Beni mi? Hm. Peki. Belki sırası gelmişti zaten.",
+        "Baltamı al. Bir gün kapıya Agnes gelirse, köpeğimin adını sor. Bilemezse... baltayı kullan."
+      ],
+      "uneasy": [
+        "Yanlış kadını seçtin, yavrum. Ama yaşlı kadın yalvarmaz.",
+        "Kapıyı arkamdan kilitle. Ve ben dönersem açma."
+      ],
+      "suspicious": [
+        "Sen de onun gibisin. Kendini kurtarmak için birini dışarı yolluyorsun. Ben de öyle yaptım.",
+        "Giderim. Ned'e selam söylerim."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Yapılması gerekeni yaptın. Bu gece kötü uyuyacaksın. Bu da gerekli."
+      ],
+      "uneasy": [
+        "Bir kapı kapandı. Bakalım hangisi açılacak."
+      ],
+      "suspicious": [
+        "Bugün o, yarın kim?"
+      ]
+    },
+    "vote.against_player": [
+      "Thomas'ı tanırdım. Kibar adamdı. Bir gün karısı penceresine geldi. Ve bir gün Thomas yok oldu. Ya da yok olmadı. Ya da şu anda buradadır.",
+      "Bu kuleye en son kim geldi? En son kim yalnızdı? Kuralları bilirsin, yavrum. Kural üç."
+    ],
+    "bark.echo.slip": [
+      "Agnes, gel bir yardım et. Yalnız gel.",
+      "Ned iyi. Ned odunlukta bekliyor.",
+      "Sobaya gerek yok. Ben üşümem."
+    ],
+    "echo.persuade": [
+      "{other}, yavrum, kuralları bilirsin. Bu dağda kapıyı açan kişiye güvenilmez. Bizi içeri o aldı. Neden?",
+      "Bu gece onu dışarı çıkaracağız. Ben yaşlıyım, sen gençsin. Sen kapıyı aç, ben söylerim."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}

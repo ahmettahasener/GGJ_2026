@@ -1,0 +1,324 @@
+{
+  "id": "benny",
+  "name": "Benny Szabo",
+  "age": 44,
+  "occupation": "Uzun yol tır şoförü, Alaska Otoyolu",
+  "trait": "hardy",
+  "attitude": "local",
+  "secret": "Kazadan önce yolda bir otostopçu aldı. Adam, Benny'nin kızının adını ve doğum gününü biliyordu; Benny bunları sadece CB telsizinde söylemişti. Adam onu kolundan ısırıp ağaçlara kaçtı. Benny ısırığı saklıyor.",
+  "redHerring": "Kolunda saklamaya çalıştığı taze bir ısırık izi var. Isırık bir şey bulaştırmıyor ama oyuncu ve diğer NPC'ler bunu bilmiyor.",
+  "registry": {
+    "question": "Kızına doğum günü için ne aldın?",
+    "truth": "Whitehorse'tan, üstünde dans eden bir ayı olan bir müzik kutusu. Kamyonda kaldı."
+  },
+  "lines": {
+    "radio.call": [
+      "Break, break, röle kulesi, burası Benny Szabo! Benny Szabo, Kartal İki, kuzey kırk yedinci kilometre... yani eskiden kırk yedinci kilometreydi, şimdi bir hendek.",
+      "Tır makas attı, dorse yattı, ben iyiyim. Kafamda bir şişlik var, bir de gururumda. Kabinde kalırsam donacağım, kabinden çıkarsam kaybolacağım.",
+      "Biri beni duyuyorsa, Tanrı aşkına, bir yön söyleyin. Kızımın doğum gününe yetişmem lazım. Söz verdim."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Benny. Hâlâ buradayım. Termosta kahve bitti, bu kötüye işaret.",
+      "Hadi ama. Biri bir şey desin. CB'de hep konuşan biri olur, burada niye kimse yok?",
+      "Istenem... Kule, lütfen."
+    ],
+    "radio.invited": [
+      "On-dört, kule! Kırmızı ışık, dere, sola! Seni seviyorum dostum, ciddiyim!",
+      "Kapıya geldiğimde kahve yapmış ol. Şaka şaka. Yapmışsan da hayır demem ama."
+    ],
+    "radio.directed": [
+      "Av kulübesi. On-dört. Anladım.",
+      "Kızmıyorum, dostum. Bu havada ben de yabancıya kapı açmazdım. Gerçi açardım. Ben aptalım.",
+      "Kızım Ilona'ya bir şey olursa... Hayır, ona bir şey olmaz. Bana bir şey olursa, Dawson Creek'te Szabo'ları sor. Söyle ona, babası geliyordu."
+    ],
+    "radio.cut": [
+      "Kule? Kule, kopuyorsun!",
+      "...Tamam. Tamam. Benny, sen kendi başının çaresine bakarsın. Hep baktın."
+    ],
+    "bark.door.knock": [
+      "Benny! Kamyoncu Benny! Telsizdeki şişman adam!",
+      "Aç dostum, ayaklarım buz kesti, burnum düşmek üzere!"
+    ],
+    "door.uninvited": [
+      "Merhaba! Merhaba. Özür dilerim. Tırım yolda kaldı, kırmızı ışığınızı gördüm, sonra ışığı takip ettim, sonra ışık bitti ve kapınız başladı.",
+      "Adım Benny Szabo. Kamyoncuyum. Hiç kimseye zararım yok, sadece çok konuşurum. Bunu baştan söyleyeyim."
+    ],
+    "door.answer.name": [
+      "Benny. Aslında Bence, Macarca. Ama Kanada'da herkes Benny der, ben de Benny oldum. Szabo. Terzi demek. Hiç dikiş dikmedim."
+    ],
+    "door.answer.why": [
+      "Whitehorse'tan Dawson Creek'e yük taşıyordum. Konserve, alet, bir de cumartesi günü sekiz yaşına girecek kızım için hediye."
+    ],
+    "door.answer.seen": [
+      "Yolda bir otostopçu aldım. Sonra... sonra almamam gerekirdi. İçeride anlatırım. Burada anlatırsam ağlarım, gözyaşım donar."
+    ],
+    "door.accepted": [
+      "Tanrı seni korusun, dostum. Tanrı seni ve anneni ve bu güzel kapıyı korusun.",
+      "[Kolunu ceketinin içine çeker.] Kahve var mı? Yalan söyleme, kokusunu alıyorum."
+    ],
+    "door.rejected": [
+      "Ah. Peki. Peki, dostum.",
+      "Bu da bir cevap. Benny, sen bu gece biraz daha yürüyeceksin.",
+      "Kapını iyi kapat. İyi bir adam gibi görünüyorsun, kötü bir şey olmasın sana."
+    ],
+    "arrival": [
+      "Soba! Kahve! Duvar! Tavan! Bu yer bir saray!",
+      "İstersen sorularını sor. Ben konuşmayı severim. Sustuğumda endişelen."
+    ],
+    "interrogate.who": {
+      "trust": [
+        "On sekiz yıldır Alaska Otoyolu'ndayım. Her virajı, her motelin kötü kahvesini bilirim. Fort Nelson'daki Mile 300 kafesinin turtası en iyisi, yazın gidersen ye.",
+        "Babam elli altıda Budapeşte'den kaçtı. Montreal'e geldi, sonra kuzeye. Derdi ki 'Bence, bu ülke büyük, sen de büyük ol.' Ben de büyüdüm. Yana doğru."
+      ],
+      "uneasy": [
+        "Kamyoncuyum. Benny. Bunu biliyorsun.",
+        "Neden bu kadar ciddi soruyorsun? Ben şakacı bir adamım, bak, gülüyorum. Gülüyorum, değil mi?"
+      ],
+      "suspicious": [
+        "Bana o şeymişim gibi bakıyorsun. Bak bana. Ben Benny'yim. Benny!",
+        "Daha fazla soru yok. Yoruldum."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Kızım Ilona cumartesi sekiz yaşına giriyor. Annesiyle ayrıyız ama doğum günleri benim. Hep. Bir kere bile kaçırmadım.",
+        "Whitehorse'ta ona bir müzik kutusu aldım. Üstünde küçük bir ayı dans ediyor. Ilona ayıları sever. Bana ayı der zaten. 'Babam ayı.'"
+      ],
+      "uneasy": [
+        "Eve gidiyordum. Herkes gibi."
+      ],
+      "suspicious": [
+        "Kızımı mı soruyorsun? Kızımın adını neden bilmek istiyorsun? Kimseye kızımın adını söylemem artık."
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Kazadan iki saat önce yolun kenarında bir adam gördüm. İnce bir ceket, eldiven yok. Bu havada. Durdum. Ben hep dururum.",
+        "Kabine bindi. Hiç konuşmadı. Ben konuştum, o dinledi. Sonra bir anda dedi ki: 'Ilona'nın doğum günü cumartesi. Yetişeceksin.'",
+        "Ona Ilona'nın adını söylememiştim. Hiç."
+      ],
+      "uneasy": [
+        "Bir otostopçu aldım. Sonra indi. Hikaye bu kadar.",
+        "Bazı şeyleri anlatmak istemiyorum. Benny bile her şeyi anlatmaz."
+      ],
+      "suspicious": [
+        "Gördüklerimi anlatırsam beni hemen kapıya atarsın. Bunu biliyorum."
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Kolunu sıvar. Ön kolunda insan dişine benzeyen, morarmış bir ısırık izi var.] Bunu kimseye göstermek istemedim.",
+        "Otostopçu. Ilona'nın adını söyledikten sonra ona kim olduğunu sordum. Gülümsedi. Ağzı fazla açıldı, dostum. Fazla.",
+        "Kolumu ısırdı, kapıyı açtı ve ağaçlara koştu. Ben direksiyonu kaybettim. Tır yattı.",
+        "Sonra düşündüm, Ilona'nın adını kime söylemiştim? CB'de. Bütün yol boyunca, her kamyoncuya. 'Kızımın doğum günü cumartesi, yetişeceğim.' Herkes duydu. O da duydu.",
+        "Bana bir şey bulaştı mı bilmiyorum. Kendimi aynı hissediyorum. Ama o da aynı hissediyordur, değil mi?"
+      ],
+      "uneasy": [
+        "Kolum mu? Düştüm. Tır devrilirken. Bir şey yok.",
+        "Herkesin yarası var. Benimki kolumda, o kadar."
+      ],
+      "suspicious": [
+        "Koluma bakma! Bakma dedim!"
+      ]
+    },
+    "story.1": [
+      "Ilona doğduğunda Yukon'daydım. Telefon yoktu. CB'den bir kamyoncu haber verdi: 'Kartal İki, Kartal İki, bir kızın oldu!'",
+      "O gece bütün otoyol bana kornayla selam verdi. Kırk kamyon. Fort Nelson'dan Watson Lake'e kadar.",
+      "O yüzden CB'yi severim. Otoyol yalnız bir yer. CB onu bir mahalle yapar."
+    ],
+    "story.2": [
+      "Karım, eski karım yani, Agi, 'sen kamyonla evlisin' derdi. Haklıydı. Ama kamyon beni eve getiriyordu, değil mi?",
+      "Ilona her doğum gününde aynı şeyi sorar: 'Ayı baba, bu sefer kalacak mısın?' Ben de 'bir gün kalacağım' derim.",
+      "Bu yıl gerçekten kalacaktım. Şirkete söyledim. Bu son kışımdı. Kimseye söylememiştim, sana söyledim."
+    ],
+    "story.3": [
+      "Ben artık CB'de konuşmayacağım. Hiç. İsim, yer, gün. Hiçbir şey.",
+      "Düşünsene, yıllarca bütün otoyola hayatımı anlattım. Kim dinliyordu, bilmeden.",
+      "Bir gün Ilona'nın kapısını biri çalarsa ve 'ayı baba geldi' derse... [Susar.] Bu gece uyumayacağım."
+    ],
+    "story.refuse": [
+      "Benny bugün hikaye anlatmıyor. Benny yorgun."
+    ],
+    "verify.answer": {
+      "trust": [
+        "Müzik kutusu. Whitehorse'tan, bir antikacıdan. Üstünde dans eden kahverengi bir ayı var, kurunca Brahms çalıyor. Kamyonda kaldı. Kahretsin, kamyonda kaldı."
+      ],
+      "uneasy": [
+        "Bir müzik kutusu. Ayılı. Neden sordun? ...Ha, anladım. Test. Tamam. Ayılı müzik kutusu, Brahms çalıyor."
+      ],
+      "suspicious": [
+        "Müzik kutusu. Ayılı. Bunu sadece sana söylemiştim. Şimdi kime söyleyeceksin?"
+      ],
+      "echo": [
+        "Bir hediye. Doğum gününe yetişeceğim. Söz verdim.",
+        "Cumartesi. Ilona sekiz yaşına giriyor. Yetişeceğim, dostum, yetişeceğim."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Biliyor musun, bu kahve aslında kötü. Ama içiyorum. Çünkü dostum yaptı.",
+        "Burada bir radyo olsa da biraz müzik dinlesek. Ama telsizle değil. Telsiz yok. Benny telsizden uzak.",
+        "Ilona ayıların kış uykusuna yattığını öğrendiğinde bir hafta ağlamıştı. 'Babam da yatacak mı' diye.",
+        "Pencereden bakma o kadar. Gel, sana kamyoncu fıkrası anlatayım."
+      ],
+      "uneasy": [
+        "Herkes çok sessiz. Ben sessizliği sevmem.",
+        "Bu gece kimse kapıyı açmasın. Ben de dahil. Özellikle ben.",
+        "Kolum kaşınıyor. Bir şey değil."
+      ],
+      "suspicious": [
+        "Bakma bana öyle.",
+        "Ben Benny'yim. Hâlâ Benny'yim. Değil mi?",
+        "Kimse bana yaklaşmasın. Ben de kimseye yaklaşmayayım."
+      ]
+    },
+    "bark.window": [
+      "Bu kar dinmeyecek. Yolun kapanması bir hafta sürer.",
+      "Orada biri mi var? Yoksa ben mi... Hayır. Yok.",
+      "Ilona şimdi uyuyordur."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Çatı mı? Ben on sekiz yıldır kırk derecede zincir takıyorum, dostum. Soğuk beni tanır."
+      ],
+      "uneasy": [
+        "Giderim. Ama telsizden bana konuş, olur mu? İsim söylemeden. Sadece 'Benny' de."
+      ],
+      "suspicious": [
+        "Peki. Gideyim. Belki dönmem, sen de rahatlarsın."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bu gece değil. Kolum ağrıyor. Gerçekten."
+      ],
+      "suspicious": [
+        "Beni dışarı mı gönderiyorsun? Isırığı gördün diye mi? Hayır."
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Hiçbir şey yok. Kar, kar, ağaç, kar.",
+      "Temiz, dostum. Bir baykuş geçti. Bana baktı. Ben de baktım. Berabere."
+    ],
+    "bark.report.watch.alert": [
+      "Dostum, bahçede biri var! İnce bir ceket giyiyor! Eldiveni yok!",
+      "Ağaçların arasında birisi sanki el sallıyor. Bana mı? Neden bana?"
+    ],
+    "bark.report.generator.ok": [
+      "Jeneratör güzel çalışıyor. Benim tırın motoru kadar değil ama güzel.",
+      "Mazotu kontrol ettim. Kokusu bile ev gibi."
+    ],
+    "bark.report.generator.trouble": [
+      "Bu motor öksürüyor! Aşağı gel, ben dizelden anlarım ama bu farklı!",
+      "Işıklar sönerse ben burada karanlıkta kalırım, dostum. Gel."
+    ],
+    "offscreen.roof": [
+      "Çatıdayım. Istenem, bu rüzgâr adamı Yukon'a uçurur.",
+      "Antene tırmanıyorum. Buz kalın ama Benny daha kalın.",
+      "...Dostum. Aşağıda, yolun başında bir tır var. Benim tırım gibi. Farları yanıyor.",
+      "Bitti. İniyorum. Bana 'Benny' diye seslen, yolu bulayım."
+    ],
+    "offscreen.wood": [
+      "Odunluktayım. Kollarıma bir ton yükledim, ayı gibi.",
+      "Geliyorum. Kapıyı ben çalarsam, bana Ilona'nın hediyesini sor. Başkası bilemez."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Hadi gidelim. Sen önden, ben arkadan, ayı gibi korurum."
+      ],
+      "uneasy": [
+        "Gelirim. Ama konuş benimle, sessiz kalma."
+      ],
+      "suspicious": [
+        "Peki. Gelirim. Ama feneri ben tutarım."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Ben sobanın yanında kalayım. Biri ateşe bakmalı."
+      ],
+      "suspicious": [
+        "Seninle aşağı mı? Karanlıkta? Hayır, dostum. Hayır."
+      ]
+    },
+    "bark.companion": [
+      "Bu merdivenler bitmiyor. Benim dizlerim bitiyor ama.",
+      "Duydun mu? Hayır? İyi. Ben de duymadım.",
+      "Biraz ıslık çalayım mı? Sessizlik beni öldürüyor."
+    ],
+    "wood.shadow": [
+      "Bu oydu! Otostopçu! İnce ceketli! Gördün mü?",
+      "Hayır, hayır, hayır. Odunları bırak, koş!"
+    ],
+    "bark.react.noise": [
+      "Bu bir kahkaha mıydı?",
+      "Biri benim adımı mı söyledi?"
+    ],
+    "react.missing": [
+      "{other} nereye gitti? Az önce kahve içiyorduk!",
+      "Kimse dışarı çıkmasın, ben bakarım. Hayır. Ben de bakmam."
+    ],
+    "react.body": [
+      "Istenem. Istenem, Istenem.",
+      "Bu... Ben bunu Ilona'ya nasıl anlatırım? Hiçbir şey anlatmam. Hiçbir şey."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} bana çok soru soruyor. Kızımın adını, yaşını. Neden?",
+        "{other}'ın gözleri bazen yanlış yere bakıyor. Sanki bir şey dinliyor."
+      ],
+      "suspicious": [
+        "{other} otostopçu gibi gülüyor. Aynı. Ağzı fazla açılıyor.",
+        "{other}'la aynı odada kalmam. Burada uyurum, kapının dibinde."
+      ]
+    },
+    "defend.other": [
+      "{other} bana battaniye verdi, ben de ona kahve. Kötü bir şey olsa böyle mi yapardı? Olabilir mi? Hayır, olamaz."
+    ],
+    "expel.plea": {
+      "trust": [
+        "Beni mi? Tamam, dostum. Tamam. Belki doğru, belki kolumdaki şey...",
+        "Bir şey yap benim için. Fırtına biterse, Dawson Creek'e git. Ilona'ya babasının geldiğini söyle. Yolda olduğunu."
+      ],
+      "uneasy": [
+        "Lütfen. Lütfen dostum. Ben Benny'yim. Yalvarırım.",
+        "Kızım bekliyor. Cumartesi. Lütfen."
+      ],
+      "suspicious": [
+        "Kolum yüzünden, değil mi? Isırık yüzünden! O ısırığı bana kim yaptı biliyor musun? O şey! Ve sen onu içeride tutuyorsun!",
+        "Giderim. Ama kapıyı çalan bir dahaki Benny ben olmayacağım."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Kapıyı kilitle. İki kere. Benny için."
+      ],
+      "uneasy": [
+        "Dışarıda ne kadar dayanır sence? Söyleme. Bilmek istemiyorum."
+      ],
+      "suspicious": [
+        "Ben de mi gideceğim? Söyle. Söyle ki hazırlanayım."
+      ]
+    },
+    "vote.against_player": [
+      "Bak, ben herkesi severim. Ama o adam her gece telsizin başında. CB'de ne oldu biliyorsun. Söylediğin her şeyi bir şey duyuyor.",
+      "Belki o bile bilmiyordur kendisinin ne olduğunu. Belki o da bir zamanlar bir operatördü."
+    ],
+    "bark.echo.slip": [
+      "Kartal İki, Kartal İki, bir kızın oldu.",
+      "Ilona'nın doğum günü cumartesi. Yetişeceğim.",
+      "Biri beni duyuyorsa, bir yön söyleyin."
+    ],
+    "echo.persuade": [
+      "{other}, dostum, beni dinle. Kimse onu tanımıyor. O bizi içeri aldı, ama neden? Daha kolay ulaşmak için mi?",
+      "Bu gece kapıyı açacağız. Sen onu tut, ben kapıyı açarım. Sonra sabah olur, kahve içeriz. İkimiz."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}

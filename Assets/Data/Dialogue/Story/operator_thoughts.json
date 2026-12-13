@@ -1,0 +1,165 @@
+{
+  "id": "operator",
+  "name": "Operatör (iç ses)",
+  "notes": "Oyuncu karakteri sesli konuşmaz. Bu satırlar alt yazı olarak gösterilen iç sesidir.",
+  "lines": {
+    "day1.wake": [
+      "Kule. On gün. Sadece on gün."
+    ],
+    "day1.radioRoom": [
+      "Thomas'ın kahve fincanı hâlâ masada. Dibinde kurumuş bir halka.",
+      "Kimse bu masayı toplamamış."
+    ],
+    "day1.note.found": [
+      "Thomas'ın el yazısı. Her satırın sonunda bir tarih ve bir saat. Hepsi 23:47."
+    ],
+    "day1.radio.noAnswer": [
+      "Cevap verdim. Duymuş olmalı. Ama kanal tamamen sessiz.",
+      "O gülüşü duydum mu, yoksa parazit miydi?"
+    ],
+    "day1.bed": [
+      "Yarın merkez arayacak. Yarın her şey daha normal görünecek."
+    ],
+    "day2.wake.generator": [
+      "Jeneratör. Ses kesildi. Bodrum."
+    ],
+    "day2.fuseRoom.noise": [
+      "Sigorta odasından bir ses geldi. Bir sandalye sürükleniyor gibi.",
+      "...Kimse yok. Sandalye yerinde. Ama toz yerinde değil."
+    ],
+    "day3.props.moved": [
+      "Bu dolabın kapağı açık değildi. Eminim.",
+      "Biri burada oturmuş. Koltuk hâlâ hafif sıcak."
+    ],
+    "day4.deer.found": [
+      "Orada. Ağaçların dibinde. Kırmızı bir yığın.",
+      "Etine dokunulmamış. Şerif haklı. Sanki biri içini merak etmiş.",
+      "Ve geyiğin yanında, karda bir iz. Çıplak ayak. Kuleye doğru dönük."
+    ],
+    "day5.scream": [
+      "Bir çığlık. Dışarıda. Kısa ve yakın."
+    ],
+    "day5.sheriffCar": [
+      "Şerifin arabası. Kapısı açık. Motor hâlâ çalışıyor."
+    ],
+    "day5.bloodTrail": [
+      "Kan. Ağaçlara doğru gidiyor."
+    ],
+    "day5.body": [
+      "Callahan.",
+      "Hayır. Hayır, hayır. Kuleye. Şimdi."
+    ],
+    "day5.insideSafe": [
+      "Kapı kilitli. Kapı kilitli. Nefes al.",
+      "O beni gördü. Biliyorum. Ağaçların arasından bakıyordu.",
+      "Telsiz. Birine haber vermeliyim. Birine."
+    ],
+    "event.windowShadow": [
+      "Camda biri vardı. Bakınca eğildi. Ben görmeden önce bakıyordu."
+    ],
+    "event.treeWatcher": [
+      "Ağaçların arasında biri duruyor. Bana bakıyor. Geri geri gidiyor.",
+      "Gitti. Ama ayak izleri hâlâ orada değil."
+    ],
+    "event.campfire": [
+      "Orada bir ateş var. Kimse orada kamp kuramaz. Kimse oraya ulaşamaz."
+    ],
+    "event.runningShadow": [
+      "Bir şey koştu. Ağaçların arasında. Çok hızlı. Çok uzun."
+    ],
+    "wood.shadow.alone": [
+      "Ne... neydi o?",
+      "Ağaçların arasında bir şey koşuyordu. İki ayak üzerinde. Sonra bir ağacın arkasında kayboldu.",
+      "Odunları bitir. Hızlı."
+    ],
+    "day8.chase.start": [
+      "Bu ses. Arkamda. Koş."
+    ],
+    "day8.chase.safe": [
+      "İçerideyim. Kilitli. Yaşıyorum.",
+      "Sobayı yak. Ellerini bir şeyle meşgul et."
+    ],
+    "day9.storm": [
+      "Rüzgâr kulenin içinde uluyor. Pencereler titriyor.",
+      "Bir gün daha. Sadece bir gün daha."
+    ],
+    "day9.roofScream": [
+      "Yukarıdan bir çığlık. Sonra hiçbir şey."
+    ],
+    "day10.morning": [
+      "Fırtına durdu. Hiçbir ses yok.",
+      "Bahçede bir araba sesi."
+    ],
+    "bed.prompt": [
+      "Yeterince uzun bir gündü.",
+      "Yatağa git. Kapıyı bir daha kontrol et. Sonra yatağa git."
+    ],
+    "door.locked": [
+      "Dışarıda bir işim yok. Kapı kapalı kalsın."
+    ],
+    "door.knocking": [
+      "[Kapı çalıyor.]"
+    ],
+    "radio.incoming": [
+      "Telsiz cızırdıyor. Biri çağırıyor."
+    ],
+    "day1.yard.go": [
+      "Bahçeye de bakmalıyım. Thomas bir iz bırakmış olabilir."
+    ],
+    "day1.clue.glove": [
+      "Bir eldiven. Kar yarı yarıya örtmüş. İçinde 'T.A.' yazıyor."
+    ],
+    "day1.clue.tracks": [
+      "Ayak izleri. Kuleden ormana gidiyor. Geri dönen iz yok."
+    ],
+    "day1.clue.outhouse": [
+      "Kulübenin kapısında tırnak izleri. İçeriden."
+    ],
+    "day1.yard.done": [
+      "Thomas buradan yürüyerek gitmiş. Ama neden?"
+    ],
+    "day2.generator.fixed": [
+      "Çalıştı. Şimdilik."
+    ],
+    "day2.fuseRoom.empty": [
+      "Kimse yok. Ama biri buradaydı. Sandalye hâlâ sallanıyor."
+    ],
+    "day3.fuse.trip": [
+      "[Işıklar bir anda söner.] Sigorta. Yine."
+    ],
+    "day4.sheriff.car": [
+      "Şerifin arabası bahçede. Erkenden gelmiş."
+    ],
+    "day4.binoculars": [
+      "Gözetleme kulesine çıkıp dürbünle ormana bakmalıyım. Geyik iki yüz metre kadar ötede olmalı."
+    ],
+    "day5.stove": [
+      "Soba yandı. Biraz ısınacağız."
+    ],
+    "day5.glass": [
+      "[Misafirhaneden cam kırılma sesi.]",
+      "Bir şey içeri girdi."
+    ],
+    "day6.double": [
+      "Bahçedeki... o değil mi? Ama o şu an içeride. Misafirhanede."
+    ],
+    "day6.nobody": [
+      "Kimse yok. Karda iz bile yok."
+    ],
+    "day7.empty": [
+      "Çok sessiz. Kimse yok mu? Herkes nerede?"
+    ],
+    "day7.body": [
+      "Hayır. Hayır, hayır."
+    ],
+    "day9.alone": [
+      "Kimse yok. Bodrumdan bir ses geliyor."
+    ],
+    "day9.sentAway": [
+      "Gitti. Bu fırtınada. Ve ben hiçbir şey demedim."
+    ],
+    "day10.bad.sirens": [
+      "Sirenler. Bahçede mavi kırmızı ışıklar."
+    ]
+  }
+}

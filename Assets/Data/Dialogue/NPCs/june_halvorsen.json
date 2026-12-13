@@ -1,0 +1,326 @@
+{
+  "id": "june",
+  "name": "June Halvorsen",
+  "age": 52,
+  "occupation": "Fort Nelson sağlık ocağında hemşire",
+  "trait": "medic",
+  "attitude": "local",
+  "secret": "Ölmekte olan kocası Erik için sağlık ocağından kayıtsız morfin aldı. Kalan ampuller çantasında; hakkında soruşturma var.",
+  "redHerring": "Çantasını kimseye açtırmıyor ve kapının dibinde, soğukta tutuyor. Gece saat yedide telsizi açıp boş kanalı dinliyor.",
+  "registry": {
+    "question": "Prophet River'a hangi ilacı, kimin için götürüyordun?",
+    "truth": "İnsülin, yedi yaşındaki Mireille Gauthier için."
+  },
+  "lines": {
+    "radio.call": [
+      "...Röle kulesi, beni duyan var mı? Adım June Halvorsen. Fort Nelson sağlık ocağında hemşireyim.",
+      "Arabam Prophet River yolunda hendeğe girdi. Ben iyiyim, sanırım. Ama yanımda bir çocuğun ilacı var. O soğuğa dayanmaz, ben de fazla dayanamam.",
+      "Bu kanalı kocamdan biliyorum. Yani... eskiden bilirdim. Lütfen, biri cevap versin."
+    ],
+    "bark.radio.repeat": [
+      "Kule, June Halvorsen. Hâlâ buradayım. Ellerimi hissetmiyorum artık.",
+      "Biri dinliyorsa telsize iki kez basması yeter. Konuşmanıza gerek yok. Yalnız olmadığımı bileyim.",
+      "Kule... ışığınızı görüyorum sanırım. Ya da görmek istiyorum."
+    ],
+    "radio.invited": [
+      "Kuzeydeki ikinci patika, sonra sağdaki çit... Tamam. Ağaçları sayarak gelirim.",
+      "Teşekkür ederim. Kapıya geldiğimde adımı söyleyeceğim, sen de ne istersen sor. Bu havada kimseye sorgusuz kapı açılmaz, bilirim."
+    ],
+    "radio.directed": [
+      "Doğudaki eski av kulübesi mi? ...Peki. Peki, oraya giderim.",
+      "Kule çok mu kalabalık, yoksa sen çok mu korkuyorsun? İkisi de anlaşılır. Ben de korkardım.",
+      "Bir şey söyleyeyim: sabah olmadan sesimi bu kanalda tekrar duyarsan cevap verme. Ben sabaha kadar konuşmayacağım."
+    ],
+    "radio.cut": [
+      "Kule? Kule, orada mısın?",
+      "...Anlıyorum.",
+      "Erik derdi ki, telsiz susarsa ya pil bitmiştir ya da karşıdaki seni duymak istemiyordur."
+    ],
+    "bark.door.knock": [
+      "Benim, June. Hemşire. Telsizde konuşmuştuk.",
+      "Kapıyı açmak zorunda değilsin. Ama lütfen, en azından konuş benimle."
+    ],
+    "door.uninvited": [
+      "Özür dilerim. Işığınızı gördüm. Telsizden kimseye ulaşamadım, yürümekten başka çarem kalmadı.",
+      "Adım June Halvorsen, Fort Nelson'da hemşireyim. Kim olduğumu merkeze sorabilirsin, kayıtlarda olmalıyım."
+    ],
+    "door.answer.name": [
+      "June Halvorsen. Kayıtlarda kızlık soyadımla, Moe diye geçiyor olabilirim. Kocam ölünce değiştirmedim."
+    ],
+    "door.answer.why": [
+      "Prophet River'daki karakola ilaç götürüyordum. Yol kapandı, araba kaydı. Gerisini içeride anlatırım, burada dilim donuyor."
+    ],
+    "door.answer.seen": [
+      "Yolun ortasında bir adam vardı. El salladı. Durmadım.",
+      "Dikiz aynasına baktığımda yoktu. Hiç olmamış gibi. Yıllardır hemşireyim, yolda el sallayana hep dururum."
+    ],
+    "door.accepted": [
+      "Tanrı seni korusun.",
+      "Bu çantayı kapının dibine bırakacağım. İçerideki sıcağa girmemesi lazım. Lütfen kimse dokunmasın."
+    ],
+    "door.rejected": [
+      "Tamam. Anlıyorum. Gerçekten anlıyorum.",
+      "Doğudaki kulübe iki saat mi? Olsun. Yürürüm.",
+      "Kapını kapalı tut, operatör. Ben gidince de kimse için açma."
+    ],
+    "arrival": [
+      "Soba. Aman Tanrım, soba. Üç saattir parmaklarımı saymaya çalışıyorum.",
+      "Bir şey sormak istersen sor. Hemşireler soru sormaya alışıktır. Cevaplamaya pek değil ama."
+    ],
+    "interrogate.who": {
+      "trust": [
+        "Otuz yıldır hemşireyim. Doğum yaptırdım, kurşun çıkardım. Bir keresinde bir oduncunun kopan parmağını kahve termosunda hastaneye taşıdım.",
+        "Kocam Erik pilottu. Bu bölgede inmediği göl kalmadı. Mart'ta kaybettim onu. Akciğerleri."
+      ],
+      "uneasy": [
+        "Hemşireyim, söyledim ya. Daha ne bilmek istiyorsun?",
+        "Kim olduğumu merkeze sorabilirsin. Asıl burada tek başına oturan sensin."
+      ],
+      "suspicious": [
+        "Sorgulanmaktan yoruldum. Sen kimsin? Önceki operatörün adını biliyor musun en azından?",
+        "Bana yaklaşma. Ne söyleyeceksem buradan söylerim."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Prophet River'da Gauthier'lerin küçük kızı var, Mireille. Yedi yaşında, şeker hastası. Yol kapanmadan insülinini götürmem gerekiyordu.",
+        "Sağlık ocağında başka gidecek kimse yoktu. Ya da gitmek isteyen yoktu. Beni evde bekleyen de kalmadı artık, o yüzden ben gittim."
+      ],
+      "uneasy": [
+        "İşim gereği. İlaç götürüyordum.",
+        "Çantayı soruyorsan, o çanta bir çocuğun hayatı. Açtırmam."
+      ],
+      "suspicious": [
+        "Neden dışarıdaydım? Sen neden buradasın? Önceki operatöre ne olduğunu biliyor musun?"
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Yolda bir adam gördüm. Yolun ortasında duruyordu. Kar onun üstüne yağmıyor gibiydi. Durmadım.",
+        "Sonra arabanın telsizinden birinin beni çağırdığını duydum. 'June, June, neredesin?' Erik'in sesiydi.",
+        "Erik Mart'ta öldü. Ölüm belgesini ben imzaladım."
+      ],
+      "uneasy": [
+        "Kar gördüm. Kar ve karanlık.",
+        "Gördüklerimi anlatırsam bana deli dersin. Belki de öyleyimdir."
+      ],
+      "suspicious": [
+        "Ne gördüğümü sana neden anlatayım? Sonra telsize çıkıp herkese anlatasın diye mi?"
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Uzun bir sessizlik.] Çantada sadece insülin yok.",
+        "Erik'in son haftalarında sağlık ocağından morfin aldım. Kayıtsız. Ağrısı o kadar büyüktü ki duvarı tırmalıyordu.",
+        "Ampullerin hepsi bitmedi. Kalanları geri koyamadım, çünkü sayım yapıldı ve eksik çıktı. Şimdi bir soruşturma var. Döndüğümde işim olmayacak muhtemelen.",
+        "Evet, bir şey saklıyordum. Ama ben o şey değilim, operatör. Sadece bir dul kadınım."
+      ],
+      "uneasy": [
+        "Herkesin bir sırrı vardır. Benimki kimseye zarar vermez.",
+        "Çantama bir daha bakarsan giderim buradan, fırtına olsa da."
+      ],
+      "suspicious": [
+        "Sırrım mı? Asıl sırrı olan sensin. Gece telsizin başında kiminle konuşuyorsun?"
+      ]
+    },
+    "story.1": [
+      "Erik'le altmış bir yazında tanıştık. Muncho Gölü'ne bir hasta almaya gelmişti. Uçağın şamandırası delikti, yarı yarıya batarak uçtuk.",
+      "Evlendikten sonra her akşam yedide beni uçaktan arardı. Nerede olursa olsun. Ben mutfakta telsizi açardım, o da o gün gördüğü gölleri anlatırdı.",
+      "Frekans bizim oturma odamızdı. Yirmi beş yıl boyunca."
+    ],
+    "story.2": [
+      "Hemşire olmanın en kötü yanı ne olacağını tam olarak bilmek. Erik'in öksürüğünü ilk duyduğumda anladım. O anlamadı. Ona söylemem iki ayımı aldı.",
+      "Son haftalarda konuşamıyordu artık. Ben yine de her akşam yedide telsizi açıyordum. Boş kanalı dinliyordum.",
+      "Bir akşam kanaldan bir ses geldi. 'June.' Sadece bu kadar. Erik o sırada yan odada yatıyordu."
+    ],
+    "story.3": [
+      "Bu bölgenin yaşlıları bir şey söyler: Ölülerin sesi telsizde dolaşır, çünkü bir şey onları kaydetmiştir.",
+      "Eskiden gülerdim. Şimdi gülmüyorum.",
+      "Bu kanalda June'u soran bir adam duyarsan, sakın cevap verme. Benim için cevap verme. Söz ver bana."
+    ],
+    "story.refuse": [
+      "Sana anlatacak hikayem yok. Bu gece uyumayacağım, bunu bil."
+    ],
+    "verify.answer": {
+      "trust": [
+        "İnsülin. Mireille Gauthier için, yedi yaşında. Soğuk zincirde kalması lazım, çanta o yüzden kapının dibinde."
+      ],
+      "uneasy": [
+        "İnsülin. Bunu neden şimdi soruyorsun? ...Merkez mi sordu? Tamam. Mireille Gauthier, Prophet River."
+      ],
+      "suspicious": [
+        "İnsülin, Gauthier'lerin kızı için. Al, cevap verdim. Şimdi sen söyle: bunu sana kim sordurdu?"
+      ],
+      "echo": [
+        "İlaç işte. Çocuğun ilacı. Önemli olan zamanında yetişmesi, değil mi?",
+        "Neden bu kadar soru soruyorsun? Ben yardım istedim, sen de kapıyı açtın. Bunu unutma."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Biraz uyumaya çalış. Sobaya ben bakarım.",
+        "Şu ellerine bak, çatlamış. Yarın sana merhem bulurum.",
+        "Kahve kaldı mı? Hemşireler kahveyle çalışır, benzinle değil.",
+        "Saat yedide telsizi açmak istiyorum. Saçma, biliyorum. Alışkanlık."
+      ],
+      "uneasy": [
+        "Bu gece ışıkları kapatmasak iyi olur.",
+        "Herkes birbirini izliyor. Ben de dahil.",
+        "Kapıyı kilitledin mi? Bir daha bak."
+      ],
+      "suspicious": [
+        "Arkamda durma.",
+        "Sobanın bu tarafı benim. Sen orada kal.",
+        "Bir hemşire yalancıyı gözünden tanır. Sana bakıyorum."
+      ]
+    },
+    "bark.window": [
+      "Kar yağarken sesler değişiyor. Erik derdi ki uçaktan karın sesini duyabilirsin.",
+      "Ağaçların arasında bir şey var. ...Yok. Rüzgâr.",
+      "Çantam hâlâ kapının dibinde mi?"
+    ],
+    "duty.accept": {
+      "trust": [
+        "Tabii. Gece nöbetine alışığım, yirmi yıl acil serviste tuttum."
+      ],
+      "uneasy": [
+        "Peki. Ama kimse uzun süre yalnız kalmasın, anlaştık mı?"
+      ],
+      "suspicious": [
+        "Giderim. Ama bunu bana neden verdiğini düşüneceğim."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bu gece olmaz. Ellerim hâlâ titriyor."
+      ],
+      "suspicious": [
+        "O bodruma tek başıma inmem. Hele senin gönderdiğin bir yere."
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Pencerede bir şey yok. Kar, ağaç, kar.",
+      "Sakin. Fazla sakin, ama sakin."
+    ],
+    "bark.report.watch.alert": [
+      "Operatör! Ağaçların kenarında biri var, kıpırdamıyor!",
+      "Bahçede ayak izi var. Az önce yoktu, yemin ederim."
+    ],
+    "bark.report.generator.ok": [
+      "Jeneratör homurdanıyor ama çalışıyor. Erik'in uçağı gibi.",
+      "Yakıt göstergesi yarının altında. Bilmen gerekir diye."
+    ],
+    "bark.report.generator.trouble": [
+      "Jeneratör tekliyor! Ne yapacağımı bilmiyorum, aşağı gel!",
+      "Işıklar gidip geliyor, duyuyor musun?"
+    ],
+    "offscreen.roof": [
+      "Çatıdayım. Tanrım, rüzgâr nefesimi alıyor.",
+      "Anten buz tutmuş, bir parmak kalınlığında. Kazıyorum.",
+      "...Aşağıda, kulübenin yanında biri duruyor. Bana bakmıyor. Kuleye bakıyor.",
+      "Bitti. İniyorum. Kapağı açık tut lütfen."
+    ],
+    "offscreen.wood": [
+      "Odun yığınındayım. Islak ama yanar.",
+      "Kollarım doldu, geliyorum. Kapıyı tanıyacağın gibi çalacağım: üç kere, sonra bir kere."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Feneri ben tutayım. Senin ellerin titriyor."
+      ],
+      "uneasy": [
+        "Gelirim. Ama yanımda yürü, önümde değil."
+      ],
+      "suspicious": [
+        "Gelirim. Seni yalnız bırakmak daha kötü olabilir."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Hayır. Burada, ışıkta kalacağım."
+      ],
+      "suspicious": [
+        "Seninle aşağı inmem. Hiçbir yere inmem."
+      ]
+    },
+    "bark.companion": [
+      "Merdiven buz gibi.",
+      "Nefesini görebiliyorum. İyi. Bu iyi.",
+      "Bu koridor ne kadar uzun böyle..."
+    ],
+    "wood.shadow": [
+      "Onu gördün mü? Ağaçların arasında koşuyordu.",
+      "Geyik değildi. Geyik öyle koşmaz. Hadi, içeri."
+    ],
+    "bark.react.noise": [
+      "Duydun mu? Bodrumdan geliyor.",
+      "Bu ses... biri isim sayıyor gibi."
+    ],
+    "react.missing": [
+      "{other} nerede? Yatağı soğuk. Saatlerdir yatmamış.",
+      "Kimse yalnız gitmesin. Kimse!"
+    ],
+    "react.body": [
+      "[Yanına diz çöker, nabzına bakar.] Yapacak bir şey yok. Çoktan gitmiş.",
+      "Bu bir hayvan işi değil. Hayvanlar bu kadar... özenli olmaz."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} gece pencereye bakıp fısıldıyor. Kiminle konuştuğunu sordum, 'kimseyle' dedi.",
+        "{other}'ın nefesine dikkat ettin mi? Ben ettim. Emin olamadım."
+      ],
+      "suspicious": [
+        "{other} ile aynı odada uyumam. Bunu açıkça söylüyorum.",
+        "Otuz yıldır insan bedenine bakıyorum. {other} sobanın yanında bile titremiyor. Hiç."
+      ]
+    },
+    "defend.other": [
+      "{other} iyi biri. Korkmuş, ama insan. Korkmuş insan da tuhaf davranır."
+    ],
+    "expel.plea": {
+      "trust": [
+        "Beni mi? ...Peki. Belki haklısın, belki değilsin.",
+        "Mireille'in insülinini bırakıyorum. Yol açılırsa biri ona götürsün. Söz ver."
+      ],
+      "uneasy": [
+        "Bu bir hata. Ama sana yalvarmayacağım.",
+        "Dışarıda ölürsem unutma: kapıyı sen açtın, sen kapattın."
+      ],
+      "suspicious": [
+        "Biliyordum. Başından beri biliyordum. Bizi teker teker dışarı atacaksın.",
+        "Giderim. Sen de burada onlarla kal bakalım."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Doğru mu yaptın bilmiyorum. Umarım öyledir."
+      ],
+      "uneasy": [
+        "Bir kişi eksildik. Bu gece daha mı güvendeyiz şimdi?"
+      ],
+      "suspicious": [
+        "Sırada kim var? Ben mi?"
+      ]
+    },
+    "vote.against_player": [
+      "Ona bak. Biz gelmeden önce burada yalnızdı. Kim bilir kaç gecedir o şeyle konuşuyordu.",
+      "Önceki operatör de böyle başlamış. Önce telsiz, sonra camdaki yüzler, sonra kaybolmuş. Ya kaybolmadıysa?"
+    ],
+    "bark.echo.slip": [
+      "Saat yedi oldu. Kanal açık mı? Erik arayacak.",
+      "Mireille iyi. Mireille'e ilacını götürdüm.",
+      "Burada yalnızım. Lütfen biri cevap versin."
+    ],
+    "echo.persuade": [
+      "{other}, bana bak. O telsize her konuştuğunda dışarıdaki şey biraz daha yaklaşıyor. Sen de duydun.",
+      "Bu gece onu dışarıda bırakırsak sabah ikimiz de yaşıyor oluruz. Ben insanın ne zaman öleceğini bilirim, {other}."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}

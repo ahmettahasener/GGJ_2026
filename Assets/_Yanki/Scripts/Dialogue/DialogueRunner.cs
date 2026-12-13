@@ -1,0 +1,253 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Yanki.Core;
+using Yanki.Player;
+
+namespace Yanki.Dialogue
+{
+    /// <summary>Holder for the result of a Choose() coroutine.</summary>
+    public class ChoiceResult
+    {
+        public int Index { get; internal set; } = -1;
+    }
+
+    /// <summary>
+    /// Plays dialogue lines with a typewriter effect and blips, and runs choice menus.
+    /// Face/Radio lines wait for input (E, Space, Enter, left click); thoughts and barks auto-advance.
+    /// One blocking conversation at a time: callers queue by waiting for IsBusy to clear.
+    /// </summary>
+    public class DialogueRunner : MonoBehaviour
+    {
+        public const string OperatorId = "operator";
+
+        [SerializeField] private DialogueDatabase database;
+        [SerializeField] private DialogueView view;
+        [SerializeField] private BlipVoice voice;
+        [SerializeField] private float charsPerSecond = 38f;
+        [SerializeField] private float sentencePause = 0.22f;
+        [SerializeField] private float commaPause = 0.1f;
+        [SerializeField] private float autoHoldBase = 1.6f;
+        [SerializeField] private float autoHoldPerChar = 0.035f;
+
+        private int barkToken;
+
+        public DialogueDatabase Database => database;
+
+        /// <summary>True while a blocking conversation or choice is on screen.</summary>
+        public bool IsBusy { get; private set; }
+
+        /// <summary>Frame on which the last conversation closed (so the same key press does not also interact).</summary>
+        public int LastClosedFrame { get; private set; } = -1;
+
+        private void Awake()
+        {
+            Game.Register(this);
+            if (database == null) Debug.LogError("[Dialogue] No DialogueDatabase assigned.", this);
+        }
+
+        /// <summary>Plays every line of a key (or one random line for bark.* keys).</summary>
+        public IEnumerator Say(string speakerId, string key, DialogueMode mode = DialogueMode.Face,
+            DialogueTier tier = DialogueTier.Trust, bool isEcho = false, string otherName = null)
+        {
+            if (database == null) yield break;
+
+            string[] lines = database.GetLines(speakerId, key, tier, isEcho);
+            if (lines.Length == 0) yield break;
+
+            yield return PlayLines(speakerId, database.GetDisplayName(speakerId), lines, mode, otherName);
+        }
+
+        /// <summary>Plays given lines as a speaker (used for lines built at runtime, e.g. registry answers).</summary>
+        public IEnumerator SayLines(string speakerId, string[] lines, DialogueMode mode = DialogueMode.Face, string otherName = null)
+        {
+            if (database == null || lines == null || lines.Length == 0) yield break;
+            yield return PlayLines(speakerId, database.GetDisplayName(speakerId), lines, mode, otherName);
+        }
+
+        /// <summary>Inner voice subtitle (operator_thoughts.json).</summary>
+        public IEnumerator Think(string key) => Say(OperatorId, key, DialogueMode.Thought);
+
+        /// <summary>Inner voice without waiting for it (clues, locked doors). Skipped during conversations.</summary>
+        public void ThinkNow(string key)
+        {
+            if (IsBusy || database == null) return;
+            StartCoroutine(Think(key));
+        }
+
+        /// <summary>Fire-and-forget ambient line. Skipped while a conversation is on screen.</summary>
+        public void Bark(string speakerId, string key, DialogueTier tier = DialogueTier.Trust, bool isEcho = false, string otherName = null)
+        {
+            if (IsBusy || database == null) return;
+            string[] lines = database.GetLines(speakerId, key, tier, isEcho);
+            if (lines.Length == 0) return;
+            StartCoroutine(PlayLines(speakerId, database.GetDisplayName(speakerId), lines, DialogueMode.Bark, otherName));
+        }
+
+        public IEnumerator Choose(ChoiceResult result, string prompt, params string[] options)
+        {
+            if (options == null || options.Length == 0) yield break;
+            while (IsBusy) yield return null;
+
+            IsBusy = true;
+            Game.Player?.AddLock(this, PlayerLock.All);
+
+            int picked = -1;
+            view.ShowChoices(prompt, options, index => picked = index);
+
+            while (picked < 0)
+            {
+                picked = ReadNumberKey(options.Length);
+                yield return null;
+            }
+
+            view.HideChoices();
+            Game.Player?.RemoveLock(this);
+            Close();
+            result.Index = picked;
+        }
+
+        private IEnumerator PlayLines(string speakerId, string displayName, string[] lines, DialogueMode mode, string otherName)
+        {
+            bool blocking = mode == DialogueMode.Face || mode == DialogueMode.Radio;
+            int token = 0;
+
+            if (blocking)
+            {
+                while (IsBusy) yield return null;
+                IsBusy = true;
+                Game.Player?.AddLock(this, PlayerLock.Move);
+            }
+            else
+            {
+                // Newer bark/thought replaces an older one.
+                token = ++barkToken;
+                if (IsBusy) yield break;
+            }
+
+            if (mode == DialogueMode.Radio) voice?.SetRadioStatic(true);
+            float pitch = database.GetVoicePitch(speakerId);
+            view.Show(mode, displayName);
+
+            foreach (string raw in lines)
+            {
+                if (!blocking && (token != barkToken || IsBusy)) yield break;
+
+                yield return TypeLine(DialogueText.Format(raw, otherName), mode, pitch, blocking);
+
+                if (blocking)
+                {
+                    view.SetContinue(true);
+                    yield return null; // do not reuse the press that skipped the typewriter
+                    while (!AdvancePressed()) yield return null;
+                    view.SetContinue(false);
+                }
+                else
+                {
+                    float hold = autoHoldBase + raw.Length * autoHoldPerChar;
+                    for (float t = 0f; t < hold; t += Time.deltaTime)
+                    {
+                        if (token != barkToken || IsBusy) yield break;
+                        yield return null;
+                    }
+                }
+            }
+
+            if (mode == DialogueMode.Radio) voice?.SetRadioStatic(false);
+
+            if (blocking)
+            {
+                view.Hide();
+                Game.Player?.RemoveLock(this);
+                Close();
+            }
+            else if (token == barkToken && !IsBusy)
+            {
+                view.Hide();
+            }
+        }
+
+        private IEnumerator TypeLine(string text, DialogueMode mode, float pitch, bool skippable)
+        {
+            var body = view.Body;
+            body.text = text;
+            body.maxVisibleCharacters = 0;
+            body.ForceMeshUpdate();
+
+            int total = body.textInfo.characterCount;
+            int shown = 0;
+            float budget = 0f;
+            voice?.BeginLine(mode, pitch);
+
+            while (shown < total)
+            {
+                if (skippable && AdvancePressed()) break;
+
+                budget += Time.deltaTime * charsPerSecond;
+                while (budget >= 1f && shown < total)
+                {
+                    budget -= 1f;
+                    char c = body.textInfo.characterInfo[shown].character;
+                    shown++;
+
+                    voice?.Character(c);
+                    if (c == '.' || c == '?' || c == '!' || c == '…') budget -= sentencePause * charsPerSecond;
+                    else if (c == ',' || c == ';') budget -= commaPause * charsPerSecond;
+                }
+
+                body.maxVisibleCharacters = shown;
+                yield return null;
+            }
+
+            body.maxVisibleCharacters = total;
+            voice?.EndLine();
+        }
+
+        /// <summary>
+        /// Drops whatever is on screen (used when a cutscene is skipped). The caller must also stop
+        /// the coroutine that was running Say/Choose.
+        /// </summary>
+        public void Interrupt()
+        {
+            barkToken++;
+            voice?.EndLine();
+            voice?.SetRadioStatic(false);
+            if (view != null)
+            {
+                view.SetContinue(false);
+                view.HideChoices();
+                view.Hide();
+            }
+            Game.Player?.RemoveLock(this);
+            if (IsBusy) Close();
+        }
+
+        private void Close()
+        {
+            IsBusy = false;
+            LastClosedFrame = Time.frameCount;
+        }
+
+        private static bool AdvancePressed()
+        {
+            Keyboard keyboard = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            return (keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
+                   || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+        }
+
+        private static int ReadNumberKey(int optionCount)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return -1;
+
+            Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+            for (int i = 0; i < optionCount && i < keys.Length; i++)
+            {
+                if (keyboard[keys[i]].wasPressedThisFrame) return i;
+            }
+
+            return -1;
+        }
+    }
+}

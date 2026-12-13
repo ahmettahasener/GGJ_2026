@@ -1,0 +1,250 @@
+newmtl material_0_16
+Kd 0.0239 0.0239 0.0239
+d 1.0000
+Ns 80.0
+
+newmtl material_5_16
+Kd 0.5569 0.5569 0.5569
+d 1.0000
+Ns 80.0
+
+newmtl material_2_16
+Kd 0.1294 0.1294 0.1294
+d 0.9500
+Ns 80.0
+
+newmtl material_1_16
+Kd 0.0000 0.0000 0.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_3_16
+Kd 0.1294 0.1294 0.1294
+d 1.0000
+Ns 80.0
+
+newmtl material_4_16
+Kd 0.1176 0.1176 0.1176
+d 1.0000
+Ns 80.0
+
+newmtl material_2_24
+Kd 0.1294 0.1294 0.1294
+d 0.9500
+Ns 80.0
+
+newmtl material_1_24
+Kd 0.6392 0.6392 0.6392
+d 1.0000
+Ns 80.0
+
+newmtl material_6_16
+Kd 0.1176 0.1176 0.1176
+d 1.0000
+Ns 80.0
+
+newmtl material_0_24
+Kd 0.1765 0.1765 0.1765
+d 1.0000
+Ns 80.0
+
+newmtl material_7_16
+Kd 0.7529 0.7529 0.7529
+d 1.0000
+Ns 80.0
+
+newmtl material_7_24
+Kd 0.7529 0.7529 0.7529
+d 1.0000
+Ns 80.0
+
+newmtl material_8_16
+Kd 0.1373 0.1373 0.1373
+d 1.0000
+Ns 80.0
+
+newmtl material_10_16
+Kd 0.5020 0.5020 0.5020
+d 0.5000
+Ns 80.0
+
+newmtl material_9_16
+Kd 0.6863 0.6863 0.6863
+d 0.8100
+Ns 80.0
+
+newmtl material_11_16
+Kd 0.0000 0.4667 0.7569
+d 0.6600
+Ns 80.0
+
+newmtl material_12_24
+Kd 0.0000 0.0000 0.0000
+d 0.1300
+Ns 80.0
+
+newmtl material_11_24
+Kd 0.0000 0.4667 0.7569
+d 0.6600
+Ns 80.0
+
+newmtl material_13_16
+Kd 0.7294 0.0000 0.0000
+d 0.5600
+Ns 80.0
+
+newmtl material_13_24
+Kd 0.7294 0.0000 0.0000
+d 0.5600
+Ns 80.0
+
+newmtl material_12_16
+Kd 0.5294 0.5294 0.5294
+d 0.1300
+Ns 80.0
+
+newmtl material_14_16
+Kd 0.1294 0.1294 0.1294
+d 1.0000
+Ns 80.0
+
+newmtl material_16_24
+Kd 0.7373 0.7373 0.7373
+d 0.5000
+Ns 80.0
+
+newmtl material_15_24
+Kd 0.4011 0.2613 0.0000
+d 0.7800
+Ns 80.0
+
+newmtl material_17_16
+Kd 0.0000 0.0000 0.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_18_24
+Kd 0.3176 0.3176 0.3176
+d 1.0000
+Ns 80.0
+
+newmtl material_6_24
+Kd 0.1176 0.1176 0.1176
+d 1.0000
+Ns 80.0
+
+newmtl material_15_16
+Kd 0.7765 0.5059 0.0000
+d 0.7800
+Ns 80.0
+
+newmtl material_19_24
+Kd 0.6784 0.6627 0.5804
+d 1.0000
+Ns 80.0
+
+newmtl material_20_24
+Kd 0.0000 0.0000 0.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_14_24
+Kd 0.0080 0.0080 0.0080
+d 1.0000
+Ns 120.0
+
+newmtl material_24_24
+Kd 0.0000 0.0000 0.0000
+d 1.0000
+Ns 120.0
+
+newmtl material_21_24
+Kd 0.0980 0.0980 0.0980
+d 1.0000
+Ns 80.0
+
+newmtl material_22_24
+Kd 0.1294 0.1294 0.1294
+d 1.0000
+Ns 80.0
+
+newmtl material_31_24
+Kd 0.0080 0.0080 0.0080
+d 1.0000
+Ns 80.0
+
+newmtl material_23_24
+Kd 0.0000 0.0000 0.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_33_24
+Kd 0.4118 0.4118 0.4118
+d 0.7000
+Ns 80.0
+
+newmtl material_35_24
+Kd 0.0471 0.0471 0.0471
+d 0.7900
+Ns 80.0
+
+newmtl material_26_24
+Kd 0.6000 0.0000 0.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_34_24
+Kd 0.9412 0.9725 1.0000
+d 1.0000
+Ns 80.0
+
+newmtl material_30_24
+Kd 0.8000 0.4784 0.1569
+d 1.0000
+Ns 80.0
+
+newmtl material_22_16
+Kd 0.1294 0.1294 0.1294
+d 1.0000
+Ns 80.0
+
+newmtl material_36_24
+Kd 0.6667 0.6667 0.6667
+d 1.0000
+Ns 80.0
+
+newmtl material_21_16
+Kd 0.0980 0.0980 0.0980
+d 1.0000
+Ns 80.0
+
+newmtl material_29_24
+Kd 0.5765 0.5765 0.5765
+d 1.0000
+Ns 80.0
+
+newmtl material_25_24
+Kd 0.6392 0.6392 0.6392
+d 1.0000
+Ns 80.0
+
+newmtl material_32_24
+Kd 0.5020 0.5020 0.5020
+d 1.0000
+Ns 80.0
+
+newmtl material_27_24
+Kd 0.5020 0.5020 0.4314
+d 1.0000
+Ns 80.0
+
+newmtl material_28_24
+Kd 0.1294 0.1294 0.1294
+d 1.0000
+Ns 80.0
+
+newmtl material_37_24
+Kd 0.3569 0.3569 0.3176
+d 1.0000
+Ns 80.0
+

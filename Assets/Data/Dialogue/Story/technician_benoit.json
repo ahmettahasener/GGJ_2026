@@ -1,0 +1,55 @@
+{
+  "id": "technician",
+  "name": "Lyle Benoit",
+  "age": 38,
+  "occupation": "BC Tel saha teknisyeni, Montreal'den",
+  "notes": "Gün 2'de kapıya gelir, kulede kalmaz. Önceki operatör Thomas Avery'yi tanımış. Ret edilirse gider; kabul edilirse telsiz odasında çalışırken konuşur, sonra ayrılır.",
+  "lines": {
+    "door.knock": [
+      "Bonjour! BC Tel, saha servisi! Lyle Benoit. Röle vericisi için bakım randevunuz vardı, merkez söylemedi mi?"
+    ],
+    "door.answer.name": [
+      "Lyle Benoit. Montreal'den. Burada üç yıldır çalışıyorum, ama hâlâ herkes bana 'Fransız' diyor."
+    ],
+    "door.answer.why": [
+      "Röle vericisinin çıkış gücü on bir gündür düşük görünüyor. Merkez bir arıza olduğunu düşünüyor. Bana sorarsan biri ayarlarla oynamış."
+    ],
+    "door.answer.proof": [
+      "Kanıt mı? Kimlik kartım var, kamyonetin kapısında BC Tel yazıyor. Bir de geçen ay bu kulede Thomas'la kahve içtim. Kahvesi berbattı. Bunu da yaz."
+    ],
+    "door.rejected": [
+      "Ah, sérieux? Peki, peki. Seni suçlamıyorum. Şerif herkese aynı şeyi söylüyor, değil mi?",
+      "Merkez sorarsa geldim, kapı kapalıydı dersin. Benim için fark etmez, mesai sayılıyor.",
+      "Bir şey söyleyeyim, sadece dostça: bu kulede yalnız kalmak... dikkat et. Au revoir."
+    ],
+    "door.accepted": [
+      "Merci. Ayakkabılarımı çıkarayım mı? Yok, çıkarmayayım, bu yer buz gibi.",
+      "Telsiz odası ileride, değil mi? Biliyorum yolu, geçen ay geldim."
+    ],
+    "work.start": [
+      "[Vericinin arka kapağını açar.] Mon Dieu. Kim yaptı bunu? Çıkış katının ayarı sonuna kadar açılmış. Bu kule şu an Alaska'ya kadar duyuluyor.",
+      "Thomas mı yaptı bunu? Neden yapsın? Bunu yapan biri bütün bölgeye seslenmek istemiş."
+    ],
+    "work.thomas": [
+      "Thomas'la geçen ay tanıştım. Sessiz adamdı, ama iyi. Masada karısının fotoğrafı vardı, Margaret.",
+      "Kulede üçüncü günüymüş galiba, bana bir şey anlattı. Kahve içerken, sanki hava durumundan bahseder gibi.",
+      "'Dün gece camın dışında Margaret'i gördüm' dedi. 'Ama o değildi. Saçları yanlış taraftan ayrılmıştı.'",
+      "Ben güldüm. O gülmedi."
+    ],
+    "work.stories": [
+      "Bak, ben buranın yabancısıyım. Montreal'de böyle hikayeler yok, bizde sadece trafik var.",
+      "Ama burada üç yıldır çalışıyorum ve her kasabada aynı hikayeyi duyuyorum. İnsan kılığına giren, telsizi dinleyen bir şey.",
+      "Bence zırva. Uzun kış, az güneş, fazla viski. İnsan aklı karanlıkta kendine arkadaş bulur."
+    ],
+    "work.advice": [
+      "Ama yine de bir şey söyleyeyim. Senin akıl sağlığın için, yaratıklar için değil.",
+      "Burada yalnız fazla kalma. Birileriyle konuş. Kendi sesini duymaktan sıkılınca başka seslerin gelmesi kolaylaşır.",
+      "Ve bu vericiyi normal ayara getirdim. Kimse tekrar açmasın. Bu kadar güçlü bir sesle kim bilir kimleri çağırırsın."
+    ],
+    "work.leave": [
+      "Bitti. Merkeze rapor vereceğim, sen de onaylarsın.",
+      "Yollar kapanmadan aşağı inmeliyim. Kamyonetin zincirleri takılı, sorun olmaz.",
+      "Kendine iyi bak, operatör. Bir dahaki bakımda kahveyi ben getiririm. À la prochaine."
+    ]
+  }
+}

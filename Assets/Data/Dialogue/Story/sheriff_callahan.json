@@ -1,0 +1,75 @@
+{
+  "id": "sheriff",
+  "name": "Şerif Ray Callahan",
+  "age": 57,
+  "occupation": "Bölge şerifi",
+  "notes": "Senaryo karakteri, kuleye misafir olarak girmez. Gün 1 (araba yolculuğu), Gün 4 (ziyaret), Gün 5 (yalnız kalma senaryosunda cesedi bulunur), Gün 10 (iyi son) sahnelerinde görünür.",
+  "lines": {
+    "day1.car.road": [
+      "Rahat mısın? Isıtıcı yarım çalışıyor, ayaklarını tampona yakın tut.",
+      "Bu yol yazın güzeldir. Kış geldi mi, dağ yolu yutar. Kuleye kadar elli kilometre, iki saat. Şanslıysak.",
+      "Merkez seni Fort St. John'dan mı gönderdi? Kimse bu işi gönüllü almaz. Sen aldın. Ya cesursun ya da kaçacak bir şeyin var. Sormayacağım."
+    ],
+    "day1.car.thomas": [
+      "Senden önceki operatör Thomas Avery'ydi. İyi adamdı. Karısı Margaret iki kış önce öldü, ondan sonra bu kuleye geldi. Yalnızlık iyi gelir sandı.",
+      "On bir gün önce merkezin saat on ikideki çağrısına cevap vermedi. Ben çıktım. Kule boştu. Kapı içeriden kilitliydi, soba hâlâ sıcaktı.",
+      "Kar izleri yoktu. Ne giden, ne gelen. Defterleri masada duruyor, dokunmadım. Belki okursun."
+    ],
+    "day1.car.echo": [
+      "Sana bir şey anlatacağım. Gülersen gül. Ben de gülerdim, bu bölgeye tayinim çıkmadan önce.",
+      "Tuzakçılar buna Yankı der. Ormanda bir şey var, insanların kılığına girebiliyor. Sesini, yüzünü, yürüyüşünü alıyor.",
+      "Daha kötüsü, bildiklerini de biliyor. İsimlerini, sırlarını, çocuklarının doğum günlerini. Yaşlılar derler ki telsizde ne söylersen o da duyar.",
+      "Ben kanıt görmedim. Ama bu kış üç kişi kayboldu. Hepsi kaybolmadan önce birinin kapılarını çaldığını söylemiş."
+    ],
+    "day1.car.rules": [
+      "O yüzden sana birkaç şey söyleyeceğim. Ben şerif olarak söylemiyorum. Bu dağda otuz yıl yaşamış biri olarak söylüyorum.",
+      "Telsizde gerekenden fazla konuşma. Yerini, adını, kimlerin yanında olduğunu söyleme.",
+      "Kapını çalan kim olursa olsun, önce soru sor. Telsizde hiç söylenmemiş bir şey sor.",
+      "Ve fazla yalnız kalma. Thomas yalnızdı. Yalnız olanlar gidiyor."
+    ],
+    "day1.car.arrival": [
+      "İşte. Kule. Dürbün kulesi solda, giriş merdivenleri sağda. Jeneratör bodrumda, yakıtı on gün yeter.",
+      "Ben perşembe uğrarım. Erzak getiririm, bakarım nasılsın diye. Merkez her gece seni arayacak.",
+      "Bir şey daha. Kapıdaki o merdivenler on iki basamak. Biri kapıya gelirse onu basamaklarda dururken dinle. Ayak sesi yoksa... neyse. Sen dinle yeter.",
+      "İyi şanslar, operatör. Gerçekten."
+    ],
+    "day4.visit.door": [
+      "Benim, Callahan. Perşembe, demiştim. Kapıyı açmadan önce bir şey sor istersen, alınmam. Hatta sevinirim."
+    ],
+    "day4.visit.verify": [
+      "Arabada sana merdivenlerin kaç basamak olduğunu söylemiştim. On iki. Saydın mı? Saymadıysan say."
+    ],
+    "day4.visit.alone": [
+      "Nasılsın? Gözlerin çökmüş. Uyuyor musun?",
+      "Kimseyi içeri almadın mı? Hm. Akıllıca belki. Ama sağlıklı değil. Thomas da kimseyi almazdı.",
+      "Dinle. Bu kulede tek başına on gün geçirmek, dışarıda olan her şeyden daha tehlikeli olabilir. Ya kafan için, ya da başka bir şey için."
+    ],
+    "day4.visit.withGuests": [
+      "Misafirlerin var demek. Merhaba, millet. Ray Callahan, bölge şerifi. Herkes iyi mi?",
+      "Operatör, bir dakika gel. [Sesini alçaltır.] Bunları tanıyor musun? Merkeze isimlerini verdin mi? Ver. Kim olduklarını doğrula.",
+      "İyi yaptın onları almakla. Ama gözünü açık tut. Kimseyle yalnız kalma. Onlarla bile."
+    ],
+    "day4.visit.deer": [
+      "Gelirken bir şey gördüm. Kuzeyde, iki yüz metre ilerde, ağaçların arasında bir geyik. Parçalanmış.",
+      "Ayıdır herhalde. Ya da kurt sürüsü. Kışın kurtlar cesurlaşır.",
+      "Ama söyleyeyim, ben otuz yıldır avcıyım. Kurt et yer. Bu geyiğin etine dokunulmamış. Sadece... açılmış. Biri içine bakmış gibi."
+    ],
+    "day4.visit.leave": [
+      "Erzakları kapının yanına bıraktım. Fırtına cumartesi sertleşecek, diyorlar.",
+      "Telsizde az konuş. Kapıyı soru sormadan açma. Ve fazla yalnız kalma.",
+      "Gelecek hafta görüşürüz, operatör. Tamam mı? Gelecek hafta."
+    ],
+    "day10.good.arrival": [
+      "Günaydın, operatör. Yaşıyorsun. Bunu herkes söyleyemez bu kış.",
+      "Sana arkadaş getirdim. Eddie Mercer. Merkezin yeni çocuğu. Kuleyi ona sen teslim edeceksin.",
+      "Ona söyleyeceklerin varsa şimdi söyle. Ben arabada beklerim."
+    ],
+    "day10.good.farewell": [
+      "Hazır mısın? Bin. Isıtıcıyı tamir ettirdim, bu sefer ayakların donmaz.",
+      "[Araba harekete geçer. Bir süre sessizlik.] Ne gördüğünü sormayacağım. Ama bir gün anlatmak istersen, ben dinlerim. Telsizden değil ama. Yüz yüze."
+    ],
+    "radio.day3.check": [
+      "Operatör, Callahan. Merkezden duydum, her şey yolundaymış. Perşembe uğruyorum. Kısa tut, cevap verme bile. İki kere bas yeter."
+    ]
+  }
+}

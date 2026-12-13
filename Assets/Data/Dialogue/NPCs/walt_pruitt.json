@@ -1,0 +1,322 @@
+{
+  "id": "walt",
+  "name": "Walt Pruitt",
+  "age": 61,
+  "occupation": "Emekli kereste ustabaşı",
+  "trait": "mechanic",
+  "attitude": "skeptic",
+  "secret": "Gerçek adı Walter Dunn. 1974'te sarhoşken kullandığı ekip kamyonu devrildi, iki genç işçi öldü. Prince George'da dokuz yıl yattı, çıkınca annesinin kızlık soyadını aldı.",
+  "redHerring": "Merkezin kayıtlarında Walt Pruitt diye biri yok. Sahte isim kullanan biri, oyuncuya kolayca Yankı gibi görünür.",
+  "registry": {
+    "question": "Kuzeyde hangi kampa, kimin yanına gidiyordun?",
+    "truth": "Peace River Gaz'ın Sikanni kampına, ustabaşı Kowalski'nin yanına."
+  },
+  "lines": {
+    "radio.call": [
+      "Röle kulesi. Pruitt konuşuyor. Kamyonum orman yolunda, kilometre otuz dört civarında hendekte.",
+      "Yaralı değilim. Yiyeceğim yarım gün yeter. Benzinim yok. Kibritim ıslak.",
+      "Bir yön verin yeter. Gerisini ben hallederim."
+    ],
+    "bark.radio.repeat": [
+      "Kule. Pruitt. Hâlâ bekliyorum.",
+      "Kimse yoksa söyleyin, yürümeye başlayayım. Beklemekten nefret ederim.",
+      "Kule. Hava dönüyor. Kararınızı verin."
+    ],
+    "radio.invited": [
+      "Anlaşıldı. Işığa doğru, sonra dereyi takip edeceğim.",
+      "Kapıya geldiğimde silahım olmayacak. Baltam olacak. Onu kapının dışına bırakırım."
+    ],
+    "radio.directed": [
+      "Av kulübesi. Anlaşıldı.",
+      "Doğru karar olabilir. Ben de olsam beni içeri almazdım.",
+      "Kapını kilitli tut, operatör. Ve gece kim konuşursa konuşsun, sabahı bekle."
+    ],
+    "radio.cut": [
+      "Kule?",
+      "...Peki. Kendim bulurum."
+    ],
+    "bark.door.knock": [
+      "Pruitt. Telsizdeki.",
+      "Baltam merdivenin dibinde. Elimde bir şey yok."
+    ],
+    "door.uninvited": [
+      "Işığınızı gördüm. Kamyonum yolda kaldı. Yardım istemeye alışkın değilim, kısa keseceğim.",
+      "Bir gece. Soba başında bir köşe. Sabah giderim."
+    ],
+    "door.answer.name": [
+      "Walt Pruitt."
+    ],
+    "door.answer.why": [
+      "Kuzeye, bir gaz kampına iş için gidiyordum. Yol kapandı."
+    ],
+    "door.answer.seen": [
+      "Yolun kenarında bir şey yürüyordu. Kamyonun farlarına girmedi. Hep kenarda kaldı. Bir hayvan ışıktan kaçar. Bu kaçmıyordu, bekliyordu."
+    ],
+    "door.accepted": [
+      "Sağ ol.",
+      "Jeneratörünüz kötü ses çıkarıyor. Kapıdan duydum. Sabah bakarım."
+    ],
+    "door.rejected": [
+      "Anlaşıldı.",
+      "Sana kızmıyorum. Akıllıca.",
+      "Ama bir dahaki gelene de aynısını yap. Kim olursa olsun."
+    ],
+    "arrival": [
+      "[Sobanın önünde bir süre sessizce durur.] Bu kulenin yalıtımı berbat. Pencere pervazlarından rüzgâr giriyor.",
+      "Sana bir şey söyleyeyim, evlat: Ben sorulara iyi cevap vermem. Ama sorarsan dürüst cevap veririm. Ya da hiç vermem."
+    ],
+    "interrogate.who": {
+      "trust": [
+        "Kırk yıl ağaç kestim. Dawson Creek'ten Fort Nelson'a kadar kesmediğim vadi kalmadı.",
+        "Ustabaşıydım. Yirmi kişilik ekip. Adamlarımın yarısının ilk tıraşını ben gördüm."
+      ],
+      "uneasy": [
+        "Ağaç kestim. Artık kesmiyorum.",
+        "Başka soru."
+      ],
+      "suspicious": [
+        "Sen polis değilsin. Ben de suçlu değilim. Burada bitti."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Kuzeyde, Sikanni'de bir gaz kampı var. Kowalski diye bir adam bana iş verdi. Makine bakımı. Kimse altmış yaşında adama iş vermez.",
+        "Kamyon eski. Zincir koptu. Gerisi bildiğin hikaye."
+      ],
+      "uneasy": [
+        "İş. Para. Bildiğin şeyler."
+      ],
+      "suspicious": [
+        "Niye mi buradayım? Sen beni buraya davet ettin. Yoksa unuttun mu?"
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Kamyonun içinde sabahı bekledim. Gece camıma biri vurdu. Üç kere. Sonra kendi sesim geldi dışarıdan. 'Walt, aç.'",
+        "Ben kendime Walt demem, evlat. Kimse bana yıllardır adımla seslenmedi.",
+        "Açmadım. Sabah kamyonun etrafında tek bir sıra iz vardı. Daire şeklinde. Kamyonun etrafında bütün gece yürümüş."
+      ],
+      "uneasy": [
+        "Fırtına gördüm. Hendek gördüm.",
+        "Ne gördüğüm önemli değil. Ne yapacağımız önemli."
+      ],
+      "suspicious": [
+        "Gördüklerimi kendime saklarım."
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Bir süre sobaya bakar.] Merkezine sorarsan bulamazlar beni. Walt Pruitt diye biri yok.",
+        "Adım Walter Dunn. Pruitt annemin soyadı. Yetmiş dörtte ekip kamyonunu sarhoş sürdüm. Virajda devrildi. Tim ve Rollie Saunders. Kardeşlerdi. Biri on dokuz, biri yirmi bir yaşındaydı.",
+        "Dokuz yıl Prince George'da yattım. Çıktığımda Dunn adıyla kimse iş vermedi. Bu yüzden isim değiştirdim.",
+        "Sana yalan söyledim. Ama o şey değilim. O şey keşke ben olmasaydım diye düşünmez."
+      ],
+      "uneasy": [
+        "Herkesin geçmişi var. Benimki ağır. Taşımak benim işim.",
+        "Geçmişimi kurcalarsan bu kulede kimseye güvenemezsin. Bende de kurcalanacak çok şey var, sende de."
+      ],
+      "suspicious": [
+        "Sırrımı mı istiyorsun? Önce sen önceki operatöre ne olduğunu anlat."
+      ]
+    },
+    "story.1": [
+      "Altmışlarda Liard'ın kenarında kestiğimiz ladinler üç yüz yaşındaydı. Bir tanesi düşerken yer sarsılırdı. Kuşlar bir dakika susardı.",
+      "Benim ustam derdi ki: 'Orman seni affetmez, Walter. Sadece unutur.'",
+      "Yanılmış. Orman unutmuyor. Sesimi bile unutmamış."
+    ],
+    "story.2": [
+      "Saunders kardeşleri ben işe aldım. Anneleri mutfakta bana kahve yapıp 'oğullarıma göz kulak ol' demişti.",
+      "Rollie gülerken hıçkırırdı. Bütün kamp onunla dalga geçerdi. O da daha çok gülerdi.",
+      "Bazı geceler kampın telsizinden onun gülüşünü duyuyorum. Hıçkırarak. Bilmiyorum hangisi daha kötü: onu duymam mı, yoksa duyduğumu bilmem mi."
+    ],
+    "story.3": [
+      "Bu kuleyi bilirim. Yetmişlerin başında jeneratörünü ben taşıdım buraya, kızakla.",
+      "Bodrum koridoru o zaman da uzundu. Sigorta odasında gece kalan bir bekçi vardı. Bir sabah gitmişti. Kapı içeriden kilitliydi.",
+      "Sana korku hikayesi anlatmıyorum, evlat. Aşağı yalnız inme. O kadar."
+    ],
+    "story.refuse": [
+      "Hikaye anlatmam. Hele sana."
+    ],
+    "verify.answer": {
+      "trust": [
+        "Sikanni kampı, Peace River Gaz. Kowalski. Bir gözü camdandır, sol gözü. Ona bakarken hangi göze bakacağını şaşırırsın."
+      ],
+      "uneasy": [
+        "Sikanni. Kowalski. Merkez bunu teyit edebilir, istersen sordur."
+      ],
+      "suspicious": [
+        "Sikanni, Kowalski. Bunu kime sorduğunu bilerek mi soruyorsun? Bilmeden mi?"
+      ],
+      "echo": [
+        "Kuzeye, iş için. Söyledim ya.",
+        "İsimlerin önemi yok. Hepsi aynı kamplar, aynı adamlar."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Sobanın klapesini biraz kapat. Odun daha uzun yanar.",
+        "Kahveyi böyle mi yapıyorsun? Kaynatma. Kaynatırsan acılaşır.",
+        "Pencere pervazına bez sıkıştırdım. Rüzgâr azaldı mı? Azaldı.",
+        "İyi iş çıkarıyorsun, evlat. Bunu sık söylemem."
+      ],
+      "uneasy": [
+        "Herkes bir yerden bakıyor. Ben de duvara sırtımı veriyorum.",
+        "Gece sesler duyarsan beni uyandır. Ben uyumam zaten.",
+        "Baltamı içeri aldım. Sorun değil umarım."
+      ],
+      "suspicious": [
+        "Yeterince yakınsın.",
+        "Gözüm üstünde.",
+        "Uyurken baltam yanımda olacak. Bunu bil."
+      ]
+    },
+    "bark.window": [
+      "Fırtına iki gün sürer. Belki üç.",
+      "Bahçede çit yine yıkılmış. Rüzgâr değil o.",
+      "Ağaçların arasında bir şey var. Bakma. Bakarsan o da bakar."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Jeneratör bana kalsın. Bu makineyi ben taşıdım buraya, beni tanır."
+      ],
+      "uneasy": [
+        "Giderim. Bir saatte bir yukarı bağırırım. Bağırmazsam gel."
+      ],
+      "suspicious": [
+        "Giderim. Ama kapıyı arkamdan kilitleme."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bu gece değil. Dizim tutmuyor, merdiven iki kat."
+      ],
+      "suspicious": [
+        "Beni o koridora tek başıma göndermeyeceksin. Önceki bekçiye ne olduğunu sana anlattım."
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Temiz.",
+      "Bir şey yok. Rüzgâr dönüyor, o kadar."
+    ],
+    "bark.report.watch.alert": [
+      "Operatör. Bahçede biri var. Kulübenin arkasında. Gel, bak.",
+      "Çitin dibinde iz var. Ağaçlardan gelmiş, kuleye bakmış, geri dönmüş."
+    ],
+    "bark.report.generator.ok": [
+      "Jeneratör tamam. Yağını değiştirdim, uzun süre dayanır.",
+      "Bir buji kurumdan kapanmıştı. Temizledim."
+    ],
+    "bark.report.generator.trouble": [
+      "Yakıt hattında buz var. Aşağı in, el feneri getir.",
+      "Biri bu makineye dokunmuş. Kablo yerinden çıkarılmış. Rüzgâr kablo çıkarmaz."
+    ],
+    "offscreen.roof": [
+      "Çatıdayım.",
+      "Anten buz tutmuş. Kırıyorum.",
+      "...Ağaçların kenarında biri duruyor. Kıpırdamıyor. Ben de kıpırdamıyorum.",
+      "Bitti. İniyorum."
+    ],
+    "offscreen.wood": [
+      "Odun yığınındayım. Islak. Alttakiler kuru.",
+      "Geliyorum. Kapıyı ben çalmayacağım. Sesimi duyunca aç, ama önce bana bir şey sor."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Gelirim. Feneri bana ver. Sen önüne bak."
+      ],
+      "uneasy": [
+        "Gelirim. Arkanda olacağım, ama uzakta."
+      ],
+      "suspicious": [
+        "Gelirim. Seni gözümün önünde tutmak daha iyi."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Ben burada kalıp kapıyı tutarım. Biri yukarıda kalsın."
+      ],
+      "suspicious": [
+        "Seninle o merdivenden inmem, evlat. Bunu kişisel algılama. Ya da algıla."
+      ]
+    },
+    "bark.companion": [
+      "Basamakları say. On dokuz. Yirmi. Yirmi bir.",
+      "Bu koridoru ben yaptım sayılır. Bu kadar uzun değildi.",
+      "Dur. ...Tamam. Yürü."
+    ],
+    "wood.shadow": [
+      "Gördüm. Peşinden gitme.",
+      "Ağaçların arasında kırk yıl çalıştım. O şey ağaçların arasından koşmuyordu. Ağaçlar onun etrafından çekiliyordu sanki. İçeri."
+    ],
+    "bark.react.noise": [
+      "Bodrum.",
+      "Kimse kıpırdamasın. Dinle."
+    ],
+    "react.missing": [
+      "{other} yok. Kapı içeriden kilitli. Bunu daha önce gördüm.",
+      "Herkes burada kalsın. Kimse onu aramaya tek başına çıkmayacak."
+    ],
+    "react.body": [
+      "Bakma. Ben örterim.",
+      "Bunu yapan acele etmemiş. Zamanı varmış. Bizden birini beklemiş."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} bodrumdan çıkınca elleri buz gibiydi. Sobanın yanına bile gitmedi.",
+        "{other} bir hikaye anlattı. İkinci anlatışında bir şey değişmişti. Küçük bir şey, ama değişmişti."
+      ],
+      "suspicious": [
+        "{other} ile aynı nöbeti tutmam.",
+        "{other} o şey. Kanıtım yok. Kırk yıl ormanda kalınca bilirsin."
+      ]
+    },
+    "defend.other": [
+      "{other} korkuyor. O şey korkmaz. Bunu bil."
+    ],
+    "expel.plea": {
+      "trust": [
+        "Anlaşıldı.",
+        "Baltamı bırakıyorum. Sana lazım olacak. Doğu kulübesine kadar giderim, ölmem kolay olmaz."
+      ],
+      "uneasy": [
+        "Yanlış adamı seçiyorsun. Ama karar senin, kule senin.",
+        "Bu kapıyı arkamdan bir kere daha açtığında, gelen ben olmayacağım. Bunu bil."
+      ],
+      "suspicious": [
+        "Beni mi? O içeride kalıyor ve beni mi atıyorsun?",
+        "Peki, evlat. Umarım haklısındır. Çünkü haksızsan sabahı görmeyeceksin."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Kapıyı kilitle. Dışarıdan ne duyarsan duy, açma."
+      ],
+      "uneasy": [
+        "Bu kulede herkes bir gün o kapıdan çıkar. Önemli olan hangi yöne."
+      ],
+      "suspicious": [
+        "Karar vermeyi seviyorsun."
+      ]
+    },
+    "vote.against_player": [
+      "Önceki operatör kaybolduğunda kulede tek başınaydı. Şimdiki de tek başınaydı. Kim kimin yerini aldı, bilmiyoruz.",
+      "Telsize o konuşuyor. Bizim yerimizi, isimlerimizi, korkularımızı. Kime anlatıyor?"
+    ],
+    "bark.echo.slip": [
+      "Walt, aç.",
+      "Saunders kardeşler iyi çocuklardı. Ben onları dışarıda gördüm, iyiler.",
+      "Bu kuleyi bilirim. Önceki operatörü de bilirim. Kibar adamdı."
+    ],
+    "echo.persuade": [
+      "{other}, bana bak. Ben kırk yıl insanlarla çalıştım. Bu adam bize bir şey olduğunda hiç şaşırmıyor. Hiç.",
+      "Bu gece kapıyı açıp onu dışarı çıkaracağız. İkimiz. Sen kapıyı tut, gerisini bana bırak."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}

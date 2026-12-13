@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Taillight
+  m_Shader: {fileID: 4800000, guid: 38d020a1292bdfd45aed49d0e664c4fa, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 4c2d623fa9d803546970b72ee1443b2b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowMap:
+        m_Texture: {fileID: 2800000, guid: 095741dc66afb3748b1696ac7e48ca7c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _SnowAmount: 0
+    - _SnowSharpness: 6
+    - _SnowWorldScale: 0.35
+    - _UseVertexColor: 0
+    - _VertexSnap: 0
+    - _WindStrength: 0
+    m_Colors:
+    - _BaseColor: {r: 0.8, g: 0.05, b: 0.05, a: 1}
+    - _EmissionColor: {r: 2, g: 0.1, b: 0.1, a: 1}
+    - _SnowColor: {r: 0.86, g: 0.89, b: 0.94, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

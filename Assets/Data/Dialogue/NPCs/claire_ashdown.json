@@ -1,0 +1,322 @@
+{
+  "id": "claire",
+  "name": "Dr. Claire Ashdown",
+  "age": 34,
+  "occupation": "Atmosfer fizikçisi, Kledo Creek alıcı istasyonu",
+  "trait": "observer",
+  "attitude": "skeptic",
+  "secret": "1979'dan beri tekrarlanan bir derin uzay sinyalini izleyen gizli bir projede çalışıyor. Sinyalin içinde bölgenin telsiz yayınlarından insan sesi parçaları var. Elinde bunun kaydı olan bir makara bant taşıyor ve gizlilik sözleşmesi imzalamış.",
+  "redHerring": "Geceleri telsizin başına geçip kayıt alıyor, frekansları değiştiriyor. Dışarıdan sabotaj gibi görünüyor.",
+  "registry": {
+    "question": "Kledo Creek istasyonunda kaç anten var?",
+    "truth": "İki sıra halinde on altı dipol. Peter dördüncüsünü kar çökertince baştan kurmuştu."
+  },
+  "lines": {
+    "radio.call": [
+      "Röle kulesi, burası Kledo Creek alıcı istasyonu. Dr. Claire Ashdown. British Columbia Üniversitesi.",
+      "İstasyonumuzun jeneratörü üç gündür çalışmıyor. Meslektaşım Peter Lindqvist anten dizisini kontrol etmeye çıktı ve... dönmedi.",
+      "Yürüyerek ayrıldım. Konumum yaklaşık olarak kulenin altı kilometre batısı. Rakımı söyleyebilirim ama bunun bir işe yarayacağını sanmıyorum."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Ashdown. Bu frekansı her on beş dakikada bir tekrar deniyorum.",
+      "Eğer bu kayıtlı bir yayın değilse ve beni duyuyorsanız, lütfen iki kez basın.",
+      "Vücut ısım düşüyor. Bunu bilimsel bir gözlem olarak söylüyorum, panik olarak değil. Henüz."
+    ],
+    "radio.invited": [
+      "Anlaşıldı. Kırmızı ikaz ışığına göre yön alıyorum. Yaklaşık iki saat.",
+      "Bir rica: lütfen bundan sonra konumu telsizde tekrarlamayın. Kimse için. Nedenini geldiğimde açıklarım."
+    ],
+    "radio.directed": [
+      "Doğudaki av kulübesi. Anlaşıldı.",
+      "Mantıklı. Benim yerimde olsanız siz de kendinizi içeri almazdınız.",
+      "Bir şey söyleyeceğim ve tuhaf gelecek: bu konuşmadan sonra telsizi bir süre kapatın. Ne kadar az yayın, o kadar iyi."
+    ],
+    "radio.cut": [
+      "Kule? Bağlantı mı koptu, yoksa...",
+      "Tamam. Belki de en doğrusu bu. Az konuşmak."
+    ],
+    "bark.door.knock": [
+      "Ashdown. Kledo Creek'ten.",
+      "Kapıyı açmadan önce bana istediğiniz soruyu sorun. Ben olsam sorardım."
+    ],
+    "door.uninvited": [
+      "Rahatsız ettiğim için özür dilerim. Telsizden size ulaşmaya çalışmadım, bilerek.",
+      "Dr. Claire Ashdown. Kledo Creek'te bir üniversite istasyonu var, oradan geliyorum. Kim olduğumu doğrulamak için bana soru sorabilirsiniz."
+    ],
+    "door.answer.name": [
+      "Claire Ashdown. Doktoram atmosfer fiziği üzerine. Merkezinizin kayıtlarında üniversite personeli olarak görünürüm."
+    ],
+    "door.answer.why": [
+      "Meslektaşım kayboldu. İstasyonda tek başıma kalamazdım. Bir şey bana o istasyonda tek başıma kalmamamı söyledi. İçgüdü değil. Veri."
+    ],
+    "door.answer.seen": [
+      "Dürüst cevap mı istiyorsunuz, mantıklı cevap mı? Mantıklı cevap: kar körlüğü, hipotermi, yorgunluk.",
+      "Dürüst cevap: Peter'ın sesini duydum. Bana henüz sormadığım soruların cevaplarını veriyordu."
+    ],
+    "door.accepted": [
+      "Teşekkür ederim. Bunu unutmayacağım.",
+      "Telsiz odanız nerede? Hayır, dokunmayacağım. Sadece nerede olduğunu bilmek istiyorum."
+    ],
+    "door.rejected": [
+      "Anlaşıldı. Muhtemelen doğru karar.",
+      "Bir ricam var: telsizi bu gece kapatın. Benim için değil. Sizin için."
+    ],
+    "arrival": [
+      "[Eldivenlerini çıkarıp parmaklarını tek tek kıvırır.] Hepsi yerinde. Güzel.",
+      "Bu kulenin vericisi kaç watt? ...Pardon. Alışkanlık. Önce ısınayım."
+    ],
+    "interrogate.who": {
+      "trust": [
+        "Atmosfer fizikçisiyim. İyonosferi dinliyoruz, yani gökyüzünün radyo dalgalarını nasıl yansıttığını. Çoğu insan bunu duyunca uyur. Siz uyumadınız, bu iyi.",
+        "Vancouver'da büyüdüm. Babam Pachena Point'te deniz feneri bekçisiydi. Fırtınada şimşek ile gök gürültüsü arasındaki saniyeleri sayardık. Bir şey sana cevap veriyorsa ölçülebilir, derdi."
+      ],
+      "uneasy": [
+        "Bir bilim insanıyım. Bu kadar.",
+        "Kim olduğumu merkezinize sorabilirsiniz. Sormanızı tavsiye ederim, aslında."
+      ],
+      "suspicious": [
+        "Bana soru sorup cevaplarımı dinliyorsunuz. Tıpkı o şeyin yaptığı gibi. Fark ettiniz mi?",
+        "Başka soru yok."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Kledo Creek'te on altı antenli bir dizimiz var. Kâğıt üstünde iyonosfer araştırması. Gerçekte ise belirli bir frekansı dinliyoruz.",
+        "Peter iki kıştır oradaydı. Ben bu kış katıldım. Üç gün önce bir anteni kontrol etmeye çıktı. Bir saat sonra telsizden konuştu. Sonra konuşmaya devam etti. Saatlerce."
+      ],
+      "uneasy": [
+        "Araştırma. Ayrıntısı uzun ve sıkıcı."
+      ],
+      "suspicious": [
+        "Neden mi buradayım? Çünkü bu bölgedeki en güçlü verici burada. Bunun ne anlama geldiğini biliyor musunuz?"
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Peter'ın sesi telsizden gelirken onu kaydettim. Kayıt cihazı alışkanlığı.",
+        "Sonra kaydı dinledim. Peter cümlelerinin yarısında bizim eski konuşmalarımızı kullanıyordu. Aylar önceki. Aynı tonla, aynı duraksamalarla. Sanki birisi onun sesinden kelimeleri kesip yapıştırıyordu.",
+        "Ve kayıtta, Peter konuşurken arkada bir nefes sesi yok. Hiç."
+      ],
+      "uneasy": [
+        "Kar. Rüzgâr. Ve açıklayamadığım birkaç şey. Açıklayana kadar paylaşmam."
+      ],
+      "suspicious": [
+        "Gördüklerimi sizinle paylaşmam. Telsizinizin başında çok fazla vakit geçiriyorsunuz."
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Çantasından bir makara bant çıkarır.] Bunu kimseye göstermemem gerekiyor. Bir gizlilik sözleşmesi imzaladım. Projeyi Savunma Bakanlığı finanse ediyor.",
+        "1979'da bu bölgede bir sinyal yakalandı. Dar bantlı, tekrarlayan. Kaynağı gökyüzünde, sabit bir nokta. O günden beri her gece aynı saatte.",
+        "Başta sadece bir taşıyıcı dalgaydı. Sonra içinde desenler belirdi. Sonra... sesler. Bu bölgenin telsiz trafiği. Avcılar, kamyoncular, kule operatörleri. Söylediklerimiz.",
+        "Sinyal bizi dinleyerek öğreniyor. Ve bu kule, bölgedeki en güçlü verici. Siz her konuştuğunuzda ona ders veriyorsunuz."
+      ],
+      "uneasy": [
+        "Çantamda kişisel eşyalarım var. Ve bilimsel veriler. İkisine de dokunulmasını istemem.",
+        "Bir sırrım varsa bile, o şeyle ilgisi yok. Ya da tam tersi, her şeyle ilgisi var. Henüz bilmiyorum."
+      ],
+      "suspicious": [
+        "Benim sırrımı mı soruyorsunuz? Ben de sizinkini merak ediyorum. Önceki operatör buradan son olarak ne yayınladı?"
+      ]
+    },
+    "story.1": [
+      "Babamın fenerinde bir radyo vardı. Fırtınalı gecelerde gemilerin konuşmasını dinlerdik. Bir gece bir balıkçı teknesinin telsizi saatlerce açık kaldı. Kimse konuşmuyordu. Sadece dalga sesi.",
+      "Sabah o teknenin iki gün önce battığını öğrendik.",
+      "Babam bunun bir yankı olduğunu söyledi. Atmosfer bazen sinyalleri tutar ve geç bırakır. O gece fizikçi olmaya karar verdim. Açıklamak için."
+    ],
+    "story.2": [
+      "Peter iyi bir adamdı. Gereğinden fazla meraklı. Geceleri sinyale cevap vermeyi önerdi. Ben karşı çıktım.",
+      "Bir gece kalktığımda onu vericinin başında buldum. Sinyale bizim kayıtlarımızı geri yayınlıyordu. 'Konuşmayı öğreniyor Claire, ona yardım etmeliyiz' dedi.",
+      "Ertesi hafta antenleri kontrol etmeye çıktı. Ondan sonra konuştuğum her şeyin ondan geldiğinden emin değilim."
+    ],
+    "story.3": [
+      "Bir teorim var. Söylemekten utandığım bir teori.",
+      "O şeyin bedeni bir yerde. Tek bir yerde. Ama sesi, bizim yayınladığımız her şeyin içinde. Bu yüzden telsizde sesini duyduğunuz şey, aynı anda kapınızın önünde olmayabilir.",
+      "Bu iyi bir haber. Dışarıdan bir ses duyduğunuzda, içerideki herkes o an temizdir. Kötü haber şu: bunu o da biliyor."
+    ],
+    "story.refuse": [
+      "Size teorilerimi anlatmayacağım. Bunlar yayınlanmamış veriler."
+    ],
+    "verify.answer": {
+      "trust": [
+        "On altı dipol, iki sıra. Dördüncüsü kar ağırlığından çöktü, Peter onu baştan kurdu ve yanlış açıyla kurdu. Bir hafta boyunca verilerimiz kaydı. Ona hâlâ kızgınım."
+      ],
+      "uneasy": [
+        "On altı. Neden sordunuz? ...Merkezde kaydı var mı? İlginç. Olmamalıydı."
+      ],
+      "suspicious": [
+        "On altı dipol. Ama bunu telsizde hiç söylemedim. Siz bu bilgiye nereden ulaştınız?"
+      ],
+      "echo": [
+        "Antenler mi? Peter onlarla ilgileniyordu. Ben veriyle ilgilenirim.",
+        "Sayıların önemi yok. Önemli olan neyi dinledikleri."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Sobanın sıcaklığı yüz seksen derece civarında. Elinizi oraya koymayın.",
+        "Bir fincan çay daha içersem hipotermi istatistiklerini kendi başıma düzeltirim.",
+        "Bu kulenin pencereleri kırk yıllık. Rüzgârın sesini kaydetmek istiyorum. Tuhaf bir frekansı var.",
+        "Teşekkür ederim. Söylemedim mi? Söyleyeyim. Teşekkür ederim."
+      ],
+      "uneasy": [
+        "Telsizi kapalı tutun. Lütfen.",
+        "Herkesin nefesini izliyorum. Kendiminkini de.",
+        "Bir şey olursa önce sayın. Kaç saniye, kaç adım. Sayılar korkudan iyidir."
+      ],
+      "suspicious": [
+        "Benden uzak durun.",
+        "Not alıyorum. Her şeyi. Sizi de.",
+        "Bana bakarken ne düşündüğünüzü biliyorum. Ben de aynısını düşünüyorum."
+      ]
+    },
+    "bark.window": [
+      "Kar taneleri yatay geliyor. Rüzgâr saatte altmış kilometre civarı.",
+      "Ağaçların arasında bir ışık yanıp söndü. Düzenli değil. Ama tamamen rastgele de değil.",
+      "Saat on biri kırk yedi geçiyor. Sinyal her gece bu saatte başlar."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Gözcülük mü? İyi. Gözlem benim işim. Her şeyi not alırım."
+      ],
+      "uneasy": [
+        "Peki. Ama yarım saatte bir el telsiziyle haberleşelim. Kısa. Konum söylemeden."
+      ],
+      "suspicious": [
+        "Kabul. Ama bunu beni gözden uzaklaştırmak için yapıyorsanız, kaydını tutuyorum."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bodrumda pencere yok. Ölçecek bir şey yok. Bu gece oraya inmeyeceğim."
+      ],
+      "suspicious": [
+        "Hayır. Beni yalnız bir yere gönderme kararınızı not ettim."
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Gözlem: yok. Sıfır hareket. Sadece kar.",
+      "Bahçe temiz. Çitin yeri değişmemiş, kontrol ettim."
+    ],
+    "bark.report.watch.alert": [
+      "Gözlem: bahçede bir figür. İki ayak üzerinde. Boyu iki metreden fazla. Kıpırdamıyor.",
+      "Ağaçların arasında bir ışık. Kamp ateşi gibi. Orada kamp kuracak kimse olmamalı."
+    ],
+    "bark.report.generator.ok": [
+      "Jeneratör stabil. Gerilim normal.",
+      "Yakıt tüketimi beklenenden yüzde on fazla. Soğuktan. Kayıtlara geçtim."
+    ],
+    "bark.report.generator.trouble": [
+      "Gerilim düşüyor! Bir sonraki dalgalanmada sigorta atar!",
+      "Jeneratörün sesi değişti. Sanki biri onu taklit ediyor. ...Hayır, saçmalıyorum. Gelin bakın."
+    ],
+    "offscreen.roof": [
+      "Çatıdayım. Rüzgâr hesapladığımdan güçlü.",
+      "Anten üzerindeki buz kalınlığı yaklaşık iki santim. Kırıyorum.",
+      "...Bekleyin. Antenin ucundan bir ses geliyor. Bir uğultu. Kendi sesim gibi.",
+      "Bitti. Telsizi kapatıyorum. İniyorum."
+    ],
+    "offscreen.wood": [
+      "Odunluktayım. Sekiz parça aldım, kuru.",
+      "Dönüyorum. Telsizi kapatacağım. Kapıya geldiğimde bana Peter'ın soyadını sorun."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Geliyorum. Adımlarımı sayacağım, yolu kaybetmeyiz."
+      ],
+      "uneasy": [
+        "Gelirim. Sizden üç adım arkada."
+      ],
+      "suspicious": [
+        "Gelirim. Ne yaptığınızı görmek istiyorum."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Ben buradan pencereyi izlerim. Bir gözlemcinin yeri burası."
+      ],
+      "suspicious": [
+        "Hayır. Sizinle o koridora inmeyeceğim. İstatistiksel olarak en kötü fikir bu."
+      ]
+    },
+    "bark.companion": [
+      "Yirmi altı basamak. Yukarı çıkarken saymayı unutmayın.",
+      "Burada sıcaklık iki derece daha düşük. Nefesiniz görünüyor. Benimki de. Güzel.",
+      "Bu koridorda ses yankılanmıyor. Yankılanması gerekirdi."
+    ],
+    "wood.shadow": [
+      "Gördünüz mü? Yaklaşık otuz metre. Saatte kırk kilometre hızla. İki ayak üzerinde.",
+      "Hiçbir insan karda o hızla koşamaz. İçeri. Şimdi."
+    ],
+    "bark.react.noise": [
+      "Sessiz! Kaydediyorum.",
+      "Bu ses düzenli aralıklarla geliyor. Biri ritim tutuyor."
+    ],
+    "react.missing": [
+      "{other} son olarak ne zaman görüldü? Saati söyleyin. Tam saati.",
+      "Kapı içeriden kilitli. Pencereler sağlam. Bu olası değil."
+    ],
+    "react.body": [
+      "[Uzun süre bakar.] Kesikler... temiz. Pençe değil. Diş değil.",
+      "Bunu ölçmek istemiyorum. İlk defa bir şeyi ölçmek istemiyorum."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} bana anlattığı hikayeyi iki kez anlattı. İkincisinde aynı kelimeleri kullandı. Aynı duraksamalarla. Peter'ın kaydı gibi.",
+        "{other}'ın nefesini soğukta gördünüz mü? Ben göremedim. Belki açı yanlıştı."
+      ],
+      "suspicious": [
+        "{other} telsizde konuşulan şeyleri biliyor. Kendisi orada değilken konuşulanları.",
+        "Verilerim {other}'ı gösteriyor. Yüzde yüz değil. Ama bu kadarı bile çok."
+      ]
+    },
+    "defend.other": [
+      "{other} hakkında bir şey bulamadım. Hata payı var, ama bulamadım."
+    ],
+    "expel.plea": {
+      "trust": [
+        "Beni mi? Anlıyorum. Verilere bakınca ben de kendimi seçerdim belki.",
+        "Bandı size bırakıyorum. Eğer ben dönersem, bana bandın son kaydını sorun. Onu sadece ben bilirim."
+      ],
+      "uneasy": [
+        "Bu bir hata. Ama bir hatayı kanıtlamak için de dışarıda yaşamam gerek.",
+        "Telsizi kapatın. Ne olursa olsun kapatın."
+      ],
+      "suspicious": [
+        "Gördünüz mü? Tam da onun isteyeceği şey bu: içerideki son bilen kişiyi dışarı atmak.",
+        "Haklı çıktığımda burada olmayacağım."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Kayda geçiyorum. Gün, saat, karar. Sonradan bakarız."
+      ],
+      "uneasy": [
+        "Bir kişi eksildi. İstatistiksel olarak riskimiz azaldı mı, arttı mı, bilmiyorum."
+      ],
+      "suspicious": [
+        "Sıradaki kim? Bilmek isterim, hazırlanmak için."
+      ]
+    },
+    "vote.against_player": [
+      "Düşünün: bu kulede en çok yayın yapan kim? En çok konuşan, en çok dinleyen? O şey öğrenmek için tam olarak böyle bir yer arar.",
+      "Önceki operatör sinyale cevap vermiş olabilir. Ve belki cevap verilen şey şimdi operatör koltuğunda oturuyor."
+    ],
+    "bark.echo.slip": [
+      "Peter iyi. Peter bana az önce telsizden seslendi. Antenleri bitirmiş.",
+      "Saat on biri kırk yedi geçiyor. Benim saatim.",
+      "Ölçülebilir her şey cevap verir."
+    ],
+    "echo.persuade": [
+      "{other}, verilere bakın. Bu kulede bizden önce yaşayan tek kişi o. Ve her gece telsizin başında.",
+      "Bu gece kapıyı açıp onu dışarı çıkarmalıyız. Bir deney gibi düşünün. Eğer haklıysam, sabaha sessizlik olur."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}

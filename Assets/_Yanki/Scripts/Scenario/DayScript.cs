@@ -1,0 +1,105 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using Yanki.Core;
+using Yanki.Dialogue;
+using Yanki.Tasks;
+
+namespace Yanki.Scenario
+{
+    /// <summary>
+    /// Base class for one day of the story. Write the day as a coroutine using the helpers;
+    /// yield nested IEnumerators freely, the director steps them.
+    /// </summary>
+    public abstract class DayScript
+    {
+        protected DayScenarioDirector Director { get; private set; }
+
+        public abstract int Day { get; }
+
+        protected WorldState World => Game.World;
+
+        internal void Bind(DayScenarioDirector director) => Director = director;
+
+        public abstract IEnumerator Run();
+
+        /// <summary>Starts a task from the library and waits until it is completed or cancelled.</summary>
+        protected IEnumerator DoTask(string taskId)
+        {
+            if (Game.Tasks == null) yield break;
+            ActiveTask task = Game.Tasks.StartTask(taskId);
+            while (task != null && !task.IsFinished) yield return null;
+        }
+
+        /// <summary>Starts several tasks at once and waits until all of them are done, in any order.</summary>
+        protected IEnumerator DoTasks(params string[] taskIds)
+        {
+            if (Game.Tasks == null) yield break;
+            var tasks = new List<ActiveTask>();
+            foreach (string id in taskIds)
+            {
+                ActiveTask task = Game.Tasks.StartTask(id);
+                if (task != null) tasks.Add(task);
+            }
+
+            while (tasks.Exists(t => !t.IsFinished)) yield return null;
+        }
+
+        protected IEnumerator Wait(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+        }
+
+        // ---- Dialogue helpers ----
+
+        protected IEnumerator Say(string speakerId, string key, DialogueTier tier = DialogueTier.Trust, bool isEcho = false, string otherName = null)
+        {
+            if (Game.Dialogue == null) yield break;
+            yield return Game.Dialogue.Say(speakerId, key, DialogueMode.Face, tier, isEcho, otherName);
+        }
+
+        protected IEnumerator Radio(string speakerId, string key, DialogueTier tier = DialogueTier.Trust, bool isEcho = false)
+        {
+            if (Game.Dialogue == null) yield break;
+            yield return Game.Dialogue.Say(speakerId, key, DialogueMode.Radio, tier, isEcho);
+        }
+
+        protected IEnumerator Think(string key)
+        {
+            if (Game.Dialogue == null) yield break;
+            yield return Game.Dialogue.Think(key);
+        }
+
+        protected IEnumerator Choose(ChoiceResult result, string prompt, params string[] options)
+        {
+            if (Game.Dialogue == null)
+            {
+                // No UI: take the first option so the day can continue.
+                result.Index = 0;
+                yield break;
+            }
+
+            yield return Game.Dialogue.Choose(result, prompt, options);
+        }
+
+        /// <summary>Waits until the player interacts with a TaskTarget with this id (without needing a task).</summary>
+        protected IEnumerator WaitForInteraction(string targetId)
+        {
+            bool done = false;
+            void Handler(string id)
+            {
+                if (id == targetId) done = true;
+            }
+
+            TaskTarget.Interacted += Handler;
+            try
+            {
+                while (!done) yield return null;
+            }
+            finally
+            {
+                TaskTarget.Interacted -= Handler;
+            }
+        }
+    }
+}

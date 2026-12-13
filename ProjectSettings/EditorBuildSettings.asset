@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Yanki_Main.unity
+    guid: 632701058f801b945b8582955d7cdc22
+  - enabled: 0
     path: Assets/Scenes/Main_Scene.unity
     guid: 65e993c015ace944dae9da47b6cd3561
   m_configObjects:

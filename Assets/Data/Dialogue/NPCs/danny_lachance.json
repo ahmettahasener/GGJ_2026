@@ -1,0 +1,322 @@
+{
+  "id": "danny",
+  "name": "Danny Lachance",
+  "age": 19,
+  "occupation": "Tuzakçı oğlu",
+  "trait": "woodsman",
+  "attitude": "panicked",
+  "secret": "İki gece önce ağaçların arasından babasının sesini duydu ve cevap verdi. Kulübelerinin yerini ve kuleye gideceğini o sese kendisi söyledi.",
+  "redHerring": "Geceleri pencereye gidip dışarıya fısıldıyor; babasının hâlâ yaşadığına inanıyor ve dışarı çıkmak istiyor.",
+  "registry": {
+    "question": "Babanın tuzak hattı hangi nehir boyunca?",
+    "truth": "Muskwa Nehri'nin kuzey kolu, kırk iki tuzak."
+  },
+  "lines": {
+    "radio.call": [
+      "Alo? Alo, bu şey çalışıyor mu? Kule, burası... ben Danny. Danny Lachance.",
+      "Babam dört gün önce tuzaklara gitti ve dönmedi. Kar motoruyla peşinden çıktım, motor öldü. Şimdi bir kayanın dibindeyim ve... kahretsin, nerede olduğumu bile tam bilmiyorum.",
+      "Kulenin kırmızı ışığını görüyorum. Lütfen bana yolu söyleyin. Babamı arıyorum, bir de kendimi kaybetmeyeyim."
+    ],
+    "bark.radio.repeat": [
+      "Kule! Danny! Hâlâ buradayım, lanet olsun, hâlâ buradayım!",
+      "Biri bir şey desin. Herhangi bir şey. Bu sessizlik beni öldürecek.",
+      "Babamın kırmızı bir şapkası vardı. Görürseniz... Neyse. Önce beni bulun."
+    ],
+    "radio.invited": [
+      "Kırmızı ışığa doğru, dereyi geçince sola. Tamam, tamam. Gelebilirim.",
+      "Teşekkürler. Gerçekten. Babam görse 'yabancıya borçlanma' derdi ama babam burada değil."
+    ],
+    "radio.directed": [
+      "Av kulübesi mi? Orayı biliyorum, babamla bir kere kalmıştık. Damı akıyordu.",
+      "...Peki. Kulede yer yoksa yer yoktur. Ama babam oraya gelmiş olabilir, değil mi? Belki oradadır.",
+      "Gidiyorum. Biri beni sorarsa... kimse sormaz zaten."
+    ],
+    "radio.cut": [
+      "Hey! Hey, kapatma! Lütfen!",
+      "Babam da böyle yaptı. Son konuştuğumuzda o kapattı, ben bağırıyordum."
+    ],
+    "bark.door.knock": [
+      "Benim! Danny! Telsizdeki çocuk!",
+      "Açın, ayaklarımı hissetmiyorum!"
+    ],
+    "door.uninvited": [
+      "Merhaba. Şey... özür dilerim. Kırmızı ışığı takip ettim. Ormanda iki gecedir yürüyorum.",
+      "Adım Danny Lachance. Babam Roland Lachance, tuzakçı. Belki duymuşsunuzdur. Onu arıyorum."
+    ],
+    "door.answer.name": [
+      "Danny. Aslında Daniel ama annemden başka kimse öyle demedi. Lachance. Babam Roland."
+    ],
+    "door.answer.why": [
+      "Babamı arıyorum. Dört gün önce tuzaklara gitti, iki gün içinde dönecekti. Hiç iki günden fazla kalmaz."
+    ],
+    "door.answer.seen": [
+      "Babamın izlerini buldum. Dereye kadar gidiyordu. Sonra izler... değişti. Daha geniş, daha derin oldu. Sonra kesildi."
+    ],
+    "door.accepted": [
+      "Tanrım. Teşekkürler. Teşekkürler.",
+      "Babamı görürseniz, kırmızı şapkalı, gri sakallı biri, beni çağırın, olur mu? Hangi saatte olursa."
+    ],
+    "door.rejected": [
+      "Ciddi misin? Ben çocuğum be adam! ...Tamam. Tamam, peki.",
+      "Babam olsa kapıyı açardı. Herkese açardı."
+    ],
+    "arrival": [
+      "Ah, sıcak. Sıcak. Parmaklarım yanıyor, bu iyiye işaret değil mi?",
+      "Burada telsiz var, değil mi? Babamın da el telsizi vardı. Belki bir kanaldan ulaşırız ona."
+    ],
+    "interrogate.who": {
+      "trust": [
+        "On dokuz yaşındayım. Hayatımın yarısını babamın kızağının arkasında geçirdim. Sansar, vaşak, kunduz. Derisini yüzmeyi altı yaşında öğrendim, kusarak.",
+        "Annem ben küçükken Prince George'a gitti. Babamla ikimiz kaldık. Kulübede iki adam, bir soba, bir radyo."
+      ],
+      "uneasy": [
+        "Tuzakçının oğluyum. Daha ne diyeyim?",
+        "Bu soruları niye soruyorsun? Ben babamı arıyorum, sen beni sorguluyorsun."
+      ],
+      "suspicious": [
+        "Kim olduğumu biliyorsun. Telsizde söyledim. Asıl sen kimsin?",
+        "Bir daha bana öyle bakarsan kapıdan kendim çıkarım."
+      ]
+    },
+    "interrogate.why": {
+      "trust": [
+        "Babam hattı her hafta dolaşır, iki gün sürer. Bu sefer dört gün oldu. Telsizini de açmadı.",
+        "Kar motoruyla peşinden çıktım. Derede buz kırıldı, motor suya girdi. Ondan sonra yürüdüm."
+      ],
+      "uneasy": [
+        "Babamı arıyordum. Kaç kere söyleyeceğim?"
+      ],
+      "suspicious": [
+        "Seni ilgilendirmez. Fırtına bitince giderim zaten."
+      ]
+    },
+    "interrogate.seen": {
+      "trust": [
+        "Gece ormanda babamın sesini duydum. 'Danny, buradayım, Danny.' Tam onun sesi. Öksürüğü bile aynıydı.",
+        "Sesin olduğu yere gittim. Kimse yoktu. Ama karda iz vardı. Babamın botları değil. Çıplak ayak gibi. Çok uzun.",
+        "Sonra ses arkamdan geldi. Hep arkamdan."
+      ],
+      "uneasy": [
+        "Ağaç gördüm. Bir sürü ağaç.",
+        "Bazı şeyler gördüm ama anlatınca saçma geliyor."
+      ],
+      "suspicious": [
+        "Ne gördüğümü sana söylersem onu da telsize mi söyleyeceksin?"
+      ]
+    },
+    "interrogate.secret": {
+      "trust": [
+        "[Elleriyle yüzünü kapatır.] Ona cevap verdim.",
+        "Ormandaki sese. 'Baba, ben buradayım, kulübeye dönüyorum' dedim. Sonra 'kırmızı ışıklı kuleye gidiyorum' dedim. Yüksek sesle. Bağırarak.",
+        "Babam bana hep söylerdi: ormanda adını çağıran biri olursa, önce sen onun adını sor. Sormadım. Çok istedim onun olmasını.",
+        "Yani eğer o şey bu kuleyi biliyorsa... benim yüzümden biliyor."
+      ],
+      "uneasy": [
+        "Sır mı? Benim sırrım yok. Ben on dokuz yaşındayım.",
+        "Bazı şeyler yaptım ama kimseye zararı yok. Henüz."
+      ],
+      "suspicious": [
+        "Sırrımı sana mı vereceğim? Gece pencereye gidip birine fısıldayan ben miyim sence? ...Evet, benim. Ne olmuş?"
+      ]
+    },
+    "story.1": [
+      "Babam iz okumayı öğretti. Vaşak izi, geyik izi, kurt izi. Karda bir iz görünce ne zaman geçtiğini bile söylerdi.",
+      "Bir lafı vardı: 'İz yalan söylemez. Ama iz bırakan söyleyebilir.'",
+      "Çocukken anlamazdım. Dün gece anladım."
+    ],
+    "story.2": [
+      "Gitmeden önceki akşam kavga ettik. Ona Vancouver'a gideceğimi söyledim. Bir arkadaşın grubu var, davul çalıyorum. Kötü değilim yani.",
+      "Bana 'şehirde iz okumayı kime öğreteceksin' dedi. Ben de ona yaşlı bir aptal dedim. Yaşlı, yalnız bir aptal.",
+      "Ertesi sabah kalktığımda gitmişti. Kızağın yanına şapkasını unutmuş. Kırmızı olanı. Şapkası olmadan hiç çıkmazdı."
+    ],
+    "story.3": [
+      "Bir şey söyleyeyim mi? Babam ölmüş olsa bilirdim. Burada bilirdim.",
+      "Bu yüzden geceleri pencereye gidiyorum. Bir kere daha 'Danny' derse... bu sefer önce adını soracağım.",
+      "Ya doğru cevabı verirse? Ya gerçekten oysa ve ben kapıyı açmazsam?"
+    ],
+    "story.refuse": [
+      "Sana anlatacak bir şeyim yok. Kendi işine bak."
+    ],
+    "verify.answer": {
+      "trust": [
+        "Muskwa. Kuzey kolu. Kırk iki tuzak, sırasıyla hepsini sayabilirim. İlki büyük ladinin altında, babam ona Yaşlı Kadın der."
+      ],
+      "uneasy": [
+        "Muskwa'nın kuzey kolu. Neden soruyorsun? Bir şey mi buldunuz? Babamı mı buldular?"
+      ],
+      "suspicious": [
+        "Muskwa. Kırk iki tuzak. Bunu bilen az kişi var, sen nereden bileceksin doğru mu söylediğimi?"
+      ],
+      "echo": [
+        "Nehir boyunca işte. Buralarda her şey aynı nehrin kenarında.",
+        "Babam bilirdi. Babamı bulunca ona sorarsın."
+      ]
+    },
+    "bark.idle": {
+      "trust": [
+        "Kartla oynamayı bilen var mı? Babamla cribbage oynardık, hep o kazanırdı. Hile yapardı bence.",
+        "Burada davul olsa çalardım. Şu masaya vurayım mı? Vurmayayım. Tamam.",
+        "Babam şu an bir yerde ateş yakmıştır. O hep ateş yakar.",
+        "Senin işin zor be. Burada tek başına her gece. Ben delirirdim."
+      ],
+      "uneasy": [
+        "Pencerede bir şey mi var? Neden bakıyorsun öyle?",
+        "Uyuyamıyorum. Kimse uyumasın bence.",
+        "Sobanın sesi bile tuhaf geliyor artık."
+      ],
+      "suspicious": [
+        "Bana bakma.",
+        "Benden ne istiyorsun? Ha?",
+        "Kapıyı bana açtın diye sana borçlu değilim."
+      ]
+    },
+    "bark.window": [
+      "Baba?",
+      "Şu iz yeni. Bak, kenarları hâlâ keskin.",
+      "Orada biri olsa ateş yakardı. Ateş yok. Demek ki biri değil."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Bana bırak. Ormanı izlemek benim işim, babam bana gözlerimi emanet ederdi."
+      ],
+      "uneasy": [
+        "Peki. Ama bir şey görürsem bağırırım, gelirsin. Gelirsin, değil mi?"
+      ],
+      "suspicious": [
+        "Tamam. Gidiyorum. Beni oraya koyup unutma da."
+      ]
+    },
+    "duty.refuse": {
+      "uneasy": [
+        "Bodrum mu? Hayır. Orada pencere yok. Pencere olmayan yerde duramam."
+      ],
+      "suspicious": [
+        "Neden hep beni gönderiyorsun? Beni yalnız bırakmak mı istiyorsun?"
+      ]
+    },
+    "bark.report.watch.ok": [
+      "Bir şey yok. Bir tilki geçti, o kadar.",
+      "Temiz. Rüzgâr izleri siliyor ama temiz."
+    ],
+    "bark.report.watch.alert": [
+      "Bahçede iz var! Kulübeden kapıya kadar geliyor, sonra geri dönmüyor!",
+      "Ağaçların arasında biri yürüyor! İki ayak, ama yürüyüşü yanlış!"
+    ],
+    "bark.report.generator.ok": [
+      "Jeneratör çalışıyor. Babamın kar motoru gibi bağırıyor ama çalışıyor.",
+      "Yakıtı kontrol ettim. Yarın da yeter."
+    ],
+    "bark.report.generator.trouble": [
+      "Bu şey öksürüyor! Aşağı gel, ben bunlardan anlamam!",
+      "Işıklar sönecek, hissediyorum, hadi!"
+    ],
+    "offscreen.roof": [
+      "Yukarıdayım. Vay be, buradan her yer görünüyor. Muskwa'nın vadisi bile.",
+      "Anteni temizliyorum, buz cam gibi. Elimi kestim ama sorun değil.",
+      "Bekle. Vadide bir ışık var. Ateş gibi. ...Baba?",
+      "Tamam, bitti. İniyorum. Kimse kapağı kapatmasın."
+    ],
+    "offscreen.wood": [
+      "Odunları buldum. Kuru olanları alıyorum, babam ıslak odun yakana kızar.",
+      "Geliyorum. Ağaçların arasından biri bana bakıyormuş gibi hissediyorum ama geliyorum."
+    ],
+    "companion.accept": {
+      "trust": [
+        "Tabii, gelirim. Karanlıkta görürüm ben, kedi gibi."
+      ],
+      "uneasy": [
+        "Gelirim. Ama sen önden yürü."
+      ],
+      "suspicious": [
+        "Gelirim, ama arkandan değil, yanından."
+      ]
+    },
+    "companion.refuse": {
+      "uneasy": [
+        "Ben burada kalayım. Biri pencereyi izlesin."
+      ],
+      "suspicious": [
+        "Seninle aşağı inmem. Önceki operatör de birini aşağı götürmüş müdür, ha?"
+      ]
+    },
+    "bark.companion": [
+      "Burası buz gibi.",
+      "Duydun mu? Yok. Bir şey yok.",
+      "Feneri bana ver, sen düşeceksin."
+    ],
+    "wood.shadow": [
+      "Orada! Gördün mü? Hayır, geyik değil. Geyik iki ayak üstünde koşmaz!",
+      "Babam olsa peşinden giderdi. Ben gitmiyorum. Hadi."
+    ],
+    "bark.react.noise": [
+      "Bu ses neydi?",
+      "Babam mı? ...Hayır. Hayır, değil."
+    ],
+    "react.missing": [
+      "{other} nerede? Az önce buradaydı!",
+      "Kapıyı kim açtı? Kapı açık!"
+    ],
+    "react.body": [
+      "Hayır. Hayır, hayır, hayır.",
+      "Babam da böyle mi... Hayır. Söyleme."
+    ],
+    "accuse.other": {
+      "uneasy": [
+        "{other} benim babamı tanıyormuş gibi konuşuyor. Ama ben babamın adını ona hiç söylemedim.",
+        "{other} hep kapının dibinde duruyor. Sanki birini bekliyor."
+      ],
+      "suspicious": [
+        "{other} o değil mi? O, değil mi? Bakışları yanlış.",
+        "{other}'ın izlerine baktım. Botları karda iz bırakmıyor gibi. Yemin ederim."
+      ]
+    },
+    "defend.other": [
+      "{other} bana battaniyesini verdi. O şey olsa bunu yapar mıydı?"
+    ],
+    "expel.plea": {
+      "trust": [
+        "Ben mi? Tamam. Tamam, belki babamı bulurum dışarıda.",
+        "Eğer o gelirse, kırmızı şapkalıysa... ona Danny'nin burada olduğunu söyleme. Gerçekten o değilse."
+      ],
+      "uneasy": [
+        "Yapma. Lütfen yapma. Ben bir şey yapmadım!",
+        "Ben dışarıda bir gece daha dayanamam, biliyorsun bunu."
+      ],
+      "suspicious": [
+        "Biliyordum! O sensin! Hep sendin!",
+        "Kapıyı arkamdan kilitle bari. Onu benden sonra içeri alma."
+      ]
+    },
+    "expel.reaction": {
+      "trust": [
+        "Bu... doğruydu, değil mi? Söyle bana doğruydu."
+      ],
+      "uneasy": [
+        "Onu dışarıda duyacağız. Gece boyunca. Biliyorsun bunu."
+      ],
+      "suspicious": [
+        "Bir sonraki ben miyim? Söyle, bileyim."
+      ]
+    },
+    "vote.against_player": [
+      "Kim kapıyı açıyor, kim kapatıyor? Hep o. Kim karar veriyor kimin öleceğine? Hep o.",
+      "Önceki operatör kaybolmadı belki. Belki şu an karşımızda oturuyor."
+    ],
+    "bark.echo.slip": [
+      "Babam geldi. Az önce pencereden el salladı. Bir şey değil, git uyu.",
+      "Kırk iki tuzak, Muskwa. Bunu sen bana söylemiştin, değil mi?",
+      "Danny, buradayım, Danny."
+    ],
+    "echo.persuade": [
+      "{other}, babam ormanda kaybolmadan önce bana bir şey söyledi: kulede yaşayan adam ışıkları yakar ve insanları çağırır. Neden çağırır sence?",
+      "Bu gece onu dışarı çıkaralım. Sadece bu gece. Sabah fikrimizi değiştiririz."
+    ],
+    "double.door": [
+      "Aç! Aç kapıyı, benim! Bütün gün dışarıdaydım, karda!",
+      "İçerideki ben değilim. Yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ]
+  }
+}
