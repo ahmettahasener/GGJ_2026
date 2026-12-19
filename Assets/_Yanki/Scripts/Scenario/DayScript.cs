@@ -19,6 +19,18 @@ namespace Yanki.Scenario
 
         protected WorldState World => Game.World;
 
+        /// <summary>The scare stage (may be missing in test scenes: every use is null-safe).</summary>
+        protected global::Yanki.Scenario.Scares.ScareDirector Scares => global::Yanki.Scenario.Scares.ScareDirector.Instance;
+
+        /// <summary>True when the player is out in the yard or forest (outside the tower's footprint).</summary>
+        protected static bool PlayerOutdoors(float minDistanceFromTower = 0f)
+        {
+            if (Game.Player == null) return false;
+            Vector3 p = Game.Player.transform.position;
+            bool inside = p.x > -8.4f && p.x < 8.4f && p.z > -6.4f && p.z < 11.9f;
+            return !inside && p.y < 2.0f && new Vector2(p.x, p.z).magnitude >= minDistanceFromTower;
+        }
+
         internal void Bind(DayScenarioDirector director) => Director = director;
 
         public abstract IEnumerator Run();
@@ -43,6 +55,25 @@ namespace Yanki.Scenario
             }
 
             while (tasks.Exists(t => !t.IsFinished)) yield return null;
+        }
+
+        protected IEnumerator DoTemp(string id, string title, TaskCompletion completion, string targetId,
+                                     int count = 1, float minutes = 5f, bool outdoors = false)
+        {
+            if (Game.Tasks == null) yield break;
+            ActiveTask task = Game.Tasks.StartTask(new TaskDefinition
+            {
+                id = id, title = title, completion = completion, targetId = targetId,
+                requiredCount = count, timeCostMinutes = minutes, outdoors = outdoors
+            });
+            while (task != null && !task.IsFinished) yield return null;
+        }
+
+        /// <summary>Runs a coroutine, then a callback (for scenes started alongside a task).</summary>
+        protected static IEnumerator RunThen(IEnumerator routine, System.Action done)
+        {
+            yield return routine;
+            done?.Invoke();
         }
 
         protected IEnumerator Wait(float seconds)

@@ -14,6 +14,10 @@ Shader "Yanki/SnowLit"
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [Toggle(_ALPHATEST_ON)] _AlphaClip("Alpha Clip", Float) = 0
 
+        [Header(Variation)]
+        _Stochastic("Break Up Tiling (0 = plain repeat)", Range(0,1)) = 0
+        _MacroVariation("Large-Scale Tone Variation", Range(0,1)) = 0
+
         [Header(Snow)]
         _SnowAmount("Snow Amount (material)", Range(0,1)) = 1
         _SnowColor("Snow Color", Color) = (0.86,0.89,0.94,1)
@@ -51,6 +55,8 @@ Shader "Yanki/SnowLit"
             float _UseVertexColor;
             half4 _EmissionColor;
             float _VertexSnap;
+            half _Stochastic;
+            half _MacroVariation;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);    SAMPLER(sampler_BaseMap);
@@ -65,12 +71,19 @@ Shader "Yanki/SnowLit"
         {
             if (_WindStrength <= 0.0) return positionWS;
             float heightFactor = saturate(weight);
-            float phase = dot(positionWS.xz, float2(0.13, 0.17));
-            float t = _Time.y;
-            float gust = sin(t * 1.3 + phase) * 0.6 + sin(t * 2.9 + phase * 1.7) * 0.25 + 0.6;
+            // Per-tree phase and tempo from the object's origin (instanced forests included), so
+            // neighbours never move in lockstep; a slow gust front rolls across the forest.
+            float3 origin = TransformObjectToWorld(float3(0, 0, 0));
+            float seed = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+            float tempo = lerp(0.75, 1.2, seed);
+            float phase = seed * 37.0 + positionWS.y * 0.12;
+            float t = _Time.y * tempo;
             float3 dir = normalize(_YankiWindDir + float3(0.0001, 0, 0));
-            // A little sway even in calm air, much more in the blizzard; plus a fast flutter.
-            float flutter = sin(t * 7.0 + phase * 5.0) * 0.12;
+            float front = 0.5 + 0.5 * sin(_Time.y * 0.33 - dot(origin.xz, dir.xz) * 0.045);
+            float gust = sin(t * 0.62 + phase) * 0.55 + sin(t * 1.37 + phase * 1.9) * 0.2 + 0.55 + front * 0.35;
+            // A little sway even in calm air, much more in the blizzard; plus a light, slow flutter
+            // at the tips only.
+            float flutter = sin(t * 2.6 + phase * 3.0 + positionWS.x * 0.8) * 0.05 * heightFactor;
             float strength = (0.08 + _YankiWind) * _WindStrength * heightFactor;
             return positionWS + dir * (gust + flutter) * strength;
         }
@@ -154,11 +167,52 @@ Shader "Yanki/SnowLit"
                 return light.color * (light.distanceAttenuation * light.shadowAttenuation * saturate(dot(normalWS, light.direction)));
             }
 
+            // Texture repetition broken up (after Inigo Quilez, "texture repetition", technique 3):
+            // a slow noise picks, region by region, one of eight offset copies of the texture and
+            // blends between neighbouring copies where the noise crosses over, the blend edge
+            // following the texture's own contrast so it does not read as a soft seam. On top, a
+            // very large world-space tone drift (old paint is never one colour across a wall).
+            half4 SampleBaseNoTile(float2 uv, float3 positionWS)
+            {
+                half4 plain = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                if (_Stochastic <= 0.001 && _MacroVariation <= 0.001) return plain;
+
+                float2 dx = ddx(uv), dy = ddy(uv);
+                half4 col = plain;
+                if (_Stochastic > 0.001)
+                {
+                    float k = SAMPLE_TEXTURE2D_GRAD(_SnowMap, sampler_SnowMap, uv * 0.11, dx * 0.11, dy * 0.11).r;
+                    float l = k * 8.0;
+                    float f = frac(l);
+                    float ia = floor(l);
+                    float ib = ia + 1.0;
+                    float2 offa = sin(float2(3.0, 7.0) * ia);
+                    float2 offb = sin(float2(3.0, 7.0) * ib);
+                    half4 cola = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uv + offa, dx, dy);
+                    half4 colb = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uv + offb, dx, dy);
+                    half3 d = cola.rgb - colb.rgb;
+                    half4 mixed = lerp(cola, colb, smoothstep(0.2, 0.8, f - 0.1 * (d.r + d.g + d.b)));
+                    col = lerp(plain, mixed, _Stochastic);
+                }
+                if (_MacroVariation > 0.001)
+                {
+                    // Along the wall (x+z) and up it (y): metres-wide blotches, darker low down.
+                    float2 wall = float2(positionWS.x + positionWS.z, positionWS.y);
+                    half a = SAMPLE_TEXTURE2D(_SnowMap, sampler_SnowMap, wall * 0.045).r;
+                    half b = SAMPLE_TEXTURE2D(_SnowMap, sampler_SnowMap, wall * 0.17 + 0.37).r;
+                    half tone = (a - 0.5) * 0.55 + (b - 0.5) * 0.3;
+                    col.rgb *= 1.0 + tone * _MacroVariation;
+                    // A faint warm-cold shift with it, like smoke and damp.
+                    col.rgb *= lerp(half3(1, 1, 1), half3(1.04, 1.0, 0.93), saturate(a * 1.6 - 0.5) * _MacroVariation);
+                }
+                return col;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
-                half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                half4 albedo = SampleBaseNoTile(input.uv, input.positionWS) * _BaseColor;
                 albedo.rgb *= lerp(half3(1, 1, 1), input.color.rgb, _UseVertexColor);
                 #ifdef _ALPHATEST_ON
                     clip(albedo.a - _Cutoff);

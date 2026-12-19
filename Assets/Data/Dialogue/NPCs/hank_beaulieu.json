@@ -1,0 +1,286 @@
+{
+  "id": "hank",
+  "name": "Hank Beaulieu",
+  "age": 57,
+  "occupation": "Kürk avcısı, Kahntah Nehri",
+  "trait": "hunter",
+  "attitude": "local",
+  "secret": "Geçen kış tuzak hattında bir kurt değil, insan gibi yürüyen bir şeyi vurdu. Ceset kayboldu ama tüfeğini o günden beri temizlemedi; kanı siyahtı.",
+  "redHerring": "Baltasını ve tüfeğini hiç bırakmıyor, uyurken bile. Kapının yanında oturup dışarıyı dinliyor.",
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Hank Beaulieu. Kahntah'ta tuzak hattım var."
+      ],
+      "echo": [
+        "Hank Beaulieu. Tuzakçı."
+      ]
+    },
+    {
+      "q": "Neden yürüyerek geldin?",
+      "human": [
+        "Köpeklerim kaçtı. Kızak devrildi. Bacağım sağlam, yürürüm."
+      ],
+      "echo": [
+        "Yürüdüm. Uzun yürüdüm."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Kurt tuzağına ne yem koyarsın?",
+      "human": [
+        "Kunduz kuyruğu. Ama ben kurt tuzağı kurmam, sadece sansar. Kurt avlamak kötü şans."
+      ],
+      "echo": [
+        "Et. Taze et. Ne bulursan."
+      ],
+      "telling": true
+    },
+    {
+      "q": "O baltayı indir.",
+      "human": [
+        "[Baltayı yavaşça indirir, sapı ayağının dibinde.] Tamam. Ama elimin altında kalır."
+      ],
+      "echo": [
+        "[Baltayı hiç kıpırdatmaz.] Tamam."
+      ],
+      "act": "lower_axe",
+      "echoAct": "stare"
+    },
+    {
+      "q": "Ormanda ne gördün?",
+      "human": [
+        "Bir şey. İki ayak üstünde. Kurt gibi koşmuyordu, insan gibi de değil."
+      ],
+      "echo": [
+        "Ormanda hiçbir şey yok. Boş."
+      ]
+    },
+    {
+      "q": "Thomas'ı tanır mısın? Buranın eski operatörü.",
+      "human": [
+        "Tanırım. Geçen kış kapıda bana kahve verdi, bu kanalı kâğıda yazdı. Elinde hep bir kalem olurdu."
+      ],
+      "echo": [
+        "Thomas. Tanırım. Herkes tanır onu."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kaç köpeğin vardı?",
+      "human": [
+        "Yedi. Lider dişi, adı Pepper. Hepsi kaçtı."
+      ],
+      "echo": [
+        "Köpekler kaçtı."
+      ]
+    },
+    {
+      "q": "Bu frekansı nereden biliyorsun?",
+      "human": [
+        "Thomas'tan. Operatör. Geçen kış bana bu kanalı yazmıştı."
+      ],
+      "echo": [
+        "Herkes bilir."
+      ]
+    },
+    {
+      "q": "Ne kadar mühimmatın var?",
+      "human": [
+        "Beş fişek. Hepsi gümüş değil, merak etme."
+      ],
+      "echo": [
+        "Yeterince."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Thomas'a ne oldu, biliyor musun?",
+      "answers": [
+        {
+          "a": "Hayır, bilmiyorum.",
+          "reply": "Ben de. Ama geçen ay telsizden sesini duydum. Geçen ay öldüğünü sanıyordum.",
+          "suspicion": 0
+        },
+        {
+          "a": "Kayboldu.",
+          "reply": "Kayboldu. Herkes kayboluyor bu dağda. Sonra geri geliyorlar.",
+          "suspicion": 0
+        },
+        {
+          "a": "Senin ne işin?",
+          "reply": "Dosttu. Bu kadar.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Hiç bir şeyi vurdun mu, operatör? Gerçekten vurdun mu?",
+      "answers": [
+        {
+          "a": "Hayır.",
+          "reply": "Vurursan, kanına bak. Rengi önemli.",
+          "suspicion": 0
+        },
+        {
+          "a": "Evet.",
+          "reply": "O zaman bilirsin. Düşer, kalkmaz. Kalkıyorsa koş.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bu nasıl soru?",
+          "reply": "Burada sorulacak tek soru bu, evlat.",
+          "suspicion": 1
+        }
+      ]
+    }
+  ],
+  "lines": {
+    "radio.call": [
+      "Kule, Hank Beaulieu. Kahntah tuzak hattı. Kızağım devrildi, köpekler kaçtı. Yürüyorum.",
+      "Yaralı değilim. Ama bu gece dışarıda kalırsam sabahı görmem. Bir kapı lazım, bir gece."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Hank. Hâlâ buradayım.",
+      "Kule, cevap ver. Ya da verme, ama birisi dinliyor."
+    ],
+    "radio.invited": [
+      "Anlaşıldı. Gün batmadan oradayım.",
+      "Kapıda baltayı göreceksin. Korkma. Seninle ilgili değil."
+    ],
+    "radio.directed": [
+      "Kulübe mi? Biliyorum yerini. Çatısı akıyor ama olsun."
+    ],
+    "radio.cut": [
+      "Peki. Herkes kendi kapısını bilir."
+    ],
+    "bark.door.knock": [
+      "Hank. Tuzakçı. Telsizde konuştuk."
+    ],
+    "door.uninvited": [
+      "Kimse çağırmadı, biliyorum. Işığı gördüm. Hank Beaulieu, tuzakçıyım.",
+      "Sor ne soracaksan."
+    ],
+    "door.accepted": [
+      "Sağ ol. Kapının yanında otururum, rahatsız etmem."
+    ],
+    "door.rejected": [
+      "Anlaşıldı. Kilidini sağlam tut."
+    ],
+    "arrival": [
+      "Kapıyı ben tutarım bu gece. Siz uyuyun."
+    ],
+    "interrogate.who": [
+      "Tuzakçı. Kürk satarım, viski alırım. Hikâye bu."
+    ],
+    "interrogate.why": [
+      "Köpekler kaçtı. Köpekler bir şeyden kaçtı."
+    ],
+    "interrogate.seen": [
+      "İz. İnsan izi gibi ama topuksuz. Bir sıra. Sonra bitiyor. Bir ağacın dibinde bitiyor."
+    ],
+    "interrogate.secret": [
+      "Geçen kış bir şey vurdum. İnsan gibi yürüyordu. Kanı siyahtı. Ceset sabah yoktu."
+    ],
+    "story.1": [
+      "Babam Métis'ti. 'Ormanda adını bil ama söyleme' derdi."
+    ],
+    "story.2": [
+      "Pepper'ı yavruyken buldum. Bir tuzağa takılmıştı. Bacağını ben sardım. On yıl benimle koştu."
+    ],
+    "story.3": [
+      "Dün gece köpeklerin havladığını duydum. Kulenin dışından. Pepper'ın sesi. Ama Pepper hiç böyle havlamazdı."
+    ],
+    "story.refuse": [
+      "Konuşacak bir şey yok."
+    ],
+    "companion.accept": [
+      "Önden yürü. Arkanı ben kollarım."
+    ],
+    "companion.refuse": [
+      "Hayır. Seninle değil."
+    ],
+    "bark.companion": [
+      "Yavaş. Dinle.",
+      "Rüzgâr altından yürü."
+    ],
+    "bark.idle": [
+      "Tüfek temiz. Sayılır.",
+      "Köpekler sustu. Kötü işaret."
+    ],
+    "bark.window": [
+      "Orada. Ağacın yanında. ...Yok."
+    ],
+    "wood.shadow": [
+      "Gördüm. Koşuşu insan değil."
+    ],
+    "bark.echo.slip": [
+      "Kurt tuzağına kunduz kuyruğu koyarsın. Herkes bilir.",
+      "Pepper iyi köpekti. Pepper iyi köpekti."
+    ],
+    "expel.plea": [
+      "Dışarı mı? Tüfeğimle bile bir gece dayanmam."
+    ],
+    "expel.reaction": [
+      "Peki. Kapıyı arkamdan iyi kilitle."
+    ],
+    "accuse.other": [
+      "{other} nefes almıyor gibi. Uyurken izle bak."
+    ],
+    "defend.other": [
+      "{other} insandır. Korkusu kokuyor."
+    ],
+    "react.body": [
+      "Bu bir hayvanın işi değil."
+    ],
+    "react.missing": [
+      "Biri eksik. Kapıyı kim açtı?"
+    ],
+    "bark.react.noise": [
+      "Ne oldu? Ne o ses?",
+      "Duydun mu bunu? Söyle, duydun mu?"
+    ],
+    "banished.door": [
+      "[Kapıya tek, sert bir yumruk.]",
+      "Tamam. Kararını verdin. Ben ormanı bilirim, bir gece dayanırım belki.",
+      "Ama şunu bil. Bu sabah {other} kişisinin izlerine baktım. Karda topuk yok. İnsan öyle yürümez.",
+      "Tüfeğimi geri istemeyeceğim. Sende kalsın. İhtiyacın olacak."
+    ],
+    "banished.alone": [
+      "[Kapıya tek, sert bir yumruk.]",
+      "Yalnızsın artık. Kapıyı kimseye açma. Bana bile.",
+      "Geçen kış vurduğum şeyin kanı siyahtı. Seninki kırmızı mı, bir bak bakalım."
+    ],
+    "banished.last": [
+      "[Şapkasını düzeltiyor. Rüzgâra dönüp havayı kokluyor.]",
+      "Kuzeyden geliyor. Yaklaşıyor.",
+      "[Ağır adımlarla ağaçların arasına yürüyor.]"
+    ],
+    "vote.against_player": [
+      "Ben iz okurum. Bu kulenin etrafındaki bütün izleri okudum.",
+      "Her gece dışarı çıkan tek iz senin. Kar yağmadan önce, kapıdan ağaçlara, ağaçlardan kapıya. Geceleri nereye gidiyorsun, operatör?"
+    ],
+    "echo.persuade": [
+      "{other}, sen de gördün. Gece telsizin başında kimle konuşuyor? Merkez o saatte cevap vermez.",
+      "Bu gece onu dışarı çıkaracağız. Tüfeği ben tutarım, kapıyı sen açarsın."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Çatıya mı? Rüzgârı bilirim. Bir saatte inerim."
+      ],
+      "uneasy": [
+        "Giderim. Ama tüfeğim yanımda."
+      ],
+      "suspicious": [
+        "Giderim. Merdiveni arkamdan çekme yeter."
+      ]
+    }
+  },
+  "props": [
+    "axe"
+  ]
+}

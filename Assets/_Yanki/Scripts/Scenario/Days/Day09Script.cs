@@ -4,6 +4,7 @@ using UnityEngine;
 using Yanki.Core;
 using Yanki.Tasks;
 using Yanki.World;
+using ScareSound = Yanki.Scenario.Scares.ScareSound;
 
 namespace Yanki.Scenario.Days
 {
@@ -17,6 +18,8 @@ namespace Yanki.Scenario.Days
             if (Game.Weather != null) Game.Weather.TransitionTo(Atmosphere.WeatherKind.Blizzard, 8f);
             PlaceResidents();
             yield return Wait(1.5f);
+            // The morning after someone was turned away: the technician and his axe (once a run).
+            yield return TechnicianAxeChaseIfDue();
             yield return Think("day9.storm");
 
             NpcRecord echo = World.Echo;
@@ -31,22 +34,18 @@ namespace Yanki.Scenario.Days
 
             if (count == 2 && echo != null)
             {
+                // It has turned the other one against the player. They say so to the player's face.
                 string other = Residents.First(id => id != echo.id);
-                yield return NpcSay(other, "vote.against_player");
-                yield return NpcSay(echo.id, "vote.against_player");
-                yield return Die("deaths.frozen.expelled");
+                yield return ExpelledByResidents(echo.id, other);
+                yield break;
             }
 
             string roofVictim = null;
             if (count == 2)
             {
+                // Two left, neither of them the Echo, and the storm on top of it: they turn on each other.
                 var residents = Residents;
-                string accuser = residents[0], accused = residents[1];
-                yield return NpcSay(accuser, "accuse.other", Name(accused));
-                yield return NpcSay(accused, "defend.other", Name(accuser));
-                NpcRecord record = World.Get(accused);
-                if (record != null) record.status = NpcStatus.Gone;
-                if (Cast != null) Cast.Hide(accused);
+                yield return ResidentsQuarrel(residents[0], residents[1]);
                 yield return Think("day9.sentAway");
             }
             else if (count > 2)
@@ -58,10 +57,15 @@ namespace Yanki.Scenario.Days
                 yield return NpcSay(roofVictim, "duty.accept");
                 if (Cast != null) Cast.Hide(roofVictim);
                 yield return Wait(6f);
+                // Overhead: a scream, cut off. Then only the wind.
+                if (Scares != null) Scares.SoundAtAnchor(ScareSound.Scream, "roof", 1f);
+                yield return Wait(2.5f);
+                if (Scares != null) yield return Scares.Hit(0.7f);
                 yield return Think("day9.roofScream");
                 World.MarkDead(roofVictim, false);
             }
 
+            yield return DoorVisitsDue();
             yield return Wait(2f);
             yield return Radio("hq", "day9.report.request");
             var report = new Dialogue.ChoiceResult();
@@ -77,7 +81,7 @@ namespace Yanki.Scenario.Days
                 yield return DoorVisit(roofVictim, true, new Ref<bool>(), true);
             }
 
-            yield return ExpelChoice(false);
+            yield return EveningRound();
             yield return Think("bed.prompt");
         }
     }

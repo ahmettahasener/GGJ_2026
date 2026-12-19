@@ -49,8 +49,10 @@ namespace Yanki.Player
             var ray = new Ray(viewCamera.transform.position, viewCamera.transform.forward);
             if (!Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, layers, QueryTriggerInteraction.Collide)) return null;
 
-            IInteractable interactable = hitInfo.collider.GetComponentInParent<IInteractable>();
-            return interactable != null && interactable.CanInteract ? interactable : null;
+            // Several on one object (a chore and its task marker): the first that can be used now.
+            foreach (IInteractable interactable in hitInfo.collider.GetComponentsInParent<IInteractable>())
+                if (interactable.CanInteract) return interactable;
+            return null;
         }
 
         private void SetFocus(IInteractable next)

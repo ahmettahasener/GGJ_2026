@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 using TMPro;
 using Yanki.Tasks;
@@ -41,7 +42,14 @@ namespace Yanki.EditorTools
             BuildStoryZones(Group("Zones", story));
             BuildGuestCast(Group("GuestCast", story));
             BuildEcho(story);
-            BuildDeer(Group("Deer", story));
+            BuildScares(story);
+            // Story props are built hidden and revealed by the day scripts (StoryProps.Set).
+            var storyProps = story.gameObject.AddComponent<StoryProps>();
+            Transform deer = Group("Deer", story);
+            BuildDeer(deer);
+            storyProps.Register(deer.gameObject, false);
+            // Not hidden: the fuse-room cupboard door, opened by day 3's script while nobody looks.
+            if (fuseCabinetDoor != null) storyProps.Register(fuseCabinetDoor.gameObject, true);
             BuildYardClues(Group("YardClues", story));
             BuildCarTarget();
             BuildBinocularOverlay(story);
@@ -60,12 +68,12 @@ namespace Yanki.EditorTools
                 Debug.LogError("[Yanki] TaskLibrary not found at " + TaskLibraryPath);
                 return;
             }
-            Upsert(library, "answer_door", "Kapıya bak", TaskCompletion.Interact, "entrance", 1, 5f, false);
-            Upsert(library, "fix_generator", "Bodrumdaki jeneratörü onar", TaskCompletion.Interact, "generator", 1, 30f, false);
+            Upsert(library, "answer_door", "Kapıdakine camdan bak", TaskCompletion.Interact, "entrance", 1, 5f, false);
+            Upsert(library, "fix_generator", "Bodrumdaki jeneratörü çalıştır", TaskCompletion.Interact, "generator", 1, 30f, false);
             Upsert(library, "check_fuseroom", "Sigorta odasını kontrol et", TaskCompletion.Interact, "fusebox", 1, 10f, false);
             Upsert(library, "fix_fuses", "Sigortaları değiştir", TaskCompletion.Interact, "fusebox", 1, 20f, false);
             Upsert(library, "find_deer", "Nöbet kulesinden dürbünle geyiği bul", TaskCompletion.Interact, "deer", 1, 15f, false);
-            Upsert(library, "collect_wood", "Odunluktan odun getir", TaskCompletion.Interact, "woodpile", 3, 30f, true);
+            Upsert(library, "collect_wood", "Kütükte odun yar, 3 parça topla", TaskCompletion.Interact, "woodpile", 3, 30f, true);
             Upsert(library, "light_stove", "Misafirhanedeki sobayı yak", TaskCompletion.Interact, "stove", 1, 10f, false);
             Upsert(library, "go_yard", "Avluya çık", TaskCompletion.EnterZone, "yard", 1, 5f, true);
             Upsert(library, "follow_blood", "Kan izini takip et", TaskCompletion.EnterZone, "forest_body", 1, 10f, true);
@@ -74,7 +82,10 @@ namespace Yanki.EditorTools
             Upsert(library, "search_tower", "Kuleyi ara", TaskCompletion.EnterZone, "corridor", 1, 10f, false);
             Upsert(library, "meet_relief", "Gelenleri avluda karşıla", TaskCompletion.EnterZone, "yard_car", 1, 5f, true);
             Upsert(library, "get_in_car", "Arabaya bin", TaskCompletion.Interact, "car", 1, 0f, true);
-            Upsert(library, "inspect_yard", "Avluyu incele", TaskCompletion.Interact, "yard_clue", 3, 20f, true);
+            Upsert(library, "inspect_woodshed", "Odunluğu incele", TaskCompletion.Interact, "yard_woodshed", 1, 7f, true);
+            Upsert(library, "inspect_outhouse", "Dış tuvaleti incele", TaskCompletion.Interact, "yard_outhouse", 1, 7f, true);
+            Upsert(library, "inspect_tracks", "Kardaki izleri incele", TaskCompletion.Interact, "yard_tracks", 1, 7f, true);
+            Upsert(library, "inspect_basement", "Bodrumdaki sigorta ve jeneratör odalarına bak", TaskCompletion.EnterZone, "basement_rooms", 2, 8f, false);
             Upsert(library, "inspect_rooms", "Kulenin odalarını gez", TaskCompletion.EnterZone, "room_inspect", 3, 15f, false);
             ApplyHints(library);
             EditorUtility.SetDirty(library);
@@ -105,7 +116,10 @@ namespace Yanki.EditorTools
                 { "search_tower", "Giriş kapısından içeri uzanan dar koridoru kontrol et." },
                 { "meet_relief", "Avluya in ve arabanın yanına git." },
                 { "get_in_car", "Avludaki şerif arabasına yaklaş ve E'ye bas." },
-                { "inspect_yard", "Avluda üç iz var: odunluğun yanındaki eldiven, kardaki ayak izleri, tuvaletin yanındaki tırmalanmış tahta." },
+                { "inspect_basement", "Merdiven holündeki merdivenden bodruma in. Koridorun güneyindeki ilk kapı sigorta odası, batı ucundaki kapı jeneratör odası." },
+                { "inspect_woodshed", "Odunluk kulenin güneydoğusunda, eğik çatılı sundurma. Arka duvara, odun yığınının üstüne bak (E)." },
+                { "inspect_outhouse", "Dış tuvalet avlunun batısında, küçük ahşap kulübe. Aralık duran kapısına yaklaş (E)." },
+                { "inspect_tracks", "Kuleden batıya, tuvaletin önünden geçen kardaki ayak izleri. İzlerin yanına git (E)." },
             };
             foreach (var pair in hints)
                 if (library.TryGet(pair.Key, out TaskDefinition definition)) definition.hint = pair.Value;
@@ -132,6 +146,9 @@ namespace Yanki.EditorTools
         {
             const float gf = GroundFloor, c = Ceiling;
             Zone(root, "Zone_RadioRoom", new Vector3(RadioX0 + 0.1f, gf, BZ + 0.1f), new Vector3(BX - 0.1f, c, RadioZ1 - 0.1f), "room_inspect");
+            // Day one's basement check: the fuse room and the generator room (two distinct zones).
+            Zone(root, "Zone_FuseRoom", new Vector3(GeneratorWallX + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(-2.4f, BasementCeiling, BaseCorrZ0 - 0.1f), "basement_rooms");
+            Zone(root, "Zone_GeneratorRoom", new Vector3(BaseX0 + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(GeneratorWallX - 0.1f, BasementCeiling, BaseZ1 - 0.1f), "basement_rooms");
             Zone(root, "Zone_Corridor", new Vector3(CorridorX + 0.1f, gf, -BZ + 0.1f), new Vector3(BX - 0.1f, c, BZ - 0.1f), "room_inspect");
             Zone(root, "Zone_GuestRoom", new Vector3(-BX + 0.1f, gf, -BZ + 0.1f), new Vector3(CorridorX - 0.1f, c, HallZ - 0.1f), "room_inspect");
             Zone(root, "Zone_Basement", new Vector3(BaseX0 + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(BaseX1 - 0.1f, BasementCeiling, BaseZ1 - 0.1f), "room_inspect");
@@ -150,12 +167,14 @@ namespace Yanki.EditorTools
         {
             var cast = root.gameObject.AddComponent<GuestCast>();
             cast.ClearConfig();
+            cast.SetAxePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Yanki/ThirdParty/PolyHaven/_Prefabs/wooden_axe.prefab"));
 
             (string id, string prefab)[] members =
             {
                 ("june", "June"), ("danny", "Danny"), ("walt", "Walt"), ("claire", "Claire"), ("benny", "Benny"),
                 ("agnes", "Agnes"), ("technician", "Lyle"), ("sheriff", "Sheriff_Ray"), ("officerA", "Officer_A"),
                 ("officerB", "Officer_B"), ("eddie", "Eddie"),
+                ("marta", "Marta"), ("hank", "Hank"), ("irene", "Irene"), ("owen", "Owen"),
             };
             Transform bodies = Group("Bodies", root);
             foreach ((string id, string prefab) in members)
@@ -177,6 +196,7 @@ namespace Yanki.EditorTools
                 }
                 var target = body.AddComponent<TaskTarget>();
                 target.Configure("npc_" + id, "Konuş", true);
+                AddResidentLife(body, id);
                 cast.AddMember(id, body);
                 body.SetActive(false);
             }
@@ -200,7 +220,10 @@ namespace Yanki.EditorTools
             cast.AddSpot("guest3", Spot(spots, "guest3", new Vector3(-5.9f, gf, -5.25f), 0f), true);
             cast.AddSpot("guest4", Spot(spots, "guest4", new Vector3(-2.1f, gf, -3.85f), 0f), true);
             cast.AddSpot("guest5", Spot(spots, "guest5", new Vector3(3.6f, gf, -4.8f), 200f), true);
-            cast.AddSpot("radio_work", Spot(spots, "radio_work", new Vector3(4.2f, gf, 10.0f), 0f));
+            cast.AddSpot("radio_work", Spot(spots, "radio_work", new Vector3(3.85f, gf, 10.15f), 0f));
+            // Just inside the radio-room door, turned to the bed: someone watching the player sleep.
+            cast.AddSpot("night_watch", Spot(spots, "night_watch", new Vector3(6.4f, gf, 6.75f), -95f));
+            AddResidentSpots(cast, spots, gf);
             cast.AddSpot("corridor_body", Spot(spots, "corridor_body", new Vector3(EntranceX, gf + 0.05f, 0.5f), 0f), false, true);
             cast.AddSpot("forest_body", Spot(spots, "forest_body", forestBodyPos + Vector3.up * 0.1f, 40f), false, true);
             cast.AddSpot("forest_corpse", Spot(spots, "forest_corpse", forestBodyPos, YawTo(forestBodyPos, forestTrailBend) + 200f));
@@ -233,44 +256,199 @@ namespace Yanki.EditorTools
 
         // ------------------------------------------------------------------ yard clues
 
+        /// <summary>
+        /// Day one's yard: three places to check, each a task of its own with something you can
+        /// actually see from a few metres away (and a thought that says what it means).
+        ///  - woodshed: Thomas counted his days on the back boards, then stopped;
+        ///  - outhouse: something clawed at the door from outside while he hid in it;
+        ///  - tracks: long bare footprints from the outhouse to the gap in the west fence.
+        /// </summary>
         private static void BuildYardClues(Transform root)
         {
-            // A torn work glove by the woodshed.
-            Vector3 g = OnGround(WoodshedPos + new Vector3(-1.9f, 0f, -1.6f));
-            GameObject glove = Box("Glove", root, g + new Vector3(-0.12f, 0f, -0.07f), g + new Vector3(0.12f, 0.05f, 0.07f), matJacket, false);
-            glove.transform.RotateAround(g, Vector3.up, 25f);
-            Clue(glove, "Eldiveni incele", "day1.clue.glove", new Vector3(0.9f, 0.6f, 0.9f));
+            Material carved = Decal("M_Decal_Carved", SaveTexture("T_TallyMarks", 256, TallyPixel, true), Color.white, 0.85f);
+            Material claws = Decal("M_Decal_Claws", SaveTexture("T_ClawMarks", 256, ClawPixel, true), Color.white, 0.8f);
+            Material print = Decal("M_Decal_Footprint", SaveTexture("T_Footprint", 128, FootprintPixel, true), new Color(0.62f, 0.68f, 0.8f), 0.95f);
 
-            // Bare footprints going from the yard into the trees.
-            Transform tracks = Group("Tracks", root);
-            Vector3 a = new Vector3(-6f, 0f, -16f), b = new Vector3(-14f, 0f, -24f);
-            for (int i = 0; i < 14; i++)
+            // Woodshed: tally marks cut into the back wall, above the stacked logs.
+            Transform shed = levelRoot.Find("Yard/WoodArea");
+            Quaternion shedRot = Quaternion.Euler(0f, -20f, 0f);
+            Vector3 shedPos = OnGround(WoodshedPos);
+            Vector3 tallyAt = shedPos + shedRot * new Vector3(-0.55f, 1.32f, -1.012f);
+            WallDecal("TallyMarks", shed != null ? shed : root, tallyAt, shedRot * Vector3.forward, 0.95f, 0.46f, carved);
+            GameObject shedUse = new GameObject("WoodshedClue");
+            shedUse.transform.SetParent(root, false);
+            shedUse.transform.SetPositionAndRotation(shedPos + shedRot * new Vector3(-0.55f, 1.1f, -0.7f), shedRot);
+            Clue(shedUse, "yard_woodshed", "Odunluğu incele", "day1.clue.woodshed", new Vector3(1.4f, 1.2f, 0.9f));
+
+            // Outhouse: four deep gouges on the outside of the (ajar) door, at chest height.
+            Transform hinge = levelRoot.Find("Yard/Outhouse/DoorHinge");
+            if (hinge != null)
             {
-                Vector3 p = OnGround(Vector3.Lerp(a, b, i / 13f) + new Vector3((i % 2 == 0 ? 0.14f : -0.14f), 0f, 0f));
-                GameObject print = Box("Print", tracks, p + new Vector3(-0.06f, 0.003f, -0.13f), p + new Vector3(0.06f, 0.012f, 0.13f), matRubber, false);
-                print.transform.RotateAround(p, Vector3.up, -45f);
+                Vector3 n = hinge.TransformDirection(Vector3.forward);
+                WallDecal("ClawMarks", hinge, hinge.TransformPoint(new Vector3(0.38f, 1.12f, 0.024f)), n, 0.42f, 0.62f, claws);
+                WallDecal("ClawMarksLow", hinge, hinge.TransformPoint(new Vector3(0.3f, 0.62f, 0.024f)), n, 0.3f, 0.42f, claws);
+                GameObject doorUse = new GameObject("OuthouseClue");
+                doorUse.transform.SetParent(root, false);
+                doorUse.transform.SetPositionAndRotation(hinge.TransformPoint(new Vector3(0.35f, 0.95f, 0.25f)), hinge.rotation);
+                Clue(doorUse, "yard_outhouse", "Kapıyı incele", "day1.clue.outhouse", new Vector3(0.9f, 1.6f, 0.5f));
             }
-            GameObject trackUse = new GameObject("TrackUse");
-            trackUse.transform.SetParent(tracks, false);
-            trackUse.transform.position = OnGround(Vector3.Lerp(a, b, 0.25f)) + Vector3.up * 0.3f;
-            Clue(trackUse, "İzleri incele", "day1.clue.tracks", new Vector3(2.2f, 0.8f, 2.2f));
+            else Debug.LogWarning("[Yanki] Outhouse door not found: no claw marks.");
 
-            // Scratches on a plank leaning by the outhouse.
-            Vector3 o = OnGround(OuthousePos + new Vector3(1.6f, 0f, -1.4f));
-            GameObject plank = Box("ScratchedPlank", root, o + new Vector3(-0.15f, 0f, -0.03f), o + new Vector3(0.15f, 1.4f, 0.03f), matWoodOutdoor, false);
-            plank.transform.RotateAround(o, Vector3.right, -12f);
-            for (int i = 0; i < 4; i++)
-                Box("Scratch", plank.transform, o + new Vector3(-0.1f + i * 0.05f, 0.6f, -0.04f), o + new Vector3(-0.09f + i * 0.05f, 1.1f, -0.03f), matRubber, false);
-            Clue(plank, "Tahtayı incele", "day1.clue.outhouse", new Vector3(0.8f, 1.6f, 0.6f));
+            // Tracks: from the tower's west corner past the outhouse door to the west fence gap.
+            Transform tracks = Group("Tracks", root);
+            var path = new[] { new Vector3(-9f, 0f, -8f), new Vector3(-12.4f, 0f, -2.8f), new Vector3(-18f, 0f, 4f), new Vector3(-22.2f, 0f, 5.2f), new Vector3(-31f, 0f, 7.5f) };
+            int step = 0;
+            for (int seg = 0; seg < path.Length - 1; seg++)
+            {
+                Vector3 a = path[seg], b = path[seg + 1];
+                Vector3 dir = (b - a).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, dir);
+                float length = Vector3.Distance(a, b);
+                for (float d = seg == 0 ? 0f : 0.4f; d < length; d += 0.82f, step++)
+                {
+                    float lr = step % 2 == 0 ? 1f : -1f;
+                    Vector3 at = a + dir * d + side * (0.13f * lr);
+                    float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg + lr * 4f;
+                    GameObject foot = BloodDecal(tracks, at, 0.23f, yaw, print, null, 1.8f);
+                    foot.name = "Footprint";
+                    if (lr < 0f) foot.transform.localScale = Vector3.Scale(foot.transform.localScale, new Vector3(-1f, 1f, 1f));
+                }
+            }
+            GameObject trackUse = new GameObject("TrackClue");
+            trackUse.transform.SetParent(tracks, false);
+            trackUse.transform.position = OnGround(Vector3.Lerp(path[1], path[2], 0.45f)) + Vector3.up * 0.4f;
+            Clue(trackUse, "yard_tracks", "İzleri incele", "day1.clue.tracks", new Vector3(2.4f, 0.9f, 2.4f));
         }
 
-        private static void Clue(GameObject go, string prompt, string remark, Vector3 size)
+        /// <summary>A decal on a vertical surface facing <paramref name="normal"/>, texture up = world up.</summary>
+        private static GameObject WallDecal(string name, Transform parent, Vector3 at, Vector3 normal, float width, float height, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, true);
+            go.transform.SetPositionAndRotation(at + normal * 0.004f, Quaternion.LookRotation(-normal, Vector3.up) * Quaternion.Euler(-90f, 0f, 0f));
+            go.transform.localScale = Vector3.one;
+            Vector3 world = new Vector3(width, 1f, height);
+            Vector3 lossy = parent.lossyScale;
+            go.transform.localScale = new Vector3(world.x / Mathf.Max(0.001f, lossy.x), 1f, world.z / Mathf.Max(0.001f, lossy.y));
+            go.AddComponent<MeshFilter>().sharedMesh = FlatQuad();
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return go;
+        }
+
+        // ---- clue textures (RGB carries the colour; the materials tint with white) ----
+
+        /// <summary>Knife-cut tally marks on weathered boards: four strokes and a slash, four and a half groups.</summary>
+        private static Color TallyPixel(int x, int y)
+        {
+            const float size = 256f;
+            float u = x / size, v = y / size;
+            float a = 0f;
+            int strokes = 23;
+            for (int i = 0; i < strokes; i++)
+            {
+                int group = i / 5, k = i % 5;
+                float gx = 0.06f + group * 0.19f;
+                float jitter = (Mathf.PerlinNoise(i * 3.1f, 0.7f) - 0.5f) * 0.03f;
+                float d;
+                if (k < 4)
+                {
+                    float cx = gx + k * 0.035f + jitter + (v - 0.5f) * 0.04f;
+                    float top = 0.82f + jitter, bottom = 0.18f - jitter;
+                    // The last stroke stops half way down: he never finished it.
+                    if (i == strokes - 1) bottom = 0.55f;
+                    d = v > top || v < bottom ? 1f : Mathf.Abs(u - cx);
+                }
+                else
+                {
+                    // Diagonal slash across the group.
+                    Vector2 p0 = new Vector2(gx - 0.02f, 0.25f), p1 = new Vector2(gx + 0.13f, 0.75f);
+                    Vector2 q = new Vector2(u, v) - p0, s = p1 - p0;
+                    float t = Mathf.Clamp01(Vector2.Dot(q, s) / s.sqrMagnitude);
+                    d = Vector2.Distance(new Vector2(u, v), p0 + s * t);
+                }
+                float width = 0.0075f * (0.8f + 0.4f * Mathf.PerlinNoise(u * 30f, v * 30f + i));
+                a = Mathf.Max(a, Mathf.Clamp01((width - d) * 260f));
+            }
+            // Fresh cuts show pale wood with a dark, dirty edge.
+            float core = Mathf.Clamp01(a * 1.4f - 0.3f);
+            Color pale = new Color(0.78f, 0.64f, 0.45f), dark = new Color(0.16f, 0.11f, 0.07f);
+            return new Color(Mathf.Lerp(dark.r, pale.r, core), Mathf.Lerp(dark.g, pale.g, core), Mathf.Lerp(dark.b, pale.b, core), a);
+        }
+
+        /// <summary>Four long gouges dragged down and slightly sideways, splintered at the ends.</summary>
+        private static Color ClawPixel(int x, int y)
+        {
+            const float size = 256f;
+            float u = x / size, v = y / size;
+            float a = 0f, depth = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                float startX = 0.2f + i * 0.17f + (i == 3 ? 0.03f : 0f);
+                float t = 1f - v;   // drawn from the top down
+                float cx = startX + t * 0.14f + Mathf.Sin(t * 3f + i) * 0.015f;
+                float start = 0.06f + i * 0.04f, stop = 0.9f - (i == 0 ? 0.12f : 0f) - (i == 3 ? 0.2f : 0f);
+                if (t < start || t > stop) continue;
+                float along = Mathf.InverseLerp(start, stop, t);
+                // Deep and wide where the claw bit in, thinning as it drags.
+                float width = Mathf.Lerp(0.034f, 0.008f, along * along) * (0.8f + 0.4f * Mathf.PerlinNoise(v * 40f, i * 5f));
+                float d = Mathf.Abs(u - cx);
+                float cover = Mathf.Clamp01((width - d) * 180f);
+                if (cover > a)
+                {
+                    a = cover;
+                    depth = 1f - d / Mathf.Max(0.001f, width);
+                }
+            }
+            // Splinters along the rims.
+            float splinter = Mathf.PerlinNoise(u * 90f, v * 12f);
+            Color raw = new Color(0.82f, 0.68f, 0.5f), deep = new Color(0.22f, 0.14f, 0.09f), rim = new Color(0.36f, 0.26f, 0.18f);
+            Color c = depth > 0.55f ? Color.Lerp(raw, deep, (depth - 0.55f) * 1.6f) : Color.Lerp(rim, raw, depth / 0.55f);
+            c = Color.Lerp(c, rim, splinter * 0.25f);
+            c.a = a;
+            return c;
+        }
+
+        /// <summary>A long bare footprint pressed into snow: too narrow, toes ending in points.</summary>
+        private static Color FootprintPixel(int x, int y)
+        {
+            const float size = 128f;
+            float u = x / size - 0.5f, v = y / size;
+            float a = 0f;
+            // Heel and sole: a long narrow shape pinched at the arch.
+            float width = Mathf.Lerp(0.15f, 0.21f, Mathf.InverseLerp(0.15f, 0.62f, v)) * (1f - 0.35f * Mathf.Exp(-Mathf.Pow((v - 0.4f) / 0.1f, 2f)));
+            if (v > 0.06f && v < 0.72f)
+            {
+                float ends = Mathf.Min(Mathf.InverseLerp(0.06f, 0.16f, v), Mathf.InverseLerp(0.72f, 0.66f, v));
+                a = Mathf.Clamp01((width * Mathf.Sqrt(Mathf.Clamp01(ends)) - Mathf.Abs(u + (v - 0.4f) * 0.06f)) * 60f);
+            }
+            // Five toes, the long ones ending in a claw point.
+            for (int i = 0; i < 5; i++)
+            {
+                float tx = -0.15f + i * 0.075f, ty = 0.8f - Mathf.Abs(i - 1.2f) * 0.025f;
+                float r = 0.042f - i * 0.004f;
+                float dx = u - tx, dy = (v - ty) * 0.6f;
+                a = Mathf.Max(a, Mathf.Clamp01((r - Mathf.Sqrt(dx * dx + dy * dy)) * 120f));
+                float clawY = ty + 0.1f;
+                if (v > ty && v < clawY)
+                {
+                    float w = Mathf.Lerp(0.012f, 0f, (v - ty) / (clawY - ty));
+                    a = Mathf.Max(a, Mathf.Clamp01((w - Mathf.Abs(u - tx - (v - ty) * 0.1f)) * 200f));
+                }
+            }
+            // Deeper (darker) in the middle of the print.
+            float shade = 0.55f + 0.35f * Mathf.Clamp01(Mathf.Abs(u) * 4f) + 0.1f * Mathf.PerlinNoise(x * 0.3f, y * 0.3f);
+            return new Color(shade, shade, shade, a);
+        }
+
+        private static void Clue(GameObject go, string targetId, string prompt, string remark, Vector3 size)
         {
             foreach (Collider c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
             var box = go.AddComponent<BoxCollider>();
             box.size = new Vector3(size.x / Mathf.Max(0.01f, go.transform.lossyScale.x), size.y, size.z);
             box.center = Vector3.zero;
-            go.AddComponent<TaskTarget>().Configure("yard_clue", prompt, true, remark);
+            go.AddComponent<TaskTarget>().Configure(targetId, prompt, true, remark);
         }
 
         // ------------------------------------------------------------------ car
@@ -306,7 +484,7 @@ namespace Yanki.EditorTools
             if (binocularUseBox != null)
             {
                 var view = binocularUseBox.AddComponent<BinocularView>();
-                view.Configure(group);
+                view.Configure(group, binocularProp);
                 EditorUtility.SetDirty(view);
             }
         }

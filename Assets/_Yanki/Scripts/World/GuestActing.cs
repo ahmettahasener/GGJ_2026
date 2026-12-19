@@ -1,0 +1,346 @@
+using UnityEngine;
+using UnityEngine.AI;
+using Yanki.Core;
+
+namespace Yanki.World
+{
+    /// <summary>
+    /// Small pieces of acting for a visitor at the door, so what the questions talk about is what
+    /// the player sees through the glass: an axe really in the hand, hands lifted to show them, an
+    /// arm held against the body, a look back at the trees, eyes on the snow, the Echo's dead stare,
+    /// leaning in to breathe on the glass. Arms move by humanoid IK from the idle pose (eased in and
+    /// out), the head through LookAtPlayer, the axe is placed in the fist after animation.
+    /// </summary>
+    [RequireComponent(typeof(Animator))]
+    public class GuestActing : MonoBehaviour
+    {
+        // Hatchet model: handle along +Y from the butt (y 0) to the head (y 0.44..0.63), edge to +Z.
+        // Carried head down, gripped a hand's width above the butt; raised, gripped near the butt.
+        private static readonly Vector3 CarryGrip = new Vector3(0f, 0.12f, -0.07f);
+        private static readonly Vector3 RaisedGrip = new Vector3(0f, 0.08f, -0.07f);
+
+        private Animator animator;
+        private LookAtPlayer look;
+        private Transform rightHand, leftHand, rightLowerArm;
+        private GameObject axe;
+
+        private string idle;
+        private string act;
+        private float rightWeight, leftWeight;
+        private Vector3 rightGoal, leftGoal;
+        private float idleTimer;
+        private bool glancing;
+        private Vector3 leanOffset, leanTarget;
+        private float actStarted;
+
+        private void Awake()
+        {
+            animator = GetComponent<Animator>();
+            look = GetComponent<LookAtPlayer>();
+            if (animator != null && animator.isHuman)
+            {
+                rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                rightLowerArm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            }
+        }
+
+        // ------------------------------------------------------------------ props
+
+        /// <summary>Puts a hatchet in the right hand (or takes it away).</summary>
+        public void HoldAxe(GameObject prefab, bool on)
+        {
+            if (on && axe == null && prefab != null)
+            {
+                axe = Instantiate(prefab, transform);
+                axe.name = "HeldAxe";
+                foreach (Collider c in axe.GetComponentsInChildren<Collider>()) Destroy(c);
+                foreach (LODGroup lod in axe.GetComponentsInChildren<LODGroup>()) lod.enabled = false;
+            }
+            if (axe != null) axe.SetActive(on);
+        }
+
+        public bool HasAxe => axe != null && axe.activeSelf;
+
+        /// <summary>For "swing": where the blow lands (world point).</summary>
+        public Vector3 StrikeTarget { get; set; }
+
+        /// <summary>For "swing": 0 = axe raised over the head, 1 = blow landed.</summary>
+        public float SwingPhase { get; set; }
+
+        // ------------------------------------------------------------------ acting
+
+        /// <summary>Starts the "waiting at the door" behaviour (null = just stand and look).</summary>
+        public void BeginDoorWait(string idleBehaviour)
+        {
+            idle = idleBehaviour;
+            act = null;
+            idleTimer = Random.Range(3f, 6f);
+            glancing = false;
+            if (look != null)
+            {
+                look.ClearLook();
+                look.FixedStare = idle == "stare";
+            }
+        }
+
+        public void EndDoorWait()
+        {
+            idle = null;
+            act = null;
+            if (look != null)
+            {
+                look.ClearLook();
+                look.FixedStare = false;
+            }
+            leanTarget = Vector3.zero;
+        }
+
+        /// <summary>Acts something out while answering. Held until EndPerform.</summary>
+        public void Perform(string what)
+        {
+            act = what;
+            actStarted = Time.time;
+            glancing = false;
+            if (look != null) look.ClearLook();
+            switch (what)
+            {
+                case "look_back":
+                    if (look != null) look.LookAt(ShoulderPoint(), 0.55f);
+                    break;
+                case "look_down":
+                    if (look != null) look.LookAt(transform.position + transform.forward * 0.9f + transform.right * 0.3f, 0.05f);
+                    break;
+                case "stare":
+                    if (look != null) look.FixedStare = true;
+                    break;
+                case "lean_in":
+                    leanTarget = transform.forward * 0.28f;
+                    break;
+            }
+        }
+
+        public void EndPerform()
+        {
+            if (act == "lean_in") leanTarget = Vector3.zero;
+            act = null;
+            if (look != null)
+            {
+                look.ClearLook();
+                look.FixedStare = idle == "stare";
+            }
+        }
+
+        private Vector3 ShoulderPoint()
+        {
+            // Over the right shoulder, back down the slope towards the trees.
+            return transform.position - transform.forward * 4f + transform.right * 3.2f + Vector3.up * 1.7f;
+        }
+
+        private void Update()
+        {
+            // Idle fidget at the door: a glance back at the trees every few seconds.
+            if (idle == "glance_trees" && act == null && look != null)
+            {
+                idleTimer -= Time.deltaTime;
+                if (idleTimer <= 0f)
+                {
+                    glancing = !glancing;
+                    idleTimer = glancing ? Random.Range(1.4f, 2.4f) : Random.Range(4f, 8f);
+                    if (glancing) look.LookAt(ShoulderPoint(), 0.45f);
+                    else look.ClearLook();
+                }
+            }
+
+            // Leaning in towards the glass (and back). The NavMesh agent is set aside while leaning.
+            Vector3 before = leanOffset;
+            leanOffset = Vector3.MoveTowards(leanOffset, leanTarget, Time.deltaTime * 0.45f);
+            Vector3 delta = leanOffset - before;
+            if (delta.sqrMagnitude > 1e-8f)
+            {
+                var agent = GetComponent<NavMeshAgent>();
+                if (agent != null && agent.enabled) agent.enabled = false;
+                transform.position += delta;
+                if (leanOffset == Vector3.zero && agent != null && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 0.6f, NavMesh.AllAreas))
+                {
+                    agent.enabled = true;
+                    agent.Warp(hit.position);
+                }
+            }
+
+            UpdateArmGoals();
+        }
+
+        private bool ArmAct(out bool right, out bool left)
+        {
+            string a = act ?? (idle == "clutch_arm" ? "clutch_arm" : null);
+            right = a == "show_hands" || a == "raise_axe" || a == "clutch_arm" || a == "lower_axe" || a == "swing";
+            left = a == "show_hands" || a == "clutch_arm";
+            return a != null;
+        }
+
+        private void UpdateArmGoals()
+        {
+            ArmAct(out bool right, out bool left);
+            string a = act ?? (idle == "clutch_arm" ? "clutch_arm" : null);
+            Vector3 f = transform.forward, r = transform.right, up = Vector3.up, p = transform.position;
+            float h = Height();
+            switch (a)
+            {
+                case "show_hands":
+                    // Both hands up in front of the chest, held out towards the glass.
+                    rightGoal = p + up * h * 0.66f + f * 0.36f + r * 0.17f;
+                    leftGoal = p + up * h * 0.66f + f * 0.36f - r * 0.17f;
+                    break;
+                case "raise_axe":
+                    // The axe lifted across the chest so it can be seen.
+                    rightGoal = p + up * h * 0.62f + f * 0.32f + r * 0.08f;
+                    break;
+                case "lower_axe":
+                    rightGoal = p + up * h * 0.36f + f * 0.32f + r * 0.2f;
+                    break;
+                case "swing":
+                {
+                    // Raised high over the right shoulder, then brought down hard onto the target.
+                    Vector3 raised = p + up * h * 1.16f - f * 0.08f + r * 0.2f;
+                    Vector3 landed = Vector3.Lerp(p + up * h * 0.55f + f * 0.45f, StrikeTarget - f * 0.25f, 0.8f);
+                    float k = SwingPhase * SwingPhase;
+                    rightGoal = Vector3.Lerp(raised, landed, k);
+                    break;
+                }
+                case "clutch_arm":
+                    // Right forearm held against the belly, the left hand cupped over it.
+                    rightGoal = p + up * h * 0.55f + f * 0.24f + r * 0.02f;
+                    leftGoal = rightLowerArm != null && rightHand != null
+                        ? Vector3.Lerp(rightLowerArm.position, rightHand.position, 0.45f) + f * 0.06f + up * 0.03f
+                        : p + up * h * 0.56f + f * 0.25f;
+                    break;
+            }
+            float speed = Time.deltaTime * 2.4f;
+            rightWeight = Mathf.MoveTowards(rightWeight, right ? 1f : 0f, speed);
+            leftWeight = Mathf.MoveTowards(leftWeight, left ? 1f : 0f, speed);
+        }
+
+        private float Height()
+        {
+            Transform head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            return head != null ? Mathf.Clamp(head.position.y - transform.position.y + 0.12f, 1.4f, 2f) : 1.75f;
+        }
+
+        private void OnAnimatorIK(int layerIndex)
+        {
+            if (animator == null) return;
+            if (rightWeight > 0.001f)
+            {
+                float w = Mathf.SmoothStep(0f, 1f, rightWeight);
+                animator.SetIKPositionWeight(AvatarIKGoal.RightHand, w);
+                animator.SetIKPosition(AvatarIKGoal.RightHand, rightGoal);
+                animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, w * 0.7f);
+                animator.SetIKHintPosition(AvatarIKHint.RightElbow, transform.position + Vector3.up * 1.0f + transform.right * 0.4f - transform.forward * 0.15f);
+            }
+            if (leftWeight > 0.001f)
+            {
+                float w = Mathf.SmoothStep(0f, 1f, leftWeight);
+                animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, w);
+                animator.SetIKPosition(AvatarIKGoal.LeftHand, leftGoal);
+                animator.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, w * 0.7f);
+                animator.SetIKHintPosition(AvatarIKHint.LeftElbow, transform.position + Vector3.up * 1.0f - transform.right * 0.4f - transform.forward * 0.15f);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (axe == null || !axe.activeSelf || rightHand == null) return;
+            Transform middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+            Transform index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            Transform little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
+
+            // Carried: hangs head down beside the leg (held a little out so it clears the thigh),
+            // edge forward. Raised: handle up across the chest, head by the left shoulder.
+            bool raised = act == "raise_axe" || act == "swing";
+            // From the butt end towards the head.
+            Vector3 handle = raised
+                ? (Vector3.up * 0.9f - transform.right * 0.45f + transform.forward * 0.1f).normalized
+                : (Vector3.down + transform.right * 0.12f + transform.forward * 0.1f).normalized;
+            Vector3 edge = transform.forward;
+            if (act == "swing")
+            {
+                // Head back over the shoulder when raised; pointing at the target when it lands.
+                float k = SwingPhase * SwingPhase;
+                Vector3 back = (Vector3.up * 0.7f - transform.forward * 0.7f).normalized;
+                Vector3 at = StrikeTarget - rightHand.position;
+                handle = Vector3.Slerp(back, at.sqrMagnitude > 0.01f ? at.normalized : transform.forward, k).normalized;
+                edge = Vector3.Slerp(transform.forward, Vector3.down, k);
+            }
+
+            // A real grip: the wrist turned so the handle runs across the palm (knuckle line along
+            // the handle, whichever way round needs the smaller turn), the fingers closed round it.
+            Vector3 fist = rightHand.position;
+            if (middle != null && index != null && little != null)
+            {
+                Vector3 across = (index.position - little.position).normalized;
+                Vector3 target = Vector3.Dot(across, handle) >= 0f ? handle : -handle;
+                rightHand.rotation = Quaternion.FromToRotation(across, target) * rightHand.rotation;
+                across = (index.position - little.position).normalized;
+                Vector3 fingers = (middle.position - rightHand.position).normalized;
+                // The palm side of a right hand.
+                Vector3 palm = Vector3.Cross(fingers, across).normalized;
+                CloseFingers(across, palm);
+                fist = Vector3.Lerp(rightHand.position, middle.position, 0.72f) + palm * 0.032f;
+            }
+
+            Vector3 edgeOnPlane = Vector3.ProjectOnPlane(edge, handle);
+            if (edgeOnPlane.sqrMagnitude < 1e-4f) edgeOnPlane = Vector3.ProjectOnPlane(transform.right, handle);
+            Quaternion rot = Quaternion.LookRotation(edgeOnPlane.normalized, handle);
+            Vector3 grip = raised ? RaisedGrip : CarryGrip;
+            axe.transform.SetPositionAndRotation(fist - rot * grip, rot);
+        }
+
+        private static readonly HumanBodyBones[][] RightFingers =
+        {
+            new[] { HumanBodyBones.RightIndexProximal, HumanBodyBones.RightIndexIntermediate, HumanBodyBones.RightIndexDistal },
+            new[] { HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal },
+            new[] { HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal },
+            new[] { HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal },
+        };
+        private static readonly float[] CurlDegrees = { 72f, 85f, 50f };
+
+        /// <summary>
+        /// Curls the four fingers into the palm round the knuckle line (the bend direction is
+        /// whichever way takes the fingertip towards the palm), and folds the thumb over them.
+        /// </summary>
+        private void CloseFingers(Vector3 across, Vector3 palm)
+        {
+            foreach (HumanBodyBones[] finger in RightFingers)
+            {
+                for (int i = 0; i < finger.Length; i++)
+                {
+                    Transform bone = animator.GetBoneTransform(finger[i]);
+                    if (bone == null) continue;
+                    Transform next = i + 1 < finger.Length ? animator.GetBoneTransform(finger[i + 1]) : null;
+                    Vector3 along = next != null ? next.position - bone.position : bone.position - bone.parent.position;
+                    bone.rotation = Quaternion.AngleAxis(TowardPalm(CurlDegrees[i], across, along, palm), across) * bone.rotation;
+                }
+            }
+            Transform thumb = animator.GetBoneTransform(HumanBodyBones.RightThumbIntermediate);
+            Transform thumbTip = animator.GetBoneTransform(HumanBodyBones.RightThumbDistal);
+            if (thumb != null && thumbTip != null)
+            {
+                Vector3 along = thumbTip.position - thumb.position;
+                Vector3 axis = Vector3.Cross(along, palm).normalized;
+                if (axis.sqrMagnitude > 0.5f)
+                {
+                    thumb.rotation = Quaternion.AngleAxis(TowardPalm(35f, axis, along, palm), axis) * thumb.rotation;
+                    thumbTip.rotation = Quaternion.AngleAxis(TowardPalm(30f, axis, along, palm), axis) * thumbTip.rotation;
+                }
+            }
+        }
+
+        /// <summary>The signed angle about <paramref name="axis"/> that bends <paramref name="along"/> towards the palm.</summary>
+        private static float TowardPalm(float degrees, Vector3 axis, Vector3 along, Vector3 palm)
+        {
+            Vector3 bent = Quaternion.AngleAxis(degrees, axis) * along;
+            return Vector3.Dot(bent - along, palm) >= 0f ? degrees : -degrees;
+        }
+    }
+}

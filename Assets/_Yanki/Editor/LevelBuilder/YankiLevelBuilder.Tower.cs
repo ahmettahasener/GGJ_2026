@@ -49,7 +49,8 @@ namespace Yanki.EditorTools
         private static Transform radioTarget, notesTarget, bedTarget;
         private static Transform wakeSpot, roofArrival, hallArrival;
         private static Door entranceDoor, lookoutDoor;
-        private static GameObject binocularUseBox;
+        private static GameObject binocularUseBox, binocularProp;
+        private static Transform fuseCabinetDoor;
 
         private static void BuildTower()
         {
@@ -67,9 +68,20 @@ namespace Yanki.EditorTools
         private static Door MakeDoor(string id, Transform parent, bool alongX, float fixedCoord, Opening opening, float baseY,
                                      float openAngle, Material leafMaterial, Vector3 insideDirection, bool entrance = false)
         {
-            GameObject group = DoorLeaf(id, parent, alongX, fixedCoord, opening, baseY, 0f, leafMaterial);
+            GameObject group = DoorLeaf(id, parent, alongX, fixedCoord, opening, baseY, 0f, leafMaterial, entrance);
             var door = group.AddComponent<Door>();
             door.Configure(id, group.transform.Find("Hinge"), openAngle, false, entrance, insideDirection);
+            // Sound from the leaf, so it is heard from the side of the door the player is on.
+            Transform leaf = group.transform.Find("Hinge/Leaf");
+            var source = (leaf != null ? leaf.gameObject : group).AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 2f;
+            source.maxDistance = entrance ? 40f : 22f;
+            source.dopplerLevel = 0f;
+            door.ConfigureAudio(source, Clip("kapi sesi.ogg"), Clip("Lock door.wav"), Clip("Lock door.wav"),
+                entrance ? Clip("kapi tiktik2.wav") : null);
             return door;
         }
 
@@ -97,8 +109,8 @@ namespace Yanki.EditorTools
             Wall("FusePartition", inner, false, -2.3f, BaseZ0 + 0.1f, BaseCorrZ0 - 0.1f, BasementFloor, h, 0.2f, matConcrete, null, MainCenter);
 
             Transform doors = Group("Doors", root);
-            MakeDoor("fuse", doors, true, BaseCorrZ0, Door(-3.7f), BasementFloor, 95f, matWoodDark, Vector3.back);
-            MakeDoor("storage", doors, true, BaseCorrZ0, Door(-1.6f), BasementFloor, 95f, matWoodDark, Vector3.back);
+            MakeDoor("fuse", doors, true, BaseCorrZ0, Door(-3.7f), BasementFloor, 95f, matDoorWood, Vector3.back);
+            MakeDoor("storage", doors, true, BaseCorrZ0, Door(-1.6f), BasementFloor, 95f, matDoorWood, Vector3.back);
             MakeDoor("generator", doors, false, GeneratorWallX, Door(3.75f), BasementFloor, -95f, matMetal, Vector3.left);
 
             // Two-turn stairs. Flight 1 (north lane) goes down eastwards from the hall to a landing,
@@ -127,6 +139,7 @@ namespace Yanki.EditorTools
             Prop("metal_jerrycan", gen, new Vector3(-5.75f, BasementFloor, 1.55f), 95f);
             Prop("metal_toolbox", gen, new Vector3(-5.9f, BasementFloor, 4.9f), 160f);
             AddTaskTarget(genBody, "generator", "Jeneratör");
+            GeneratorChore(genBody, gen);
             for (int i = 0; i < 4; i++)
                 Cylinder("FuelBarrel", gen, new Vector3(-7.4f + (i % 2) * 0.65f, BasementFloor, 0.5f + (i / 2) * 0.7f), 0.29f, 0.88f, 10, i == 2 ? matRedMetal : matCarGreen, Quaternion.identity, true);
 
@@ -135,10 +148,11 @@ namespace Yanki.EditorTools
             GameObject fuseBox = Prop("power_box_01", fuse, new Vector3(-3.75f, 0.75f, BaseZ0 + 0.1f + 0.1f), 0f, 1.9f);
             fuseBox.name = "FuseBox";
             AddTaskTarget(fuseBox, "fusebox", "Sigorta kutusu");
+            FuseBoxChore(fuseBox, fuse);
             Beam("Conduit", fuse, new Vector3(-3.75f, 1.69f, BaseZ0 + 0.2f), new Vector3(-3.75f, BasementCeiling - 0.02f, BaseZ0 + 0.2f), 0.06f, 0.06f, matMetal);
             Armchair(fuse, new Vector3(-4.4f, BasementFloor, 1.9f), 120f, matFabricRed);
-            Chair(fuse, new Vector3(-2.9f, BasementFloor, 1.2f), -90f);
-            Box("Cabinet", fuse, new Vector3(-2.9f, BasementFloor, 0.15f), new Vector3(-2.45f, BasementFloor + 1.7f, 0.75f), matWoodDark);
+            Chair(fuse, new Vector3(-2.9f, BasementFloor, 1.2f), -90f).name = "FuseChair";
+            fuseCabinetDoor = Cabinet(fuse, new Vector3(-2.9f, BasementFloor, 0.15f), new Vector3(-2.45f, BasementFloor + 1.7f, 0.75f));
 
             // Storage: shelves with crates and jars
             Transform storage = Group("Storage", root);
@@ -152,10 +166,10 @@ namespace Yanki.EditorTools
             Prop("rubber_boots", storage, new Vector3(-1.2f, BasementFloor, 1.3f), 30f, 0.9f);
 
             Transform lights = Group("Lights", root);
-            Light l1 = CeilingLamp("CorridorLamp", lights, new Vector3(-3f, BasementCeiling, 3.75f), 1.1f, 6f);
+            Light l1 = CeilingLamp("CorridorLamp", lights, new Vector3(-3f, BasementCeiling, 3.75f), 1.1f, 6f, true);
             l1.gameObject.AddComponent<LightFlicker>();
             SetFlicker(l1, LightFlicker.Style.Bulb, 0.6f, 3f);
-            CeilingLamp("GeneratorLamp", lights, new Vector3(-6.4f, BasementCeiling, 2.2f), 1.4f, 6f);
+            CeilingLamp("GeneratorLamp", lights, new Vector3(-6.4f, BasementCeiling, 2.2f), 1.4f, 6f, true);
             CeilingLamp("FuseLamp", lights, new Vector3(-3.6f, BasementCeiling, 1.4f), 0.8f, 4f);
             CeilingLamp("StorageLamp", lights, new Vector3(0.3f, BasementCeiling, 1.4f), 0.7f, 4f);
             PointLight("StairLight", lights, new Vector3(1.8f, 1.6f, 4.2f), WarmLight, 0.6f, 4.5f);
@@ -197,10 +211,10 @@ namespace Yanki.EditorTools
             WindowPane("SmallNorth", windows, true, BZ, smallNorth, GroundFloor);
 
             Transform doors = Group("Doors", root);
-            entranceDoor = MakeDoor("entrance", doors, true, -BZ, Door(EntranceX), GroundFloor, -95f, matWoodDark, Vector3.forward, true);
-            MakeDoor("guest", doors, false, CorridorX, Door(-2.6f), GroundFloor, -95f, matWoodDark, Vector3.left);
-            MakeDoor("hall", doors, false, CorridorX, Door(HallDoorZ), GroundFloor, -95f, matWoodDark, Vector3.left);
-            MakeDoor("smallroom", doors, false, SmallRoomX, Door(HallDoorZ), GroundFloor, -95f, matWoodDark, Vector3.left);
+            entranceDoor = MakeDoor("entrance", doors, true, -BZ, Door(EntranceX), GroundFloor, -95f, matDoorWood, Vector3.forward, true);
+            MakeDoor("guest", doors, false, CorridorX, Door(-2.6f), GroundFloor, -95f, matDoorWood, Vector3.left);
+            MakeDoor("hall", doors, false, CorridorX, Door(HallDoorZ), GroundFloor, -95f, matDoorWood, Vector3.left);
+            MakeDoor("smallroom", doors, false, SmallRoomX, Door(HallDoorZ), GroundFloor, -95f, matDoorWood, Vector3.left);
 
             // Railing around the stair well; the way down is open only at the top of flight 1.
             Transform rail = Group("StairRailing", root);
@@ -218,10 +232,10 @@ namespace Yanki.EditorTools
 
             Transform lights = Group("Lights", root);
             CeilingLamp("GuestLampWest", lights, new Vector3(-5f, Ceiling, -2.6f), 1.5f, 7f, true);
-            CeilingLamp("GuestLampEast", lights, new Vector3(1.5f, Ceiling, -2.6f), 1.2f, 6.5f);
-            CeilingLamp("SmallLamp", lights, new Vector3(-5.2f, Ceiling, 3.3f), 1.1f, 5.5f);
-            CeilingLamp("HallLamp", lights, new Vector3(0.7f, Ceiling, 1.9f), 1.0f, 6f);
-            Light corridorA = CeilingLamp("CorridorLampA", lights, new Vector3(EntranceX, Ceiling, -3.0f), 0.8f, 5f);
+            CeilingLamp("GuestLampEast", lights, new Vector3(1.5f, Ceiling, -2.6f), 1.2f, 6.5f, true);
+            CeilingLamp("SmallLamp", lights, new Vector3(-5.2f, Ceiling, 3.3f), 1.1f, 5.5f, true);
+            CeilingLamp("HallLamp", lights, new Vector3(0.7f, Ceiling, 1.9f), 1.0f, 6f, true);
+            Light corridorA = CeilingLamp("CorridorLampA", lights, new Vector3(EntranceX, Ceiling, -3.0f), 0.8f, 5f, true);
             corridorA.gameObject.AddComponent<LightFlicker>();
             SetFlicker(corridorA, LightFlicker.Style.Bulb, 0.5f, 2f);
             CeilingLamp("CorridorLampB", lights, new Vector3(EntranceX, Ceiling, 2.8f), 0.8f, 5f);
@@ -235,11 +249,12 @@ namespace Yanki.EditorTools
             Box("HeatShield", stove, new Vector3(-7.87f, GroundFloor, -1.0f), new Vector3(-7.84f, GroundFloor + 1.6f, 0.5f), matMetal, false);
             GameObject body = Prop("barrel_stove", stove, new Vector3(-7.05f, GroundFloor + 0.03f, -0.25f), 90f, 1.2f);
             body.name = "Body";
-            Box("Glow", stove, new Vector3(-6.66f, GroundFloor + 0.3f, -0.4f), new Vector3(-6.65f, GroundFloor + 0.55f, -0.1f), matStoveGlow, false);
+            GameObject glow = Box("Glow", stove, new Vector3(-6.66f, GroundFloor + 0.3f, -0.4f), new Vector3(-6.65f, GroundFloor + 0.55f, -0.1f), matStoveGlow, false);
             Cylinder("Pipe", stove, new Vector3(-7.05f, GroundFloor + 1.04f, -0.25f), 0.08f, Ceiling - GroundFloor - 1.04f, 8, matIron, Quaternion.identity);
             Light fire = PointLight("FireGlow", stove, new Vector3(-6.4f, GroundFloor + 0.5f, -0.25f), new Color(1f, 0.45f, 0.15f), 1.6f, 6f);
             fire.gameObject.AddComponent<LightFlicker>();
             AddTaskTarget(body, "stove", "Soba");
+            StoveChore(body, stove, fire, glow);
             Box("WoodBox", stove, new Vector3(-7.85f, GroundFloor, -1.9f), new Vector3(-7.2f, GroundFloor + 0.3f, -1.2f), matWoodDark);
             Prop("hatchet", stove, new Vector3(-7.05f, GroundFloor + 0.3f, -1.55f), 80f, 1f, false).transform.Rotate(0f, 0f, 90f);
             for (int i = 0; i < 5; i++)
@@ -250,11 +265,11 @@ namespace Yanki.EditorTools
             Box("Rug", root, new Vector3(-6.6f, GroundFloor, -2.9f), new Vector3(-4.4f, GroundFloor + 0.01f, -0.5f), matRug, false);
 
             Table(root, new Vector3(-2.6f, GroundFloor, -3.4f), new Vector3(-0.6f, GroundFloor + 0.76f, -2.1f));
-            Chair(root, new Vector3(-2.1f, GroundFloor, -3.85f), 0f);
-            Chair(root, new Vector3(-1.1f, GroundFloor, -3.85f), 0f);
-            Chair(root, new Vector3(-2.1f, GroundFloor, -1.65f), 180f);
-            Chair(root, new Vector3(-1.1f, GroundFloor, -1.65f), 180f);
-            Chair(root, new Vector3(-0.15f, GroundFloor, -2.75f), -90f);
+            Chair(root, new Vector3(-2.1f, GroundFloor, -3.56f), 0f);
+            Chair(root, new Vector3(-1.1f, GroundFloor, -3.56f), 0f);
+            Chair(root, new Vector3(-2.1f, GroundFloor, -1.94f), 180f);
+            Chair(root, new Vector3(-1.1f, GroundFloor, -1.94f), 180f);
+            Chair(root, new Vector3(-0.44f, GroundFloor, -2.75f), -90f);
             Prop("vintage_oil_lamp", root, new Vector3(-1.6f, GroundFloor + 0.76f, -2.7f), 20f, 0.45f, false);
             Prop("russian_food_cans_01", root, new Vector3(-2.2f, GroundFloor + 0.76f, -3.0f), 40f, 1f, false);
 
@@ -298,7 +313,7 @@ namespace Yanki.EditorTools
             hallArrival = new GameObject("HallArrival").transform;
             hallArrival.SetParent(ladder, false);
             hallArrival.SetPositionAndRotation(new Vector3(3.9f, GroundFloor + 1.05f, 4.8f), Quaternion.Euler(0f, 180f, 0f));
-            ladderUse.AddComponent<LadderTeleporter>().Configure("Çatıya tırman", roofArrival);
+            ladderUse.AddComponent<LadderTeleporter>().Configure("Çatıya tırman", roofArrival, true);
 
             Prop("old_military_crate", root, new Vector3(-1.6f, GroundFloor, 1.25f), 90f, 0.8f);
             Prop("wooden_crate_01", root, new Vector3(-1.7f, GroundFloor + 0.24f, 1.2f), 80f);
@@ -337,7 +352,7 @@ namespace Yanki.EditorTools
             WindowPane("East", windows, false, BX, eastWin, GroundFloor);
             WindowPane("NorthA", windows, true, RadioZ1, northA, GroundFloor);
             WindowPane("NorthB", windows, true, RadioZ1, northB, GroundFloor);
-            MakeDoor("radio", Group("Doors", root), true, BZ, Door(EntranceX), GroundFloor, -95f, matWoodDark, Vector3.forward);
+            MakeDoor("radio", Group("Doors", root), true, BZ, Door(EntranceX), GroundFloor, -95f, matDoorWood, Vector3.forward);
 
             // Bed to the left of the door
             GameObject bed = IronBed(root, new Vector3(3.2f, GroundFloor, 6.68f), false);
@@ -359,29 +374,52 @@ namespace Yanki.EditorTools
             // Antenna lead: up the wall behind the receiver into a wall plate (no cable through anything).
             Beam("AntennaCable", radio, new Vector3(3.85f, top + 0.3f, RadioZ1 - 0.14f), new Vector3(3.85f, Ceiling - 0.25f, RadioZ1 - 0.14f), 0.025f, 0.025f, matIron);
             Box("WallPlate", radio, new Vector3(3.77f, Ceiling - 0.32f, RadioZ1 - 0.14f), new Vector3(3.93f, Ceiling - 0.16f, RadioZ1 - 0.125f), matMetal, false);
-            Chair(radio, new Vector3(3.4f + dx, GroundFloor, 7.55f + dz), 180f);
+            // Pushed in under the desk, facing the sets (the seat faces local +z).
+            Chair(radio, new Vector3(4.45f, GroundFloor, 10.32f), 0f);
             AddTaskTarget(desk, "radio", "Telsiz");
             radioTarget = desk.transform;
             PointLight("DeskLamp", radio, new Vector3(5.35f, top + 0.45f, 11.05f), new Color(1f, 0.82f, 0.6f), 0.8f, 3.5f);
             Prop("vintage_oil_lamp", radio, new Vector3(5.35f, top, 11.05f), 0f, 0.42f, false);
-            Prop("wall_clock", radio, new Vector3(2.12f, GroundFloor + 1.9f, 9.0f), 90f, 1f, false);
+            // On the north wall between the two windows, over the desk (not across a window).
+            Prop("wall_clock", radio, new Vector3(5.0f, GroundFloor + 1.95f, RadioZ1 - 0.1f), 180f, 1f, false);
+
+            // The flashlight, lying on the desk to the left of the receiver.
+            var torch = new GameObject("Flashlight");
+            torch.transform.SetParent(radio, false);
+            torch.transform.position = new Vector3(4.25f, top + 0.025f, 10.62f);
+            torch.transform.rotation = Quaternion.Euler(0f, 62f, 0f);
+            GameObject body = Cylinder("Body", torch.transform, Vector3.zero, 0.022f, 0.2f, 10, matRubber, Quaternion.identity);
+            body.transform.localPosition = new Vector3(-0.1f, 0f, 0f);
+            body.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            GameObject head = Cylinder("Head", torch.transform, Vector3.zero, 0.032f, 0.06f, 10, matChrome, Quaternion.identity);
+            head.transform.localPosition = new Vector3(0.1f, 0f, 0f);
+            head.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            foreach (Collider c in torch.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            var torchBox = torch.AddComponent<BoxCollider>();
+            torchBox.center = new Vector3(0.03f, 0f, 0f);
+            torchBox.size = new Vector3(0.32f, 0.08f, 0.08f);
+            torch.AddComponent<FlashlightPickup>();
 
             // Work desk on the east wall with the previous operator's notes
             Transform work = Group("WorkDesk", root);
             const float wx = 2.0f, wz = 1.45f;
             GameObject workDesk = Table(work, new Vector3(5.1f + wx, GroundFloor, 5.95f + wz), new Vector3(5.86f + wx, GroundFloor + 0.76f, 7.55f + wz));
             Box("Logbook", work, new Vector3(5.3f + wx, GroundFloor + 0.76f, 6.5f + wz), new Vector3(5.6f + wx, GroundFloor + 0.81f, 6.9f + wz), matFabricRed, false);
-            Chair(work, new Vector3(4.55f + wx, GroundFloor, 6.75f + wz), 90f);
+            Chair(work, new Vector3(6.97f, GroundFloor, 6.75f + wz), 90f);
             AddTaskTarget(workDesk, "notes", "Notları oku");
             notesTarget = workDesk.transform;
 
             // Filing cabinets on the west wall, the map by the work desk
             Box("Cabinet", root, new Vector3(2.16f, GroundFloor, 9.9f), new Vector3(2.65f, GroundFloor + 1.35f, 11.3f), matMetal);
             Box("CabinetTop", root, new Vector3(2.16f, GroundFloor + 1.35f, 9.9f), new Vector3(2.65f, GroundFloor + 1.95f, 10.55f), matWoodDark);
-            Box("Map", root, new Vector3(7.86f, GroundFloor + 1.0f, 9.7f), new Vector3(7.87f, GroundFloor + 1.9f, 10.65f), matMap, false);
+            WallMap(root, new Vector3(7.86f, GroundFloor + 1.45f, 10.175f));
             Box("Rug", root, new Vector3(3.3f, GroundFloor, 7.6f), new Vector3(5.6f, GroundFloor + 0.01f, 9.6f), matRug, false);
 
             CeilingLamp("Lamp", Group("Lights", root), new Vector3(5f, Ceiling, 8.9f), 1.4f, 7f, true);
+            BuildKitchenCorner(root);
+            BuildNightstand(root);
+            BuildKitchenRadio(root);
+            BuildRoomDressing(root);
 
             wakeSpot = new GameObject("WakeSpot").transform;
             wakeSpot.SetParent(root, false);
@@ -470,7 +508,8 @@ namespace Yanki.EditorTools
             // Inside: chair, table, binoculars, logbook, lantern
             Table(root, L(-5.45f, floorTop, -2.9f), L(-4.75f, floorTop + 0.75f, -1.95f));
             Chair(root, L(-4.35f, floorTop, -2.3f), -90f);
-            Prop("vintage_binocular", root, L(-5.1f, floorTop + 0.75f, -2.5f), 70f, 1f, false).name = "Binoculars";
+            binocularProp = Prop("vintage_binocular", root, L(-5.1f, floorTop + 0.75f, -2.5f), 70f, 1f, false);
+            binocularProp.name = "Binoculars";
             Box("Logbook", root, L(-5.35f, floorTop + 0.75f, -2.2f), L(-5.05f, floorTop + 0.79f, -1.98f), matFabricGreen, false);
             Prop("vintage_oil_lamp", root, L(-5.25f, floorTop + 0.75f, -2.05f), 0f, 0.42f, false);
             Light lantern = PointLight("Lantern", root, L(-5.2f, floorTop + 1.0f, -2.1f), WarmLight, 0.5f, 3f);
@@ -559,7 +598,7 @@ namespace Yanki.EditorTools
             return t.gameObject;
         }
 
-        private static void Chair(Transform parent, Vector3 floorPoint, float yaw)
+        private static Transform Chair(Transform parent, Vector3 floorPoint, float yaw)
         {
             Transform c = Group("Chair", parent);
             c.SetPositionAndRotation(floorPoint, Quaternion.Euler(0f, yaw, 0f));
@@ -568,8 +607,10 @@ namespace Yanki.EditorTools
             foreach (Vector2 l in new[] { new Vector2(-0.19f, -0.19f), new Vector2(0.19f, -0.19f), new Vector2(-0.19f, 0.19f), new Vector2(0.19f, 0.19f) })
                 LBox("Leg", c, new Vector3(l.x - 0.02f, 0f, l.y - 0.02f), new Vector3(l.x + 0.02f, 0.43f, l.y + 0.02f), matWoodDark);
             var col = c.gameObject.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.45f, 0f);
-            col.size = new Vector3(0.45f, 0.9f, 0.45f);
+            // Just the seat's footprint: a chair should not fence off half a room.
+            col.center = new Vector3(0f, 0.45f, -0.02f);
+            col.size = new Vector3(0.38f, 0.9f, 0.36f);
+            return c;
         }
 
         private static void Armchair(Transform parent, Vector3 floorPoint, float yaw, Material fabric)
@@ -651,6 +692,45 @@ namespace Yanki.EditorTools
         }
 
         // ------------------------------------------------------------------ components
+
+        /// <summary>
+        /// A tall wooden cupboard in a corner, its front facing west (-x): carcass, two shelves with
+        /// a few things on them and a door hung on the south edge. Returns the door's hinge
+        /// (closed = identity, open = negative yaw, swinging out into the room).
+        /// </summary>
+        private static Transform Cabinet(Transform parent, Vector3 min, Vector3 max)
+        {
+            Transform root = Group("Cabinet", parent);
+            const float t = 0.02f;
+            // Old brown paint over boards: plain, not the floor planks (those read as brickwork here).
+            Material matWoodDark = Lit("M_CupboardPaint", new Color(0.23f, 0.15f, 0.1f), texGrime, 1.2f, 0f);
+            float x0 = min.x, x1 = max.x, y0 = min.y, y1 = max.y, z0 = min.z, z1 = max.z;
+            Box("Back", root, new Vector3(x1 - t, y0, z0), new Vector3(x1, y1, z1), matWoodDark);
+            Box("SideS", root, new Vector3(x0, y0, z0), new Vector3(x1, y1, z0 + t), matWoodDark);
+            Box("SideN", root, new Vector3(x0, y0, z1 - t), new Vector3(x1, y1, z1), matWoodDark);
+            Box("Top", root, new Vector3(x0 - 0.015f, y1 - t, z0 - 0.015f), new Vector3(x1, y1 + 0.01f, z1 + 0.015f), matWoodDark);
+            Box("Plinth", root, new Vector3(x0, y0, z0 + t), new Vector3(x1 - t, y0 + 0.08f, z1 - t), matWoodDark);
+            Box("Bottom", root, new Vector3(x0, y0 + 0.08f, z0 + t), new Vector3(x1 - t, y0 + 0.1f, z1 - t), matWoodDark, false);
+            foreach (float h in new[] { 0.62f, 1.18f })
+                Box("Shelf", root, new Vector3(x0 + 0.03f, y0 + h, z0 + t), new Vector3(x1 - t, y0 + h + 0.018f, z1 - t), matWoodDark, false);
+            // Inside: an old coat hanging low, jars, a tin box.
+            float zc = (z0 + z1) * 0.5f;
+            Box("CoatHang", root, new Vector3(x0 + 0.12f, y0 + 1.22f, zc - 0.17f), new Vector3(x1 - 0.06f, y0 + 1.55f, zc + 0.16f), matFabricGreen, false);
+            Cylinder("Tin", root, new Vector3(x0 + 0.18f, y0 + 0.64f, z0 + 0.16f), 0.05f, 0.16f, 8, matMetalDark, Quaternion.identity);
+            Cylinder("Tin", root, new Vector3(x0 + 0.2f, y0 + 0.64f, z0 + 0.3f), 0.045f, 0.13f, 8, matBrass, Quaternion.identity);
+            Box("TinBox", root, new Vector3(x0 + 0.1f, y0 + 0.1f, zc - 0.05f), new Vector3(x0 + 0.34f, y0 + 0.24f, zc + 0.2f), matRedMetal, false);
+
+            Transform hinge = new GameObject("FuseCupboardDoor").transform;
+            hinge.SetParent(root, false);
+            hinge.position = new Vector3(x0, y0 + 0.01f, z0);
+            hinge.rotation = Quaternion.identity;
+            GameObject door = LBox("Door", hinge, new Vector3(-0.022f, 0f, 0.002f), new Vector3(0f, y1 - y0 - 0.03f, z1 - z0 - 0.004f), matWoodDark);
+            door.AddComponent<BoxCollider>();
+            LBox("PanelTop", hinge, new Vector3(-0.03f, 0.95f, 0.08f), new Vector3(-0.022f, 1.55f, z1 - z0 - 0.08f), matWoodDark);
+            LBox("PanelLow", hinge, new Vector3(-0.03f, 0.15f, 0.08f), new Vector3(-0.022f, 0.85f, z1 - z0 - 0.08f), matWoodDark);
+            LBox("Knob", hinge, new Vector3(-0.06f, 0.88f, z1 - z0 - 0.07f), new Vector3(-0.03f, 0.92f, z1 - z0 - 0.04f), matIron);
+            return hinge;
+        }
 
         private static void AddTaskTarget(GameObject go, string id, string prompt, bool onlyWhenActive = true)
         {

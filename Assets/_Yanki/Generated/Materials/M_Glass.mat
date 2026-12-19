@@ -26,8 +26,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _FrostHeight: 0.25
+    - _Frosted: 0
     m_Colors:
     - _FrostColor: {r: 0.85, g: 0.9, b: 0.95, a: 0.75}
+    - _FrostedColor: {r: 0.78, g: 0.82, b: 0.86, a: 0.72}
     - _RimColor: {r: 0.7, g: 0.8, b: 0.85, a: 0.35}
     - _Tint: {r: 0.54999995, g: 0.65, b: 0.7, a: 0.18}
   m_BuildTextureStacks: []

@@ -29,7 +29,9 @@ namespace Yanki.Scenario
         public void RunDay(int day)
         {
             StopDay();
-            current = DayScriptRegistry.Create(day);
+            // A debug scenario replaces the first day's script once.
+            string sequence = SessionBoot.TakeSequence();
+            current = !string.IsNullOrEmpty(sequence) ? new DebugSequenceScript(sequence, day) : DayScriptRegistry.Create(day);
             if (current == null)
             {
                 Debug.LogWarning($"[Scenario] No script for day {day}; going straight to bed time.");
@@ -37,6 +39,9 @@ namespace Yanki.Scenario
             }
 
             current.Bind(this);
+            // Every morning starts behind the shut radio-room door: what is on the other side is
+            // not known until the player opens it.
+            if (day >= 2) global::Yanki.World.Door.Find("radio")?.SetOpenImmediate(false);
             runner = StartCoroutine(Execute(current.Run(), current));
         }
 

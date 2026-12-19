@@ -39,10 +39,28 @@
     "day4.visit.verify": [
       "Arabada sana merdivenlerin kaç basamak olduğunu söylemiştim. On iki. Saydın mı? Saymadıysan say."
     ],
+    "day4.visit.question": [
+      "Bir şey daha soracağım, sonra gidiyorum. Bu hafta kapına gelen oldu mu? Doğruyu söyle bana."
+    ],
+    "day4.visit.answer.yes": [
+      "Hı. Anladım. Hepsinin adını bir kâğıda yaz, sonra konuşacağız."
+    ],
+    "day4.visit.answer.no": [
+      "Kimse. Peki. Merdivende benimkinden başka ayak izleri var ama, evlat."
+    ],
+    "day4.visit.openUp": [
+      "Aç şu kapıyı. Camın arkasından konuşmayalım. Yüzünü görmek istiyorum."
+    ],
+    "day4.visit.faceToFace": [
+      "[Kapı açılıyor. Şerif bir an seni baştan aşağı süzüyor.]",
+      "Tamam. Sensin. İyi."
+    ],
     "day4.visit.alone": [
       "Nasılsın? Gözlerin çökmüş. Uyuyor musun?",
       "Kimseyi içeri almadın mı? Hm. Akıllıca belki. Ama sağlıklı değil. Thomas da kimseyi almazdı.",
-      "Dinle. Bu kulede tek başına on gün geçirmek, dışarıda olan her şeyden daha tehlikeli olabilir. Ya kafan için, ya da başka bir şey için."
+      "Dinle. Bu kulede tek başına on gün geçirmek, dışarıda olan her şeyden daha tehlikeli olabilir. Ya kafan için, ya da başka bir şey için.",
+      "Yarın sabah tekrar uğrayacağım. Hâlâ yalnızsan seni buradan götürürüm, itiraz etme.",
+      "[Ağaçlara doğru bakıyor. Bir süre.] Ve biri kapını çalarsa... bu sefer belki açmayı düşün, evlat."
     ],
     "day4.visit.withGuests": [
       "Misafirlerin var demek. Merhaba, millet. Ray Callahan, bölge şerifi. Herkes iyi mi?",

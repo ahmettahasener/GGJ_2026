@@ -24,8 +24,8 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 4c2d623fa9d803546970b72ee1443b2b, type: 3}
-        m_Scale: {x: 0.5, y: 0.5}
+        m_Texture: {fileID: 2800000, guid: 8d59b832c1d355743ab7b67a5aabf8ab, type: 3}
+        m_Scale: {x: 0.42, y: 0.42}
         m_Offset: {x: 0, y: 0}
     - _SnowMap:
         m_Texture: {fileID: 2800000, guid: 095741dc66afb3748b1696ac7e48ca7c, type: 3}
@@ -36,14 +36,16 @@ Material:
     - _AlphaClip: 0
     - _Cull: 2
     - _Cutoff: 0.5
+    - _MacroVariation: 0.8
     - _SnowAmount: 0
     - _SnowSharpness: 6
     - _SnowWorldScale: 0.35
+    - _Stochastic: 1
     - _UseVertexColor: 0
     - _VertexSnap: 0
     - _WindStrength: 0
     m_Colors:
-    - _BaseColor: {r: 0.66, g: 0.56, b: 0.42, a: 1}
+    - _BaseColor: {r: 0.72, g: 0.62, b: 0.47, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SnowColor: {r: 0.86, g: 0.89, b: 0.94, a: 1}
   m_BuildTextureStacks: []

@@ -1,0 +1,286 @@
+{
+  "id": "marta",
+  "name": "Marta Kowal",
+  "age": 29,
+  "occupation": "Kayak devriyesi, Summit Lake",
+  "trait": "athlete",
+  "attitude": "outsider",
+  "secret": "Devriye arkadaşı Jonas çığda kayboldu. Marta onu aramayı yarıda bıraktı çünkü kar altından 'yardım et' diyen ses Jonas'ın değil kendi sesiydi.",
+  "redHerring": "Geceleri pencereye gidip dışarıyı saatlerce izliyor, ağzını oynatarak bir şeyler sayıyor.",
+  "doorQuestions": [
+    {
+      "q": "Adın ve işin?",
+      "human": [
+        "Marta Kowal. Summit Lake kayak devriyesi."
+      ],
+      "echo": [
+        "Marta Kowal. Kayak devriyesi."
+      ]
+    },
+    {
+      "q": "Ekibin nerede?",
+      "human": [
+        "Jonas'la ikimizdik. Çığ. Onu bulamadım."
+      ],
+      "echo": [
+        "Ekibim... dağıldı. Herkes dağıldı."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Çığ düdüğünün sesi kaç kısa, kaç uzundu?",
+      "human": [
+        "Üç kısa, bir uzun. Bizim ekipte öyle. Jonas hep dördüncüyü uzatırdı."
+      ],
+      "echo": [
+        "Düdük... çaldım. Çok çaldım. Kimse duymadı."
+      ],
+      "telling": true
+    },
+    {
+      "q": "Kayakların nerede?",
+      "human": [
+        "Bağlamalar dondu, sırtımda taşıdım, sonra attım. Aptallık."
+      ],
+      "echo": [
+        "Kayaklarım yok. Hiç olmadı."
+      ]
+    },
+    {
+      "q": "Karın altından bir ses duydun mu?",
+      "human": [
+        "[Yüzü bembeyaz olur.] Duydum. Kendi sesimdi."
+      ],
+      "echo": [
+        "Duydum. Seninkini."
+      ],
+      "act": "look_down",
+      "echoAct": "stare"
+    },
+    {
+      "q": "Telsizin ne oldu?",
+      "human": [
+        "Çığda. Kemerimden koptu, karın altında bir yerde. Hâlâ cızırdıyordur belki."
+      ],
+      "echo": [
+        "Kayboldu. Her şey kayboluyor."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kaç metre rakımdasın?",
+      "human": [
+        "Bin dört yüz civarı. Ağaç sınırının hemen altı."
+      ],
+      "echo": [
+        "Yüksekte. Çok yüksekte."
+      ]
+    },
+    {
+      "q": "Yanında arkadaşın var mı?",
+      "human": [
+        "Yok. Jonas... yok."
+      ],
+      "echo": [
+        "Jonas burada. Selam söylüyor."
+      ]
+    },
+    {
+      "q": "Işığımızı görebiliyor musun?",
+      "human": [
+        "Kırmızı bir nokta, kuzeydoğuda. Ona doğru iniyorum."
+      ],
+      "echo": [
+        "Görüyorum. Hep görüyordum."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Hiç kendi sesini başkasının ağzından duydun mu?",
+      "answers": [
+        {
+          "a": "Hayır.",
+          "reply": "Duyarsan sakın cevap verme. Söz ver.",
+          "suspicion": 0
+        },
+        {
+          "a": "Evet, bu kulede.",
+          "reply": "[Fısıltıyla] O zaman zaten geç kalmışız.",
+          "suspicion": 1
+        },
+        {
+          "a": "Ne demek istiyorsun?",
+          "reply": "Unut. Yorgunum. Saçmalıyorum.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Dışarıda kaç kişi gördün bu hafta? Ben saydım.",
+      "answers": [
+        {
+          "a": "Hiç kimse.",
+          "reply": "Ben yedi saydım. Hiçbirinin izi yoktu.",
+          "suspicion": 0
+        },
+        {
+          "a": "Birkaç kişi.",
+          "reply": "Kaçı kapına geldi? Kaçını içeri aldın?",
+          "suspicion": 1
+        },
+        {
+          "a": "Saymak neden önemli?",
+          "reply": "Çünkü sabah sayı tutmuyorsa biri fazladır.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ],
+  "lines": {
+    "radio.call": [
+      "Kule, kule, burası Summit Lake devriyesi, Marta Kowal. Çığ düştü. Ekip arkadaşım kayıp, ben... ben iniyorum.",
+      "Ağaç sınırının altındayım. Kırmızı ışığınızı görüyorum. Lütfen, bir saat daha yürüyebilirim, iki saat yürüyemem."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Marta. Hâlâ iniyorum. Cevap verin.",
+      "Kule... rüzgâr sesimi yutuyor. Duyan var mı?",
+      "Biri telsize basıyor, cızırtıyı duyuyorum. Konuşun benimle."
+    ],
+    "radio.invited": [
+      "Kuzeydoğu, iki tepe, sonra çit. Anladım. Geliyorum.",
+      "Teşekkürler. Kapıda bana soru sor. Sormazsan kızarım."
+    ],
+    "radio.directed": [
+      "Av kulübesi mi? Tamam. Oraya giderim.",
+      "Ama bil ki dağda iki saat, iki gün gibidir."
+    ],
+    "radio.cut": [
+      "Kule? ...Tamam. Anladım.",
+      "Ben de yerinde olsam açmazdım."
+    ],
+    "bark.door.knock": [
+      "Marta. Telsizde konuşmuştuk. Lütfen."
+    ],
+    "door.uninvited": [
+      "Özür dilerim. Telsizim çığda kayboldu. Işığınızı gördüm. Marta Kowal, kayak devriyesi.",
+      "Bana ne istersen sor. Sadece hızlı sor, parmaklarım gidiyor."
+    ],
+    "door.accepted": [
+      "Teşekkürler. Gerçekten. Sobanın yanına çökeceğim, kalkmamı bekleme."
+    ],
+    "door.rejected": [
+      "...Anlıyorum. Ben de açmazdım.",
+      "Bir şey söyleyeyim: ormandan kendi sesinle biri seslenirse, cevap verme."
+    ],
+    "arrival": [
+      "Sıcak. Sıcak. Unutmuşum sıcağı."
+    ],
+    "interrogate.who": [
+      "Marta. Kayak devriyesi. Kar okurum, insan okuyamam."
+    ],
+    "interrogate.why": [
+      "Çığdan kaçtım. Jonas kaçamadı."
+    ],
+    "interrogate.seen": [
+      "Ağaçların arasında biri. Kayak takımı giymişti. Jonas'ınkine benziyordu. Yüzü... yoktu."
+    ],
+    "interrogate.secret": [
+      "[Uzun süre susar.] Jonas'ı aramayı bıraktım. Karın altından 'yardım et' diyen ses benim sesimdi. Kaçtım."
+    ],
+    "story.1": [
+      "Babam Zakopane'de dağ rehberiydi. 'Dağ seni öldürmek istemez' derdi, 'sadece seni umursamaz.'"
+    ],
+    "story.2": [
+      "Jonas'la üç kış çalıştık. Her sabah kahvesine tuz koyardı. Ben hiç sormadım neden."
+    ],
+    "story.3": [
+      "Çığdan sonra telsizden Jonas'ın sesi geldi. 'Marta, buradayım.' Koordinat da verdi. Gittim. Orada sadece benim izlerim vardı."
+    ],
+    "story.refuse": [
+      "Bugün değil. Bana güvenmiyorsan ben de anlatmam."
+    ],
+    "companion.accept": [
+      "Geliyorum. İki kişi tek kişiden iyidir, çoğu zaman."
+    ],
+    "companion.refuse": [
+      "Hayır. Seninle yalnız kalmam. Kusura bakma."
+    ],
+    "bark.companion": [
+      "Arkandayım.",
+      "İzlerine basıyorum, kar daha az ses çıkarıyor."
+    ],
+    "bark.idle": [
+      "Rüzgâr değişti. Kuzeyden.",
+      "Sayıyorum. Ağaçları sayıyorum."
+    ],
+    "bark.window": [
+      "Bir, iki, üç... dört. Dün üçtü."
+    ],
+    "wood.shadow": [
+      "Gördün mü? Kayak takımı... Jonas'ın renkleri."
+    ],
+    "bark.echo.slip": [
+      "Kahvene tuz koyayım mı? Jonas öyle severdi.",
+      "Düdük üç kısa... üç kısa... üç."
+    ],
+    "expel.plea": [
+      "Dışarıda bir gece daha dayanamam. Biliyorsun bunu."
+    ],
+    "expel.reaction": [
+      "Peki. Kendi kararını kendin taşı."
+    ],
+    "accuse.other": [
+      "{other} geceleri kapının önünde duruyor. Bir şey dinliyor."
+    ],
+    "defend.other": [
+      "{other} zararsız. Korkmuş, o kadar."
+    ],
+    "react.body": [
+      "Hayır... hayır. Bu iz Jonas'ınkine benziyor."
+    ],
+    "react.missing": [
+      "Biri eksik. Saydım. Biri eksik."
+    ],
+    "bark.react.noise": [
+      "Ne... ne o?",
+      "Kim var orada?"
+    ],
+    "banished.door": [
+      "Tamam. Tamam, nefes al Marta. Dinle beni, operatör.",
+      "Çığda Jonas'ı ararken karın altından bir ses yardım istedi. Benim sesimdi. Benim.",
+      "Dün gece {other} uykusunda konuşuyordu. Benim sesimle. Kelimesi kelimesine. 'Yardım et.'",
+      "Ben buradayım, o içeride. Hangimiz gerçek sanıyorsun?"
+    ],
+    "banished.alone": [
+      "Dinle beni. Kar altından biri seni çağırırsa gitme.",
+      "Kendi sesini duyarsan da kaç."
+    ],
+    "banished.last": [
+      "[Gözlüğünü indirip ağaç sınırını inceliyor. Bir rota çiziyor gibi.]",
+      "Summit Lake buradan on dört kilometre. Kayaklarım olsaydı...",
+      "[Rüzgâra eğilerek ağaçların arasına yürüyor.]"
+    ],
+    "vote.against_player": [
+      "Dağda bir kural vardır: grubu kim dağıtıyorsa tehlike odur.",
+      "Biz geldiğimizden beri her gece birini dışarı attın, birini kaybettik. Grubu dağıtan sensin, operatör."
+    ],
+    "echo.persuade": [
+      "{other}, dinle. Çığda en son kim kalırsa o hayatta kalır. Bu kulede en son o kalacak, biz değil.",
+      "Bu gece. Kapıyı ben açarım, sen arkamda dur."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Tırmanmak benim işim. Beş dakikada antendeyim."
+      ],
+      "uneasy": [
+        "Giderim. Halatı sıkı tut."
+      ],
+      "suspicious": [
+        "Giderim. Ama aşağı inersem önce sesime değil yüzüme bak."
+      ]
+    }
+  }
+}

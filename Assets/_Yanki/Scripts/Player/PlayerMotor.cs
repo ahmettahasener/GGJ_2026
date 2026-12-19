@@ -48,6 +48,7 @@ namespace Yanki.Player
         public bool IsRunning { get; private set; }
         public float PlanarSpeed => planarVelocity.magnitude;
         public Transform CameraPivot => cameraPivot;
+        public float Pitch => pitch;
         public bool IsLookLocked => (CurrentLock & PlayerLock.Look) != 0;
 
         /// <summary>Multiplies mouse look (binoculars slow it down with the zoom).</summary>
@@ -175,8 +176,10 @@ namespace Yanki.Player
             if (speed > 0.2f && controller.isGrounded)
             {
                 float previous = bobPhase;
-                bobPhase += Time.deltaTime * bobFrequency * (speed / walkSpeed) * Mathf.PI * 2f;
-                // One footstep per half cycle.
+                // One step per half cycle, at a real stride: ~0.8 m walking (about 2.8 steps/s),
+                // ~1.5 m running (about 3 steps/s, longer and heavier rather than frantic).
+                float stride = Mathf.Lerp(0.82f, 1.5f, Mathf.InverseLerp(walkSpeed, runSpeed, speed));
+                bobPhase += Time.deltaTime * (speed / stride) * Mathf.PI;
                 if (Mathf.Floor(previous / Mathf.PI) != Mathf.Floor(bobPhase / Mathf.PI)) Footstep?.Invoke();
             }
             else
@@ -184,7 +187,7 @@ namespace Yanki.Player
                 bobPhase = Mathf.MoveTowards(bobPhase, Mathf.Round(bobPhase / Mathf.PI) * Mathf.PI, Time.deltaTime * 4f);
             }
 
-            float offset = Mathf.Abs(Mathf.Sin(bobPhase)) * bobAmplitude * Mathf.Clamp01(speed / walkSpeed);
+            float offset = Mathf.Abs(Mathf.Sin(bobPhase)) * bobAmplitude * Mathf.Clamp(speed / walkSpeed, 0f, 1.6f);
             cameraPivot.localPosition = pivotRestLocal + Vector3.up * offset;
         }
 

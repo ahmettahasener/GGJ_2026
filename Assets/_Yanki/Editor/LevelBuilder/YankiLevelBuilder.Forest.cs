@@ -127,9 +127,99 @@ namespace Yanki.EditorTools
         {
             float y = GroundHeight(x, z) + sink * scale;
             GameObject go = Prop(id, root, new Vector3(x, y, z), Random.value * 360f, scale, collider, 1f);
+            KeepOneVariant(go, x, z);
             // Lean with the slope a little so nothing floats on one side.
             go.transform.rotation = Quaternion.Euler(Random.Range(-4f, 4f), go.transform.eulerAngles.y, Random.Range(-4f, 4f));
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            ThinOut(go);
+        }
+
+        /// <summary>
+        /// Some Poly Haven models are a showcase row of variants (shrub_01 holds nine shrubs side by
+        /// side in one LOD). A scattered instance keeps a single one, picked from its position so the
+        /// layout stays the same on every rebuild; the heavy variants come up less often.
+        /// </summary>
+        private static void KeepOneVariant(GameObject go, float x, float z)
+        {
+            LODGroup group = go.GetComponentInChildren<LODGroup>();
+            if (group == null) return;
+            LOD[] lods = group.GetLODs();
+            if (lods.Length != 1) return;
+            var variants = new List<Renderer>();
+            foreach (Renderer r in lods[0].renderers) if (r != null) variants.Add(r);
+            if (variants.Count < 2) return;
+
+            uint hash = (uint)(Mathf.RoundToInt(x * 37.3f) * 73856093) ^ (uint)(Mathf.RoundToInt(z * 51.7f) * 19349663);
+            Renderer pick = null;
+            for (int attempt = 0; attempt < 4 && pick == null; attempt++)
+            {
+                hash = hash * 1664525u + 1013904223u;
+                Renderer candidate = variants[(int)((hash >> 8) % (uint)variants.Count)];
+                bool heavy = TriangleCount(candidate) > 20000;
+                if (!heavy || attempt == 3 || ((hash >> 4) & 3u) == 0u) pick = candidate;
+            }
+
+            if (PrefabUtility.IsPartOfPrefabInstance(go))
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (Renderer r in variants)
+                if (r != pick) Object.DestroyImmediate(r.gameObject);
+            Vector3 local = pick.transform.localPosition;
+            pick.transform.localPosition = new Vector3(0f, local.y, 0f);
+            lods[0].renderers = new[] { pick };
+            group.SetLODs(lods);
+            group.RecalculateBounds();
+
+            // The collider was sized around the whole row: fit it to the one that is left.
+            var box = go.GetComponent<BoxCollider>();
+            if (box != null)
+            {
+                Quaternion rotation = go.transform.rotation;
+                go.transform.rotation = Quaternion.identity;
+                Bounds b = pick.bounds;
+                box.center = go.transform.InverseTransformPoint(b.center);
+                box.size = b.size / Mathf.Max(0.001f, go.transform.localScale.x);
+                go.transform.rotation = rotation;
+            }
+        }
+
+        private static int TriangleCount(Renderer renderer)
+        {
+            var filter = renderer.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return 0;
+            int count = 0;
+            for (int i = 0; i < filter.sharedMesh.subMeshCount; i++) count += (int)filter.sharedMesh.GetIndexCount(i) / 3;
+            return count;
+        }
+
+        /// <summary>
+        /// Undergrowth costs more than it shows: in the mist a branch or a stone is gone long before
+        /// it is a pixel tall. Culls it sooner and keeps small pieces out of the shadow maps.
+        /// </summary>
+        private static void ThinOut(GameObject go)
+        {
+            LODGroup group = go.GetComponentInChildren<LODGroup>();
+            Bounds bounds = new Bounds(go.transform.position, Vector3.zero);
+            bool any = false;
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            float size = any ? Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z) : 1f;
+            if (group != null)
+            {
+                LOD[] lods = group.GetLODs();
+                if (lods.Length > 0)
+                {
+                    float cull = size < 0.6f ? 0.05f : size < 2f ? 0.03f : 0.015f;
+                    lods[lods.Length - 1].screenRelativeTransitionHeight = Mathf.Max(cull, lods[lods.Length - 1].screenRelativeTransitionHeight);
+                    for (int i = lods.Length - 2; i >= 0; i--)
+                        lods[i].screenRelativeTransitionHeight = Mathf.Max(lods[i].screenRelativeTransitionHeight, lods[i + 1].screenRelativeTransitionHeight + 0.01f);
+                    group.SetLODs(lods);
+                }
+            }
+            if (size < 0.8f)
+                foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static List<TreeSpot> PlaceTrees()

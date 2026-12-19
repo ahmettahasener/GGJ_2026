@@ -32,7 +32,28 @@ namespace Yanki.World
 
         public void Watch(float delta) => WatchedSeconds = Mathf.Max(0f, WatchedSeconds + delta);
 
-        public void MarkSeen() => IsSeen = true;
+        public float LastReported { get; private set; } = -99f;
+
+        public void MarkSeen()
+        {
+            IsSeen = true;
+            LastReported = Time.time;
+        }
+
+        /// <summary>The middle of what is drawn (a carcass lying flat has its pivot at one end).</summary>
+        public Vector3 Centre
+        {
+            get
+            {
+                if (bounds == null) bounds = GetComponentsInChildren<Renderer>();
+                if (bounds.Length == 0) return transform.position;
+                Bounds b = bounds[0].bounds;
+                for (int i = 1; i < bounds.Length; i++) if (bounds[i] != null) b.Encapsulate(bounds[i].bounds);
+                return b.center;
+            }
+        }
+
+        private Renderer[] bounds;
 
 #if UNITY_EDITOR
         public void Configure(string id, float distance, float angle)

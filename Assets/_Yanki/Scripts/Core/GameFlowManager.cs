@@ -15,7 +15,7 @@ namespace Yanki.Core
         public const string BedTaskId = "go_to_bed";
 
         /// <summary>Guests who can call or knock (ids of Assets/Data/Dialogue/NPCs/*.json).</summary>
-        public static readonly string[] Guests = { "june", "danny", "walt", "claire", "benny", "agnes" };
+        public static readonly string[] Guests = { "june", "danny", "walt", "claire", "benny", "agnes", "marta", "hank", "irene", "owen" };
 
         [SerializeField] private GameBalance balance;
         [SerializeField] private int startDay = 1;
@@ -33,8 +33,16 @@ namespace Yanki.Core
         private void Awake()
         {
             Game.Register(this);
-            World = new WorldState { day = Mathf.Max(1, startDay) };
-            CastRun(World);
+            // A loaded checkpoint or a debug scenario hands over a prepared world; otherwise a new run.
+            // A debug scenario must never overwrite the player's real checkpoint.
+            IsDebugRun = SessionBoot.PendingSequence != null;
+            WorldState prepared = SessionBoot.TakeWorld();
+            if (prepared != null) World = prepared;
+            else
+            {
+                World = new WorldState { day = Mathf.Max(1, startDay) };
+                CastRun(World);
+            }
 
             if (balance == null)
             {
@@ -124,13 +132,16 @@ namespace Yanki.Core
         {
             SetPhase(GamePhase.Sleeping);
             if (Game.Player != null) Game.Player.AddLock(this, PlayerLock.All);
+            // A different thought each night as the operator lies down.
+            if (Game.Dialogue != null) yield return Game.Dialogue.Think("bed.enter." + World.day);
             if (Game.Fader != null) yield return Game.Fader.FadeOut(balance.SleepFadeSeconds);
 
             // Rule 2: falling asleep with only a settled Echo in the tower is fatal.
             if (DeathPolicy.DiesOnSleep(World))
             {
+                // Rule 2 kept: something wakes the player in the dark, and it is already there.
                 if (Game.Player != null) Game.Player.RemoveLock(this);
-                EndGame(EndingType.Death, "deaths.sleep.killed");
+                yield return Yanki.Scenario.NightTerror.WakeToIt();
                 yield break;
             }
 
@@ -147,8 +158,21 @@ namespace Yanki.Core
             yield return BeginDayRoutine(firstDay: false);
         }
 
+        /// <summary>True while a new day is fading in and before its script starts.</summary>
+        public bool IsStartingDay { get; private set; }
+
+        /// <summary>The world as it stood this morning (what a save writes).</summary>
+        public string DayStartSnapshot { get; private set; }
+
+        /// <summary>True when this run was started by a debug scenario (nothing is autosaved).</summary>
+        public bool IsDebugRun { get; set; }
+
+        /// <summary>Saves this morning's checkpoint. Returns false if there is nothing to save yet.</summary>
+        public bool SaveCheckpoint() => !string.IsNullOrEmpty(DayStartSnapshot) && SaveSystem.Save(DayStartSnapshot);
+
         private IEnumerator BeginDayRoutine(bool firstDay)
         {
+            IsStartingDay = true;
             SetPhase(GamePhase.Day);
             if (Game.Clock != null) Game.Clock.ResetForNewDay();
             if (Game.Fader != null)
@@ -158,7 +182,13 @@ namespace Yanki.Core
                 yield return Game.Fader.FadeIn(balance.WakeFadeSeconds);
             }
 
+            // Checkpoint: the morning of every day after the first is saved automatically.
+            DayStartSnapshot = JsonUtility.ToJson(World);
+            if (!IsDebugRun && World.day > 1) SaveSystem.Save(DayStartSnapshot);
             DayStarted?.Invoke(World.day);
+            // Getting up: the alarm rings (AlarmClock listens to DayStarted), a morning thought.
+            if (!firstDay && Game.Dialogue != null) yield return Game.Dialogue.Think("bed.exit." + World.day);
+            IsStartingDay = false;
             if (Game.Scenario != null) Game.Scenario.RunDay(World.day);
         }
     }

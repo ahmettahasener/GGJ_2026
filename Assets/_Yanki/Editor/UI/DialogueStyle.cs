@@ -46,6 +46,9 @@ namespace Yanki.EditorTools
             LinkFamily(semibold, italic, semibold);
             Material bodyShadow = ShadowMaterial(regular, "Spectral-Regular Shadow", 0.75f);
             Material nameShadow = ShadowMaterial(semibold, "Spectral-SemiBold Shadow", 0.6f);
+            // Every line of HUD text gets a soft dark underlay: it has to stay readable over snow
+            // glare, lamps, frosted glass and the white sky, not just over the dialogue panel.
+            Material italicShadow = italic != null ? ShadowMaterial(italic, "Spectral-Italic Shadow", 0.8f) : bodyShadow;
             Sprite shade = ShadeSprite();
 
             var view = Object.FindFirstObjectByType<DialogueView>(FindObjectsInactive.Include);
@@ -126,7 +129,7 @@ namespace Yanki.EditorTools
                 if (hint != null)
                 {
                     hint.font = italic != null ? italic : regular;
-                    hint.fontSharedMaterial = hint.font.material;
+                    hint.fontSharedMaterial = italicShadow;
                     hint.fontSize = 17f;
                     hint.characterSpacing = 4f;
                     hint.alignment = TextAlignmentOptions.Center;
@@ -136,7 +139,8 @@ namespace Yanki.EditorTools
                 }
             }
 
-            StyleChoices(view, regular, italic, bodyShadow);
+            StyleChoices(view, regular, italic, bodyShadow, italicShadow);
+            ShadowHudText(view, regular, italic, bodyShadow, italicShadow);
 
             EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
             AssetDatabase.SaveAssets();
@@ -153,14 +157,32 @@ namespace Yanki.EditorTools
             rt.sizeDelta = size;
         }
 
-        private static void StyleChoices(DialogueView view, TMP_FontAsset regular, TMP_FontAsset italic, Material shadow)
+        /// <summary>The interaction prompt, task list, captions and skip hint: same underlay as the subtitles.</summary>
+        private static void ShadowHudText(DialogueView view, TMP_FontAsset regular, TMP_FontAsset italic, Material regularShadow, Material italicShadow)
+        {
+            Canvas canvas = view.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            Transform root = canvas.rootCanvas.transform;
+            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+            {
+                Material current = text.fontSharedMaterial;
+                if (current != null && current.name.Contains("Shadow")) continue;
+                // A material only works with its own font's atlas.
+                if (text.font == regular) text.fontSharedMaterial = regularShadow;
+                else if (text.font == italic && italic != null) text.fontSharedMaterial = italicShadow;
+                else continue;
+                EditorUtility.SetDirty(text);
+            }
+        }
+
+        private static void StyleChoices(DialogueView view, TMP_FontAsset regular, TMP_FontAsset italic, Material shadow, Material italicShadow)
         {
             var so = new SerializedObject(view);
             var prompt = so.FindProperty("choicePrompt").objectReferenceValue as TMP_Text;
             if (prompt != null)
             {
                 prompt.font = italic != null ? italic : regular;
-                prompt.fontSharedMaterial = prompt.font.material;
+                prompt.fontSharedMaterial = italicShadow;
                 prompt.fontSize = 24f;
                 prompt.color = new Color(0.8f, 0.8f, 0.82f, 0.9f);
                 prompt.alignment = TextAlignmentOptions.Center;

@@ -13,11 +13,13 @@ namespace Yanki.Player
         [SerializeField] private string prompt = "Tırman";
         [SerializeField] private Transform destination;
         [SerializeField] private float fadeSeconds = 0.35f;
+        [Tooltip("Not usable while something hunts the player (the roof is no escape).")]
+        [SerializeField] private bool closedDuringChase;
 
         private bool busy;
 
         public string Prompt => prompt;
-        public bool CanInteract => !busy && destination != null;
+        public bool CanInteract => !busy && destination != null && !(closedDuringChase && Game.Flow != null && Game.Flow.Phase == GamePhase.Chase);
 
         public void Interact()
         {
@@ -38,8 +40,9 @@ namespace Yanki.Player
         }
 
 #if UNITY_EDITOR
-        public void Configure(string promptText, Transform target)
+        public void Configure(string promptText, Transform target, bool chaseClosed = false)
         {
+            closedDuringChase = chaseClosed;
             prompt = promptText;
             destination = target;
         }

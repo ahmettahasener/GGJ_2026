@@ -319,6 +319,170 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "[Kapıya üç kez vuruyor. Yavaş. Sanki sayıyor.]",
+      "Yavrum. Dinle beni, bir kere dinle. Gidiyorum, gitmesine. Ama {other} kişisine iyi bak.",
+      "Bu sabah sobanın başında elini ateşe tuttu. Hiç çekmedi. Ned de son gece öyle yapmıştı.",
+      "Sürgüyü sıkı tut. Gece kapıya ben gelirsem açma. O gelirse hiç açma."
+    ],
+    "banished.alone": [
+      "[Kapıya üç kez vuruyor. Yavaş.]",
+      "Demek yalnız kalmayı seçtin. Kural bir, yavrum. Yalnız kalma.",
+      "Gece biri kapıya gelip benim sesimle ağlarsa köpeğimin adını sor. Bilemezse susarsın. O kadar."
+    ],
+    "banished.last": [
+      "[Atkısını yüzüne çekiyor. Kar kirpiklerinde.]",
+      "Harlan'ı da böyle bekledim. Bir kapının önünde. Bekleyen hep kadın olur.",
+      "[Arkasını dönüp ağaçlara doğru yürüyor. Bir kez bile dönüp bakmıyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Agnes Tull. Tetsa'daki Tull çiftliği."
+      ],
+      "echo": [
+        "Agnes Tull. Tetsa'daki Tull çiftliği."
+      ]
+    },
+    {
+      "q": "Evine ne oldu?",
+      "human": [
+        "Soba borusu tutuştu. Elli yıllık ev. İki saatte gitti."
+      ],
+      "echo": [
+        "Sobamın borusu tutuştu, ev yandı."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Kaçan köpeğinin adı neydi?",
+      "human": [
+        "Biscuit. Sarı, aptal, yaşlı bir dişi. Yangında ilk o kaçtı, akıllı hayvan."
+      ],
+      "echo": [
+        "Köpeğim kaçtı. Köpek. Kaçtı."
+      ],
+      "telling": true,
+      "when": "radio"
+    },
+    {
+      "q": "O balta neden elinde?",
+      "human": [
+        "Elli yıl bu dağda yaşadım, yavrum. Baltasız kapı çalmam."
+      ],
+      "echo": [
+        "Odun için. Soğuk."
+      ],
+      "act": "raise_axe"
+    },
+    {
+      "q": "Bana nefes testi mi yapacaksın?",
+      "human": [
+        "Yaparım. Sen de bana yap. Bak, buhar. [Cama hohlar.]"
+      ],
+      "echo": [
+        "Gerek yok. Ben insanım. Bak bana."
+      ],
+      "act": "lean_in",
+      "echoAct": "stare"
+    },
+    {
+      "q": "Bu kuleyi kimler yaptı?",
+      "human": [
+        "Thomas'ın babası, bir de iki Beaulieu kardeş. Kahvelerini şekersiz içerlerdi, ben de inadına şeker koyardım."
+      ],
+      "echo": [
+        "Kuleyi... insanlar yaptı. Ben kahve pişirdim. Kahve."
+      ],
+      "telling": true,
+      "when": "door"
+    },
+    {
+      "q": "Bu fırtınada neden yürüdün?",
+      "human": [
+        "Evim yandı, yavrum. Soba borusu. Gidecek başka kapı kalmadı."
+      ],
+      "echo": [
+        "Işığını gördüm. Yürüdüm."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Yürüyebilir misin?",
+      "human": [
+        "Yavaş. Bastonum yok, baltaya dayanıyorum."
+      ],
+      "echo": [
+        "Ayaklarım artık dinlemiyor."
+      ]
+    },
+    {
+      "q": "Yanında yiyecek var mı?",
+      "human": [
+        "Bir kavanoz reçel kurtardım. Yüz yaşında kavanoz, ondan."
+      ],
+      "echo": [
+        "Kimseden bir şey istemem ben."
+      ]
+    },
+    {
+      "q": "Neden telsizi sevmiyorsun?",
+      "human": [
+        "Telsiz kötü bir şeydir. Her şeyi duyar, her şeyi tekrar eder."
+      ],
+      "echo": [
+        "Telsiz kötü bir şeydir."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Kapıyı çalan adını söylemeden açar mısın, evlat?",
+      "answers": [
+        {
+          "a": "Asla.",
+          "reply": "Aferin. Kayınvalidem seni severdi.",
+          "suspicion": -1
+        },
+        {
+          "a": "Bazen, mecbur kalırsam.",
+          "reply": "Mecburiyet kapıyı açtırır, ölüm de içeri girer.",
+          "suspicion": 0
+        },
+        {
+          "a": "Az önce sana açtım.",
+          "reply": "Adımı söyledim. Ama adımı herkes duyabilir. Bunu unutma.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Ormanda adını çağıran olursa ne yaparsın?",
+      "answers": [
+        {
+          "a": "Cevap vermem.",
+          "reply": "İyi. Önce onun adını sor. Cevap veremezse koş.",
+          "suspicion": -1
+        },
+        {
+          "a": "Cevap veririm.",
+          "reply": "[Baltasını sıkar.] Ned de cevap vermişti.",
+          "suspicion": 1
+        },
+        {
+          "a": "Bilmiyorum.",
+          "reply": "Bilmiyorsan öğren. Bu gece öğren.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ],
+  "props": [
+    "axe"
+  ]
 }

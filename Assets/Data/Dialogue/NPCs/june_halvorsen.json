@@ -321,6 +321,154 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "Yalvarmayacağım dedim. Yalvarmıyorum.",
+      "Ama hemşire olarak bir şey söyleyeceğim. Dün gece {other} uyurken nabzını tuttum. Saydım. Dakikada on iki.",
+      "On iki. İnsan o nabızla uyumaz. İnsan o nabızla ölür."
+    ],
+    "banished.alone": [
+      "Yalvarmıyorum. Sadece şunu söyleyeceğim.",
+      "Çantamdaki ampulleri masada bıraktım. Bir gün gerekirse kendin için kullan. Kendini ona bırakma."
+    ],
+    "banished.last": [
+      "[Eldivenlerini çıkarıp parmaklarına bakıyor. Morarmışlar.]",
+      "Erik'e yetişirim belki. Söz vermiştim.",
+      "[Sakin adımlarla karanlığa yürüyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne, ne iş yaparsın?",
+      "human": [
+        "June Halvorsen. Fort Nelson sağlık ocağında hemşireyim. Yirmi iki yıldır."
+      ],
+      "echo": [
+        "June Halvorsen. Fort Nelson sağlık ocağında hemşireyim."
+      ]
+    },
+    {
+      "q": "Arabana ne oldu?",
+      "human": [
+        "Buzda kaydı, hendeğe girdi. Ön teker hâlâ havada dönüyor olmalı."
+      ],
+      "echo": [
+        "Arabam Prophet River yolunda hendeğe girdi. Ben iyiyim, sanırım."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Kayıtlarda adın nasıl geçer?",
+      "human": [
+        "Halvorsen. Ama eski kayıtlarda kızlık soyadımla, Moe diye. Kocam ölünce değiştirmedim."
+      ],
+      "echo": [
+        "June Halvorsen. Kayıtlarda. Fort Nelson."
+      ],
+      "telling": true,
+      "when": "door"
+    },
+    {
+      "q": "Kocan bu kanaldan seni hangi saatte arardı?",
+      "human": [
+        "Akşam yedide. Her akşam yedide. Yirmi beş yıl boyunca, bir gün bile şaşmadan."
+      ],
+      "echo": [
+        "Bu kanalı kocamdan biliyorum. Yani... eskiden bilirdim. Eskiden."
+      ],
+      "telling": true,
+      "when": "radio"
+    },
+    {
+      "q": "Ellerini göster. Eldivenlerini çıkar.",
+      "human": [
+        "[Eldivenini dişleriyle çeker. Parmak uçları mosmor.] Yeter mi? Hissetmiyorum bile."
+      ],
+      "echo": [
+        "[Eldivenini yavaşça çıkarır. Elleri bembeyaz, pürüzsüz.] Yeter mi?"
+      ],
+      "act": "show_hands"
+    },
+    {
+      "q": "Neden yürüyerek geldin?",
+      "human": [
+        "Araba kaydı. Telsizden kimse cevap vermedi. Işığınızdan başka bir şey görmedim."
+      ],
+      "echo": [
+        "Yürüdüm. Işığı gördüm."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Tam olarak neredesin?",
+      "human": [
+        "Arabanın yanında. Yolun kuzey tarafı, sağımda üstü karlı büyük bir kaya var."
+      ],
+      "echo": [
+        "Prophet River yolunda. Hendekte. Hendekteyim."
+      ]
+    },
+    {
+      "q": "Yanında başka biri var mı?",
+      "human": [
+        "Yok. Ben ve bir soğutucu çanta."
+      ],
+      "echo": [
+        "Yanımda bir çocuğun ilacı var. Başka kimse yok. Henüz."
+      ]
+    },
+    {
+      "q": "Bu kanalı nereden biliyorsun?",
+      "human": [
+        "Kocam pilottu. Bu frekans... evimizin frekansıydı."
+      ],
+      "echo": [
+        "Bu kanalı kocamdan biliyorum. Sen de biliyorsun artık."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Bu kulede yalnız mısın? Gerçekten yalnız mı?",
+      "answers": [
+        {
+          "a": "Evet, yalnızım.",
+          "reply": "Bunu yüksek sesle söyleme. Dışarıda dinleyen bir şey var.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır, içeride başkaları da var.",
+          "reply": "İyi. Kalabalık iyidir. Ya da... kimin kim olduğuna bağlı.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bunu neden soruyorsun?",
+          "reply": "Çünkü yalnız bir sesi taklit etmek kolaydır. Erik öyle derdi.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Bu gece telsizde benim sesimi duydun mu?",
+      "answers": [
+        {
+          "a": "Evet, seni duydum.",
+          "reply": "...Ben bu gece telsizi hiç açmadım.",
+          "suspicion": 1
+        },
+        {
+          "a": "Hayır, duymadım.",
+          "reply": "İyi. O zaman benimki ilk ses.",
+          "suspicion": 0
+        },
+        {
+          "a": "Duyduysam ne olur?",
+          "reply": "O zaman kapıyı açmadan önce iki kere düşün. Ben de düşünürdüm.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ]
 }

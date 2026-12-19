@@ -67,16 +67,18 @@ namespace Yanki.Scenario
         };
 
         /// <summary>
-        /// Per-hand calibration. Humanoid IK rotations use the avatar's normalised hand frame, which
-        /// differs per rig; instead of guessing it, the first frame leaves the hand rotation to the
-        /// animation, measures where the fingers actually point, and derives the conversion.
+        /// Per-hand grip. IK only places the wrist; the hand bone is then turned directly, using the
+        /// rig's own finger layout (measured once in hand space), so no avatar-specific IK frame
+        /// has to be guessed.
         /// </summary>
         private struct HandState
         {
-            public bool probing, ready;
-            public Quaternion probeGoal;
-            public Quaternion boneToGoal;
             public Vector3 rim;
+            public Vector3 knuckles;  // wanted wrist-to-knuckle direction (world)
+            public Vector3 topward;   // wanted index-side direction, round the rim towards twelve
+            public bool measured;
+            public Vector3 fingerLocal; // wrist to middle knuckle, in hand space
+            public Vector3 sideLocal;   // little knuckle to index knuckle, in hand space
         }
 
         private Animator animator;
@@ -135,8 +137,8 @@ namespace Yanki.Scenario
             if (fitToSeat && !seated) FitToSeat();
             if (steeringWheel != null)
             {
-                Calibrate(LeftFingers, HumanBodyBones.LeftHand, ref leftHand);
-                Calibrate(RightFingers, HumanBodyBones.RightHand, ref rightHand);
+                AlignHand(LeftFingers, HumanBodyBones.LeftHand, ref leftHand);
+                AlignHand(RightFingers, HumanBodyBones.RightHand, ref rightHand);
                 CurlFingers(LeftFingers, HumanBodyBones.LeftHand, HumanBodyBones.LeftThumbProximal, leftHand.rim);
                 CurlFingers(RightFingers, HumanBodyBones.RightHand, HumanBodyBones.RightThumbProximal, rightHand.rim);
             }
@@ -153,9 +155,21 @@ namespace Yanki.Scenario
             seated = true;
         }
 
-        /// <summary>Rim point for one hand; side = -1 left, +1 right.</summary>
+        /// <summary>
+        /// +1 if the rim's local +X points to the driver's right, -1 if it points to their left
+        /// (depends on how the wheel was rotated in the cab). Keeps the left hand on the left half
+        /// of the rim instead of the hands crossing over.
+        /// </summary>
+        private float SideSign()
+        {
+            Vector3 rimRight = steeringWheel.TransformDirection(Vector3.right);
+            return Vector3.Dot(rimRight, transform.right) >= 0f ? 1f : -1f;
+        }
+
+        /// <summary>Rim point for one hand; side = -1 left, +1 right (driver's left and right).</summary>
         private Vector3 RimPoint(float side, out Vector3 radialOut, out Vector3 axis)
         {
+            side *= SideSign();
             float a = gripAngle * Mathf.Deg2Rad;
             Vector3 local = new Vector3(side * Mathf.Sin(a), 0f, Mathf.Cos(a));
             radialOut = steeringWheel.TransformDirection(local).normalized;
@@ -170,40 +184,39 @@ namespace Yanki.Scenario
             Vector3 wrist = rim + axis * wristOffset.x + radialOut * wristOffset.y;
             animator.SetIKPositionWeight(goal, handWeight);
             animator.SetIKPosition(goal, wrist);
+            // The hand's rotation is set on the bone in LateUpdate (AlignHand), not through IK.
+            animator.SetIKRotationWeight(goal, 0f);
 
-            if (!state.ready)
-            {
-                // Probe frame: keep the animated hand rotation and remember it.
-                state.probeGoal = animator.GetIKRotation(goal);
-                state.probing = true;
-                animator.SetIKRotationWeight(goal, 0f);
-                return;
-            }
-
-            // Knuckles reach forward over the rim and slightly in; the index side points round the rim
-            // towards twelve o'clock.
-            Vector3 knuckles = (-axis * 0.7f - radialOut * 0.5f).normalized;
+            // A fist round the rim from the outside: the wrist sits behind it, the knuckles reach
+            // forward past its outer edge (palm facing the wheel centre) so the fingers curl in round
+            // the front of it; the index side points round the rim to twelve.
+            state.knuckles = (-axis * 0.8f + radialOut * 0.25f).normalized;
             float a = gripAngle * Mathf.Deg2Rad;
-            Vector3 topward = steeringWheel.TransformDirection(new Vector3(-side * Mathf.Cos(a), 0f, Mathf.Sin(a))).normalized;
-            Quaternion desired = Quaternion.LookRotation(knuckles, topward);
-            animator.SetIKRotationWeight(goal, handWeight * 0.9f);
-            animator.SetIKRotation(goal, desired * state.boneToGoal);
+            float rimSide = side * SideSign();
+            state.topward = steeringWheel.TransformDirection(new Vector3(-rimSide * Mathf.Cos(a), 0f, Mathf.Sin(a))).normalized;
         }
 
-        /// <summary>After the probe frame: measure the hand and work out the goal rotation that gives a wanted pose.</summary>
-        private void Calibrate(HumanBodyBones[][] fingers, HumanBodyBones handBone, ref HandState state)
+        /// <summary>Turns the hand bone (about the wrist the IK placed) into the grip.</summary>
+        private void AlignHand(HumanBodyBones[][] fingers, HumanBodyBones handBone, ref HandState state)
         {
-            if (!state.probing || state.ready) return;
+            if (state.knuckles.sqrMagnitude < 0.5f) return;
             Transform hand = animator.GetBoneTransform(handBone);
-            Transform index = animator.GetBoneTransform(fingers[0][0]);
-            Transform middle = animator.GetBoneTransform(fingers[1][0]);
-            Transform little = animator.GetBoneTransform(fingers[3][0]);
-            if (hand == null || index == null || middle == null || little == null) return;
-            Quaternion measured = Quaternion.LookRotation(middle.position - hand.position, index.position - little.position);
-            // measured = probeGoal * K  =>  goal for a wanted frame D is D * inverse(K).
-            state.boneToGoal = Quaternion.Inverse(measured) * state.probeGoal;
-            state.ready = true;
-            state.probing = false;
+            if (hand == null) return;
+            if (!state.measured)
+            {
+                Transform index = animator.GetBoneTransform(fingers[0][0]);
+                Transform middle = animator.GetBoneTransform(fingers[1][0]);
+                Transform little = animator.GetBoneTransform(fingers[3][0]);
+                if (index == null || middle == null || little == null) return;
+                // Knuckle positions relative to the wrist do not change with the pose.
+                state.fingerLocal = hand.InverseTransformDirection(middle.position - hand.position).normalized;
+                state.sideLocal = hand.InverseTransformDirection(index.position - little.position).normalized;
+                state.measured = true;
+            }
+            Quaternion rigFrame = Quaternion.LookRotation(state.fingerLocal, state.sideLocal);
+            Quaternion wanted = Quaternion.LookRotation(state.knuckles, state.topward);
+            Quaternion target = wanted * Quaternion.Inverse(rigFrame);
+            hand.rotation = Quaternion.Slerp(hand.rotation, target, handWeight);
         }
 
         private void SetFoot(AvatarIKGoal goal, Vector3 position)

@@ -317,6 +317,160 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "Karar verdin. Saygı duyarım. Ama sana usta gözüyle bir şey söyleyeyim.",
+      "Jeneratörün yakıtı her gece iki parmak düşüyor. Kimse kullanmazken. {other} geceleri yatağında değil.",
+      "Ben yalancıyı tanırım, evlat. Dokuz yıl yalancılarla yattım. İçerideki iyi yalan söylüyor. Fazla iyi."
+    ],
+    "banished.alone": [
+      "Karar verdin. Saygı duyarım.",
+      "Jeneratöre dikkat et. Işık giderse karanlıkta tek başına kalma. Feneri yanından ayırma."
+    ],
+    "banished.last": [
+      "[Ceketinin yakasını kaldırıyor. Kapıya son bir kez bakıyor.]",
+      "Walter Dunn. Gerçek adım. Biri bilsin istedim.",
+      "[Ağır adımlarla ormana yürüyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Pruitt. Walt Pruitt."
+      ],
+      "echo": [
+        "Pruitt. Walt Pruitt."
+      ]
+    },
+    {
+      "q": "Nereye gidiyordun?",
+      "human": [
+        "Kuzeye. Bir kampta iş var. Detay vermem."
+      ],
+      "echo": [
+        "Kuzeye. Bir yön verin yeter. Gerisini ben hallederim."
+      ]
+    },
+    {
+      "q": "Sikanni kampında ustabaşının adı ne?",
+      "human": [
+        "Kowalski. Polak. Bir kulağı duymaz, bağırarak konuşursun."
+      ],
+      "echo": [
+        "Ustabaşı... iyi biri. Kamptaki herkes iyi."
+      ],
+      "telling": true
+    },
+    {
+      "q": "Ellerindeki yaralar ne?",
+      "human": [
+        "Kırk yıl testere. Parmak saymak istersen dokuz buçuk."
+      ],
+      "echo": [
+        "Yara yok. Bak. [Elleri tertemiz.]"
+      ],
+      "act": "show_hands"
+    },
+    {
+      "q": "Hiç hapis yattın mı?",
+      "human": [
+        "[Gözleri kısılır.] Bu kapıyla ne ilgisi var?"
+      ],
+      "echo": [
+        "[Duraksamadan] Hayır."
+      ]
+    },
+    {
+      "q": "Kibritin ıslaktı dedin. Nasıl ısındın?",
+      "human": [
+        "Isınmadım. Yürüdüm. Yürüyen adam donmaz, duran donar."
+      ],
+      "echo": [
+        "Kibritim ıslak. Ateş yok."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Kamyonun nerede kaldı?",
+      "human": [
+        "Orman yolunda, otuz dördüncü kilometre. Ön dingil gitti. Hendekte yan yatıyor."
+      ],
+      "echo": [
+        "Yolda. Kamyon yolda kaldı."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kibritin neden ıslak?",
+      "human": [
+        "Kamyonun tabanı su aldı. Kutu orada kalmış. Aptallık."
+      ],
+      "echo": [
+        "Kibritim ıslak. Ateş yok."
+      ]
+    },
+    {
+      "q": "Kaç gündür yoldasın?",
+      "human": [
+        "Üç. Belki dört."
+      ],
+      "echo": [
+        "Bilmiyorum. Söyle sen."
+      ]
+    },
+    {
+      "q": "Yaralı mısın?",
+      "human": [
+        "Hayır. Kaburgam biraz sızlıyor, o kadar."
+      ],
+      "echo": [
+        "Yaralı değilim."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "İsimlere güvenir misin, operatör?",
+      "answers": [
+        {
+          "a": "Evet, isim insanın kendisidir.",
+          "reply": "Öyle mi. [Kısa bir gülüş.] İsimler değişir. İnsan değişmez.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır, isim sadece bir kelime.",
+          "reply": "Doğru. Önemli olan ne yaptığın.",
+          "suspicion": -1
+        },
+        {
+          "a": "Neden soruyorsun?",
+          "reply": "Hiç. Bir adam, adının yanlış olduğu için kapıda kalmasın diye.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Burada kaç gece kaldın? Uyuyabiliyor musun?",
+      "answers": [
+        {
+          "a": "Uyuyorum, merak etme.",
+          "reply": "Ben uyuyamıyorum. Ormanın sesi tanıdık geliyor.",
+          "suspicion": 0
+        },
+        {
+          "a": "Pek uyuyamıyorum.",
+          "reply": "İyi. Uyanık kal. Burada uyuyan uyanmıyor gibi.",
+          "suspicion": 0
+        },
+        {
+          "a": "Sana ne?",
+          "reply": "Haklısın. Bana ne.",
+          "suspicion": 1
+        }
+      ]
+    }
+  ]
 }

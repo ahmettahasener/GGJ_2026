@@ -319,6 +319,156 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "Dostum! Dostum, aç! Ben Benny'yim! Kızımın adı Lily, doğum günü Cumartesi. Bak, biliyorum. Ben benim!",
+      "Dinle... {other} dün gece kapının dibinde oturuyordu. Kimseyle değil. Kapıyla konuşuyordu.",
+      "Neden içeride o var da ben dışarıdayım? Ha? Söyle bana!"
+    ],
+    "banished.alone": [
+      "Dostum! Aç! Ben Benny'yim, yemin ederim!",
+      "Şimdi yalnız mı kalacaksın? Bu kulede? Kimse yalnız sağ çıkmadı buradan, bilmiyor musun?"
+    ],
+    "banished.last": [
+      "[Alnını kapının camına dayıyor. Nefesi camı buğuluyor.]",
+      "Cumartesi... Lily'ye söyle. Babası yoldaydı de. Hep yoldaydı.",
+      "[Kolunu göğsüne bastırıp ağaçlara doğru yürüyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Benny Szabo. Kartal İki. Kamyoncuyum."
+      ],
+      "echo": [
+        "Benny Szabo, Kartal İki."
+      ]
+    },
+    {
+      "q": "Tırına ne oldu?",
+      "human": [
+        "Makas attı. Dorse yattı, kabin hendekte."
+      ],
+      "echo": [
+        "Tır makas attı, dorse yattı, ben iyiyim."
+      ],
+      "when": null
+    },
+    {
+      "q": "Kızına doğum günü için ne aldın?",
+      "human": [
+        "Whitehorse'tan bir müzik kutusu. Üstünde dans eden bir ayı var. Kamyonda kaldı."
+      ],
+      "echo": [
+        "Kızımın doğum gününe yetişmem lazım. Söz verdim."
+      ],
+      "telling": true,
+      "when": "radio"
+    },
+    {
+      "q": "Kolundaki ne? Neden tutuyorsun?",
+      "human": [
+        "[Kolunu arkasına saklar.] Bir şey değil. Hendekte çarptım."
+      ],
+      "echo": [
+        "Kolum mu? Bir şey yok. Bak. [Kolu kımıldamıyor.]"
+      ],
+      "act": "clutch_arm",
+      "echoAct": "show_hands"
+    },
+    {
+      "q": "CB'de son konuştuğun kişi kimdi?",
+      "human": [
+        "Bir otostopçu... yani, otostopçuyu almadan önce, Kara Ayı lakaplı biri."
+      ],
+      "echo": [
+        "Sen. Seninle konuştum. Az önce."
+      ]
+    },
+    {
+      "q": "Tırında ne taşıyordun?",
+      "human": [
+        "Konserve, alet, bir de...",
+        "Cumartesi sekiz yaşına girecek kızım için bir müzik kutusu. Üstünde dans eden bir ayı var."
+      ],
+      "echo": [
+        "Yük. Ağır yük. Tır devrildi."
+      ],
+      "telling": true,
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kabinde ısıtıcı çalışıyor mu?",
+      "human": [
+        "Mazot bitene kadar. Bir saat kaldı belki."
+      ],
+      "echo": [
+        "Kabinde kalırsam donacağım."
+      ]
+    },
+    {
+      "q": "Kızının adı ne?",
+      "human": [
+        "Ilona. Dokuz yaşına giriyor."
+      ],
+      "echo": [
+        "Kızım. Kızımın doğum günü."
+      ]
+    },
+    {
+      "q": "Yolda başka araç gördün mü?",
+      "human": [
+        "Bir otostopçu vardı. Aldım. Sonra... sonra indi."
+      ],
+      "echo": [
+        "Hayır. Yol bomboş. Kimse yok."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Senin de çocuğun var mı, operatör?",
+      "answers": [
+        {
+          "a": "Var.",
+          "reply": "O zaman anlarsın. İnsan söz verince gider.",
+          "suspicion": -1
+        },
+        {
+          "a": "Yok.",
+          "reply": "Belki iyi. Bu dağda çocuk sahibi olmak korkutucu.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bunu neden soruyorsun?",
+          "reply": "Yolda bir adam benim kızımın adını biliyordu. Sadece CB'de söylemiştim. O yüzden.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Bir yara... bir ısırık insanı değiştirir mi sence?",
+      "answers": [
+        {
+          "a": "Hayır, sadece yaradır.",
+          "reply": "[Rahatlar.] Evet. Evet, sadece yara.",
+          "suspicion": -1
+        },
+        {
+          "a": "Değiştirebilir.",
+          "reply": "[Kolunu tutar.] Değiştiriyorsa ne yapacaksın bana?",
+          "suspicion": 1
+        },
+        {
+          "a": "Isırık mı? Göster.",
+          "reply": "...Hayır. Gerek yok. Unut gitsin.",
+          "suspicion": 1
+        }
+      ]
+    }
+  ],
+  "doorIdle": "clutch_arm"
 }

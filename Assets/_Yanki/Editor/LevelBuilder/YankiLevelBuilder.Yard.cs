@@ -15,7 +15,9 @@ namespace Yanki.EditorTools
         private static readonly Vector3 MastPos = new Vector3(17f, 0f, 12f);
         private static readonly Vector3 LampPostPos = new Vector3(-4.2f, 0f, -21f);
         private static readonly Vector3 FuelTankPos = new Vector3(11f, 0f, -2f);
-        private const float BoundaryRadius = 44f;
+        // Far enough out that the forest body (58 m) and the walk around it are inside the play area
+        // (the tower NavMesh reaches 70 m).
+        private const float BoundaryRadius = 68f;
         private static readonly Vector2 BoundaryCenter = new Vector2(0f, -2f);
 
         private static void BuildYard()
@@ -95,7 +97,7 @@ namespace Yanki.EditorTools
             var pileCol = pile.gameObject.AddComponent<BoxCollider>();
             pileCol.center = pile.InverseTransformPoint(root.TransformPoint(new Vector3(0f, 0.5f, -0.6f)));
             pileCol.size = new Vector3(3f, 1f, 0.6f);
-            AddTaskTarget(pile.gameObject, "woodpile", "Odun al");
+            // The stack is only scenery now: wood for the stove is split at the block.
 
             // Chopping block with the axe stuck in it, split logs around
             Vector3 block = root.TransformPoint(new Vector3(0.4f, 0f, 2.6f));
@@ -105,7 +107,8 @@ namespace Yanki.EditorTools
             axe.transform.rotation = Quaternion.Euler(0f, 30f, -28f);
             Prop("old_tyre", root, OnGround(root.TransformPoint(new Vector3(2.3f, 0f, 1.6f))) + Vector3.down * 0.05f, 70f, 1f, true, 1f);
             Prop("metal_jerrycan", root, OnGround(root.TransformPoint(new Vector3(-2.2f, 0f, 1.4f))), -40f, 1f, true, 1f);
-            AddTaskTarget(chop, "chop", "Odun kes");
+            AddTaskTarget(chop, "woodpile", "Odun kes");
+            ChopChore(chop, axe, root, block);
             for (int i = 0; i < 7; i++)
             {
                 Vector3 p = block + new Vector3(Random.Range(-1.2f, 1.2f), 0.06f, Random.Range(-1f, 1f));
@@ -137,6 +140,19 @@ namespace Yanki.EditorTools
             foreach (Vector2[] run in runs)
             {
                 Transform group = Group("FenceRun" + runIndex++, root);
+                // Not walkable along the whole run: people leave the yard through the gaps between runs.
+                for (int s = 0; s < run.Length - 1; s++)
+                {
+                    Vector3 a = OnGround(new Vector3(run[s].x, 0f, run[s].y));
+                    Vector3 b = OnGround(new Vector3(run[s + 1].x, 0f, run[s + 1].y));
+                    var block = new GameObject("FenceNavBlock");
+                    block.transform.SetParent(group, false);
+                    block.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(b - a));
+                    var volume = block.AddComponent<Unity.AI.Navigation.NavMeshModifierVolume>();
+                    volume.size = new Vector3(0.7f, 6f, Vector3.Distance(a, b) + 0.8f);
+                    volume.center = Vector3.zero;
+                    volume.area = 1;   // Not Walkable
+                }
                 var posts = new List<Vector3>();
                 for (int s = 0; s < run.Length - 1; s++)
                 {

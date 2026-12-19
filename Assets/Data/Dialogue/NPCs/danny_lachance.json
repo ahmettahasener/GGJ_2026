@@ -317,6 +317,162 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "Hayır hayır hayır, açın! Açın! Ben bir şey yapmadım!",
+      "Babamın sesini duydum, tamam mı? Bir kere! {other} da duyuyor, yemin ederim. Gece pencereye fısıldıyordu!",
+      "Bana neden inanmıyorsunuz? O içeride, ben dışarıdayım. Bu nasıl adalet?!"
+    ],
+    "banished.alone": [
+      "Açın! Lütfen! Ben bir şey yapmadım!",
+      "Babam ağaçların arasında bekliyor. Ama o babam değil. Biliyorum. Biliyorum!"
+    ],
+    "banished.last": [
+      "[Hıçkırıyor. Sonra birden susup ağaçlara bakıyor.]",
+      "...Baba? Sen misin?",
+      "[Ağaçların arasındaki karanlığa yürüyor. Sonra koşmaya başlıyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Danny. Danny Lachance. Roland Lachance'ın oğlu."
+      ],
+      "echo": [
+        "Danny. Danny Lachance."
+      ]
+    },
+    {
+      "q": "Baban nerede?",
+      "human": [
+        "Bilmiyorum. Dört gün önce tuzaklara gitti. Dönmedi."
+      ],
+      "echo": [
+        "Babam dört gün önce tuzaklara gitti ve dönmedi."
+      ]
+    },
+    {
+      "q": "Babanın tuzak hattı hangi nehir boyunca?",
+      "human": [
+        "Muskwa'nın kuzey kolu. Kırk iki tuzak. Onuncuyu ben kurdum, sekiz yaşındaydım."
+      ],
+      "echo": [
+        "Nehir... boyunca. Tuzaklar. Babam tuzaklara gitti."
+      ],
+      "telling": true
+    },
+    {
+      "q": "Kar motoruna ne oldu?",
+      "human": [
+        "Karbüratör dondu. Babam hep 'yakıtına alkol kat' derdi, katmadım."
+      ],
+      "echo": [
+        "Motor öldü. Şimdi bir kayanın dibindeyim."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Ormanda birinin sesini duydun mu?",
+      "human": [
+        "[Yutkunur.] Duydum. Babamın sesi gibiydi. Cevap vermedim. ...Bir kere verdim."
+      ],
+      "echo": [
+        "Duydum. Babamın sesini. Cevap verdim. Sen de verirdin."
+      ]
+    },
+    {
+      "q": "Neden sürekli arkana, ağaçlara bakıyorsun?",
+      "human": [
+        "[Yine dönüp bakar.] Babamın sesini duyar gibi oluyorum. Sürekli. Ağaçların arasından."
+      ],
+      "echo": [
+        "[Başını çevirip sana bakar. Bir daha hiç dönmez.] Bakmıyorum. Sana bakıyorum."
+      ],
+      "act": "look_back",
+      "echoAct": "stare"
+    },
+    {
+      "q": "Kaç gündür yürüyorsun?",
+      "human": [
+        "İki gece. Birini bir kayanın dibinde geçirdim, uyumadım."
+      ],
+      "echo": [
+        "İki gece. Ormanda."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kırmızı ışığı hangi yönde görüyorsun?",
+      "human": [
+        "Sol tarafımda, iki tepenin arasında. Yanıp sönüyor."
+      ],
+      "echo": [
+        "Kulenin kırmızı ışığını görüyorum. Görüyorum seni."
+      ]
+    },
+    {
+      "q": "Silahın var mı?",
+      "human": [
+        "Babamın tüfeği. Dört fişek kaldı."
+      ],
+      "echo": [
+        "Yok. Neden olsun ki?"
+      ]
+    },
+    {
+      "q": "Ne zamandır yürüyorsun?",
+      "human": [
+        "Dünden beri. Ayaklarımı hissetmiyorum."
+      ],
+      "echo": [
+        "Bilmiyorum. Uzun zamandır. Çok uzun zamandır."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Babamı gördün mü? Uzun boylu, kırmızı sakallı. Bu tarafa gelmiş olabilir.",
+      "answers": [
+        {
+          "a": "Hayır, görmedim.",
+          "reply": "...Tamam. Tamam. Belki yarın.",
+          "suspicion": 0
+        },
+        {
+          "a": "Gördüm sanırım, ormanda.",
+          "reply": "Nerede? Ne zaman? [Bir an sevinir, sonra yüzü düşer.] Konuştu mu seninle?",
+          "suspicion": 1
+        },
+        {
+          "a": "Baban muhtemelen öldü, Danny.",
+          "reply": "[Uzun süre susar.] Sesini dün gece duydum. Ölüler konuşmaz.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Sen de duyuyor musun? Geceleri. Pencerenin dışından.",
+      "answers": [
+        {
+          "a": "Evet, duyuyorum.",
+          "reply": "Demek deli değilim. Ya da ikimiz de deliyiz.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır, bir şey duymuyorum.",
+          "reply": "Şanslısın. Ya da yalan söylüyorsun.",
+          "suspicion": 1
+        },
+        {
+          "a": "Ne duyduğunu anlat.",
+          "reply": "Adımı. Babamın sesiyle. Ama babam bana hiç 'Daniel' demezdi.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ],
+  "doorIdle": "glance_trees"
 }

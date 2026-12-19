@@ -62,12 +62,34 @@
       "Kapı içeriden kilitliydi."
     ],
     "frozen.expelled": [
-      "Seni dışarı attıkları gece fırtına en sertindeydi.",
-      "Sabah kapı açıldığında içeride kimse yoktu. Dışarıda da."
+      "Seni kapı dışarı ettikleri gece fırtına en sertindeydi.",
+      "Baharda arama ekibi seni kuleden dört yüz metre ötede buldu. Yüzün kuleye dönüktü."
     ],
     "sleep.killed": [
       "Son gördüğün şey, tanıdığın bir yüzdü.",
       "Ya da tanıdığını sandığın."
+    ],
+    "axe": {
+      "killed": [
+        "Teknisyen ertesi sabah merkeze rapor verdi: operatör ortada yok.",
+        "Kütüğün yanında kar kırmızıydı. Baltası tertemizdi."
+      ]
+    },
+    "expelled.taken": [
+      "Seni dışarı attılar. Kapıyı içeriden açan onlar değildi.",
+      "Sabah kulede kimse yoktu. Ne içeride, ne dışarıda."
+    ],
+    "sleep.woke": [
+      "Onunla aynı çatının altında gözlerini kapadın.",
+      "Açtığında seni izliyordu. Ne zamandır izlediğini hiç bilemeyeceksin."
+    ],
+    "sleep.hunted": [
+      "Kule senin kulendi. Her kapısını, her basamağını biliyordun.",
+      "O da biliyordu."
+    ],
+    "chore.taken": [
+      "Yanına aldığın kişi, ormanda seninle yalnız kalmayı bekliyordu.",
+      "Sadece bunu bekliyordu."
     ]
   }
 }

@@ -17,7 +17,7 @@ namespace Yanki.Atmosphere
         [SerializeField, Range(0f, 1f)] private float masterVolume = 0.8f;
         [SerializeField] private float rumbleGain = 0.85f;
         [SerializeField] private float hissGain = 1.6f;
-        [SerializeField] private float howlGain = 0.9f;
+        [SerializeField] private float howlGain = 0.3f;
         [SerializeField] private float howlBaseFrequency = 320f;
         [SerializeField] private float indoorCutoff = 520f;
         [SerializeField] private float indoorSmoothing = 1.5f;
@@ -42,6 +42,7 @@ namespace Yanki.Atmosphere
         private volatile float storm;
         private volatile float gust;
         private volatile float indoor;
+        private volatile float duck = 1f;
 
         private float indoorTarget;
         private float sampleRate = 48000f;
@@ -85,6 +86,7 @@ namespace Yanki.Atmosphere
         private void Update()
         {
             indoor = Mathf.MoveTowards(indoor, indoorTarget, Time.deltaTime / Mathf.Max(0.05f, indoorSmoothing));
+            duck = Yanki.Core.AudioMix.Ambient;
         }
 
         private float White()
@@ -105,7 +107,7 @@ namespace Yanki.Atmosphere
             int frames = data.Length / channels;
             int usedChannels = Mathf.Min(channels, 2);
             float smoothing = 1f / (sampleRate * 0.25f);
-            float breathSmoothing = 1f / (sampleRate * 0.9f);
+            float breathSmoothing = 1f / (sampleRate * 3.5f);
 
             for (int i = 0; i < frames; i++)
             {
@@ -113,18 +115,18 @@ namespace Yanki.Atmosphere
                 smoothGust += (gust - smoothGust) * smoothing;
                 smoothIndoor += (indoor - smoothIndoor) * smoothing;
 
-                // The wind breathes: a new swell every 1.5-4 s, eased in.
+                // Slow swells every 5-11 s (short swells read as breathing, not wind).
                 breathTimer -= 1f / sampleRate;
                 if (breathTimer <= 0f)
                 {
-                    breathTimer = 1.5f + (White() * 0.5f + 0.5f) * 2.5f;
+                    breathTimer = 5f + (White() * 0.5f + 0.5f) * 6f;
                     float r = White() * 0.5f + 0.5f;
                     breathTarget = r * r;
                 }
                 breath += (breathTarget - breath) * breathSmoothing;
 
                 float s = smoothStorm;
-                float g = Mathf.Max(smoothGust, breath * s);
+                float g = Mathf.Max(smoothGust, breath * s * 0.45f);
                 float shelter = smoothIndoor;
                 // Thin shells (around 0.5) boom and whistle; open air and thick walls do not.
                 float shell = Mathf.Clamp01(shelter * (1f - shelter) * 4f);
@@ -146,7 +148,7 @@ namespace Yanki.Atmosphere
                 float howlAmp = howlGain * Mathf.Max(0f, s - 0.15f) * (0.25f + g * g * 1.4f);
                 float buffetAmp = buffetGain * shell * s * (0.15f + g * g * 1.6f);
                 float whistleAmp = whistleGain * shell * Mathf.Max(0f, s - 0.3f) * g;
-                float gain = masterVolume * Mathf.Lerp(1f, 0.5f, shelter * shelter);
+                float gain = masterVolume * Mathf.Lerp(1f, 0.3f, shelter * shelter) * duck;
 
                 for (int c = 0; c < channels; c++)
                 {

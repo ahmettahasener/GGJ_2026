@@ -97,6 +97,7 @@ namespace Yanki.Dialogue
         {
             SetGroup(choiceRoot, true);
             if (choicePrompt != null) choicePrompt.text = prompt ?? string.Empty;
+            EnsureButtons(options.Length);
 
             for (int i = 0; i < choiceButtons.Length; i++)
             {
@@ -109,6 +110,24 @@ namespace Yanki.Dialogue
                 choiceLabels[i].text = $"{i + 1}. {options[i]}";
                 choiceButtons[i].onClick.AddListener(() => onPicked?.Invoke(index));
             }
+        }
+
+        /// <summary>Door questions offer up to seven answers: clone the last button for the extra ones.</summary>
+        private void EnsureButtons(int count)
+        {
+            if (choiceButtons == null || choiceButtons.Length == 0 || choiceButtons.Length >= count) return;
+            var buttons = new System.Collections.Generic.List<Button>(choiceButtons);
+            var labels = new System.Collections.Generic.List<TMP_Text>(choiceLabels);
+            Button template = choiceButtons[choiceButtons.Length - 1];
+            while (buttons.Count < count)
+            {
+                Button copy = Instantiate(template, template.transform.parent);
+                copy.name = "Choice" + buttons.Count;
+                buttons.Add(copy);
+                labels.Add(copy.GetComponentInChildren<TMP_Text>(true));
+            }
+            choiceButtons = buttons.ToArray();
+            choiceLabels = labels.ToArray();
         }
 
         public void HideChoices()

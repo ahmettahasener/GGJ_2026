@@ -151,16 +151,42 @@ namespace Yanki.EditorTools
             // Taken from the porch, a little above it, so the figure stands against the snow.
             Vector3 shotFrom = OnGround(new Vector3(-8f, 0f, -22f)) + Vector3.up * 3.2f;
             ClearSightLine(shotFrom, figureBase);
-            GameObject figure = BuildPhotoFigure(figureBase);
-            Texture2D treeLine = RenderPhoto("Photo_TreeLine", shotFrom, figureBase + Vector3.up * 0.9f, 30f);
-            Object.DestroyImmediate(figure);
+            // The figure is the Echo itself (the same body the player meets later), posed for a moment.
+            GameObject figure = null;
+            EchoStalker echo = Object.FindFirstObjectByType<EchoStalker>();
+            Vector3 echoPos = Vector3.zero;
+            Quaternion echoRot = Quaternion.identity;
+            if (echo != null)
+            {
+                echoPos = echo.transform.position;
+                echoRot = echo.transform.rotation;
+                Vector3 toCamera = shotFrom - figureBase;
+                toCamera.y = 0f;
+                echo.transform.SetPositionAndRotation(figureBase, Quaternion.LookRotation(toCamera.normalized) * Quaternion.Euler(0f, 18f, 0f));
+                Animator pose = echo.GetComponentInChildren<Animator>();
+                if (pose != null)
+                {
+                    pose.Rebind();
+                    pose.Update(0f);
+                    pose.Update(0.7f);
+                }
+            }
+            else figure = BuildPhotoFigure(figureBase);
+            Texture2D treeLine = RenderPhoto("Photo_TreeLine", shotFrom, figureBase + Vector3.up * 1.1f, 26f, 1f);
+            if (figure != null) Object.DestroyImmediate(figure);
+            if (echo != null)
+            {
+                echo.transform.SetPositionAndRotation(echoPos, echoRot);
+                Animator pose = echo.GetComponentInChildren<Animator>();
+                if (pose != null) pose.Rebind();
+            }
             // 2) The tower on Thomas's first day.
             Vector3 towerShot = OnGround(new Vector3(-6f, 0f, -30f)) + Vector3.up * 1.7f;
             ClearSightLine(towerShot, new Vector3(0f, towerShot.y, -8f));
             Texture2D tower = RenderPhoto("Photo_Tower", towerShot, new Vector3(-0.5f, 5f, 0f), 44f);
 
             float desk = GroundFloor + 0.79f;
-            Photo(items, "Photo_TreeLine", treeLine, new Vector3(4.3f, desk, 10.65f), 200f,
+            Photo(items, "Photo_TreeLine", treeLine, new Vector3(5.45f, desk, 10.8f), 196f,
                 "Fotoğraf: ağaç hattı",
                 "Arkasında kurşun kalemle bir not var.",
                 "2 Kasım — ağaç hattı.\nÇektiğimde orada kimse yoktu.");
@@ -194,7 +220,7 @@ namespace Yanki.EditorTools
         }
 
         /// <summary>Renders the level from a viewpoint into an aged, grainy photo texture asset.</summary>
-        private static Texture2D RenderPhoto(string name, Vector3 from, Vector3 lookAt, float fov)
+        private static Texture2D RenderPhoto(string name, Vector3 from, Vector3 lookAt, float fov, float age = 0f)
         {
             const int w = 512, h = 400;
             var camGo = new GameObject("PhotoCamera");
@@ -240,9 +266,10 @@ namespace Yanki.EditorTools
                     c = Color.Lerp(c, sepia, 0.65f);
                     c = c * 0.9f + new Color(0.08f, 0.07f, 0.055f);
                     float dx = (x / (float)w - 0.5f) * 1.6f, dy = (y / (float)h - 0.5f) * 1.6f;
-                    float vignette = Mathf.Clamp01(1f - (dx * dx + dy * dy) * 0.55f);
-                    float grain = ((float)random.NextDouble() - 0.5f) * 0.09f;
+                    float vignette = Mathf.Clamp01(1f - (dx * dx + dy * dy) * Mathf.Lerp(0.55f, 0.95f, age));
+                    float grain = ((float)random.NextDouble() - 0.5f) * Mathf.Lerp(0.09f, 0.13f, age);
                     c = c * vignette + new Color(grain, grain, grain);
+                    if (age > 0f) c = Darkened(c, x, y, w, h, age);
                     px[y * w + x] = c;
                 }
             }
@@ -258,6 +285,36 @@ namespace Yanki.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>
+        /// Decades in a drawer: underexposed and browned, water stains with darker tide lines,
+        /// a few hairline scratches and a corner gone almost black.
+        /// </summary>
+        private static Color Darkened(Color c, int x, int y, int w, int h, float age)
+        {
+            float u = x / (float)w, v = y / (float)h;
+            c *= Mathf.Lerp(1f, 0.6f, age);
+            c = Color.Lerp(c, new Color(c.r * 0.95f + 0.02f, c.g * 0.82f + 0.01f, c.b * 0.6f), age * 0.7f);
+            float blot = Mathf.PerlinNoise(u * 4.2f + 13.1f, v * 3.4f + 2.7f);
+            float stain = Mathf.Clamp01((blot - 0.6f) * 9f);
+            float tide = Mathf.Clamp01(1f - Mathf.Abs(blot - 0.6f) * 60f);
+            c = Color.Lerp(c, new Color(c.r * 0.78f, c.g * 0.64f, c.b * 0.42f), stain * age);
+            c = Color.Lerp(c, new Color(0.16f, 0.1f, 0.05f), tide * 0.55f * age);
+            float corner = Mathf.Clamp01((u + (1f - v) - 1.45f) * 3f);
+            c = Color.Lerp(c, new Color(0.05f, 0.035f, 0.025f), corner * age);
+            // Scratches: thin near-vertical lines where the emulsion is gone.
+            // Two short, slanted, broken scratches (not even rain-like streaks).
+            float[,] lines = { { 0.31f, 0.18f, 0.62f, 0.22f }, { 0.74f, 0.45f, 0.9f, -0.35f } };   // x, v from, v to, slope
+            for (int i = 0; i < 2; i++)
+            {
+                float v0 = lines[i, 1], v1 = lines[i, 2];
+                if (v < v0 || v > v1) continue;
+                float sx = lines[i, 0] + (v - v0) * lines[i, 3] + Mathf.Sin(v * 23f + i) * 0.002f;
+                if (Mathf.Abs(u - sx) < 0.0009f && Mathf.PerlinNoise(v * 14f, i * 7f) > 0.38f)
+                    c = Color.Lerp(c, new Color(0.62f, 0.58f, 0.5f), 0.35f * age);
+            }
+            return c;
+        }
+
         /// <summary>A polaroid lying on a surface: the rendered picture, a white border, the caption written below.</summary>
         private static GameObject Photo(Transform parent, string name, Texture2D picture, Vector3 position, float yaw,
                                         string title, string description, string caption)
@@ -270,8 +327,10 @@ namespace Yanki.EditorTools
             Material photoMat = SaveMaterial("M_" + name, Shader.Find("Yanki/PropLit"), m =>
             {
                 m.SetTexture("_BaseMap", picture);
+                // Printed photos are matte and a little faded: a full-white base blew out under the inspect light.
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.72f, 0.7f, 0.66f));
                 m.SetFloat("_SnowAmount", 0f);
-                m.SetFloat("_Roughness", 0.5f);
+                m.SetFloat("_Roughness", 0.85f);
             });
             // Picture window in the upper part of the card (top of the photo towards local +z).
             GameObject image = LocalBox("Picture", root.transform, new Vector3(-0.047f, 0.0015f, -0.02f), new Vector3(0.047f, 0.0019f, 0.0535f), photoMat);

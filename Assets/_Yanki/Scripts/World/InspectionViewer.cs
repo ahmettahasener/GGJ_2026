@@ -33,10 +33,14 @@ namespace Yanki.World
         private Collider[] colliders;
         private bool[] colliderStates;
         private Quaternion held;           // item rotation relative to the camera
+        private Quaternion present;        // the item's presenting pose, before the player turns it
+        private float yaw;                 // turntable spin, degrees (mouse x)
+        private float pitch;               // tilt toward/away from the camera, degrees (mouse y), clamped
         private float distance;
         private float blend;               // 0 = in the world, 1 = in front of the camera
         private bool returning;
         private int startFrame;
+        private bool dragging;
         private AudioSource audioSource;
 
         private void Awake()
@@ -67,10 +71,14 @@ namespace Yanki.World
                 colliderStates[i] = colliders[i].enabled;
                 colliders[i].enabled = false;
             }
-            held = item.PresentRotation;
+            present = item.PresentRotation;
+            held = present;
+            yaw = 0f;
+            pitch = 0f;
             distance = item.ViewDistance;
             blend = 0f;
             returning = false;
+            dragging = false;
             startFrame = Time.frameCount;
 
             if (Game.Player != null) Game.Player.AddLock(this, PlayerLock.All);
@@ -98,11 +106,22 @@ namespace Yanki.World
 
             if (!returning && mouse != null)
             {
-                if (mouse.leftButton.isPressed)
+                // The cursor stays locked: a free cursor stopped the drag at the screen edge, and the
+                // jump when it re-locked spun the item. The click that picked the item up does not
+                // count as a drag; a new press does, and its first frame is skipped.
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                if (mouse.leftButton.wasPressedThisFrame && Time.frameCount > startFrame) dragging = true;
+                else if (!mouse.leftButton.isPressed) dragging = false;
+                else if (dragging)
                 {
-                    Vector2 delta = mouse.delta.ReadValue() * rotateSpeed;
-                    // Turn around the camera's axes, so dragging always feels the same way round.
-                    held = Quaternion.AngleAxis(-delta.x, Vector3.up) * Quaternion.AngleAxis(delta.y, Vector3.right) * held;
+                    Vector2 delta = Vector2.ClampMagnitude(mouse.delta.ReadValue() * rotateSpeed, 12f);
+                    // Turntable: spin about the screen's vertical, tilt about the screen's horizontal.
+                    // Two plain angles (no accumulated quaternion), so no roll creeps in and right
+                    // is always right.
+                    yaw -= delta.x;
+                    pitch = Mathf.Clamp(pitch + delta.y, -80f, 80f);
+                    held = Quaternion.AngleAxis(pitch, Vector3.right) * Quaternion.AngleAxis(yaw, Vector3.up) * present;
                 }
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.01f)
@@ -124,8 +143,8 @@ namespace Yanki.World
             if (overlay != null) overlay.alpha = eased;
             if (inspectLight != null)
             {
-                inspectLight.transform.position = view.position + view.up * 0.25f - view.right * 0.2f;
-                inspectLight.intensity = 1.3f * eased;
+                inspectLight.transform.position = view.position + view.up * 0.45f - view.right * 0.35f;
+                inspectLight.intensity = 0.35f * eased;
             }
 
             if (returning && blend <= 0f) Finish();

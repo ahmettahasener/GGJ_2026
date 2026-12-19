@@ -36,9 +36,11 @@ Material:
     - _AlphaClip: 0
     - _Cull: 2
     - _Cutoff: 0.5
+    - _MacroVariation: 0
     - _SnowAmount: 0.6
     - _SnowSharpness: 6
     - _SnowWorldScale: 0.35
+    - _Stochastic: 0
     - _UseVertexColor: 0
     - _VertexSnap: 0
     - _WindStrength: 0

@@ -21,7 +21,7 @@ namespace Yanki.Player
         [SerializeField] private float runStride = 1.15f;
         [SerializeField] private float runSpeed = 2.6f;
 
-        private static AudioClip[] snowWalk, snowRun, hardSteps;
+        private static AudioClip[] snowWalk, snowRun, hardSteps, woodWalk, woodRun, creaks;
         private AudioSource source;
         private Vector3 lastPosition;
         private float travelled;
@@ -95,8 +95,10 @@ namespace Yanki.Player
                     gain *= 0.8f;
                     break;
                 default:
-                    clip = woodStep != null ? woodStep : Pick(hardSteps);
-                    pitch *= running ? 1.08f : 0.96f;
+                    // Boards: synthesized heel-and-toe knocks, now and then the recorded step or a creak.
+                    clip = woodStep != null && Random.value < 0.25f ? woodStep : Pick(running ? woodRun : woodWalk);
+                    pitch *= running ? 1.04f : 0.97f;
+                    if (Random.value < 0.12f && creaks != null) source.PlayOneShot(Pick(creaks), gain * 0.5f);
                     break;
             }
             source.pitch = pitch;
@@ -113,13 +115,26 @@ namespace Yanki.Player
 
         private Surface Probe()
         {
-            if (!Physics.Raycast(transform.position + Vector3.up * 0.4f, Vector3.down, out RaycastHit hit, 1.2f, ~0, QueryTriggerInteraction.Ignore))
-                return Surface.Snow;
-            if (hit.collider is TerrainCollider || hit.collider.GetComponentInParent<SnowSurface>() != null) return Surface.Snow;
-            var renderer = hit.collider.GetComponent<Renderer>();
+            // The player's pivot is the middle of its capsule; NPC pivots are at their feet.
+            // Cast from above either and take the first hit that is not this body.
+            Vector3 origin = transform.position + Vector3.up * 1f;
+            bool indoor = InteriorVolume.InsulationAt(transform.position) > 0.3f;
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 2.8f, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit best = default;
+            float bestDistance = float.MaxValue;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider.transform.IsChildOf(transform.root)) continue;
+                if (hit.distance < bestDistance) { bestDistance = hit.distance; best = hit; }
+            }
+            if (best.collider == null) return indoor ? Surface.Wood : Surface.Snow;
+            if (best.collider is TerrainCollider || best.collider.GetComponentInParent<SnowSurface>() != null)
+                return indoor ? Surface.Wood : Surface.Snow;
+            Renderer renderer = best.collider.GetComponent<Renderer>();
+            if (renderer == null) renderer = best.collider.GetComponentInParent<Renderer>();
             string name = renderer != null && renderer.sharedMaterial != null ? renderer.sharedMaterial.name : string.Empty;
             if (name.Contains("Concrete") || name.Contains("Foundation") || name.Contains("Metal")) return Surface.Hard;
-            if (name.Contains("Outdoor") && InteriorVolume.InsulationAt(transform.position) <= 0.01f) return Surface.Snow;   // snowy steps
+            if (!indoor && (name.Contains("Outdoor") || name.Contains("Snow") || name.Length == 0)) return Surface.Snow;   // snowy steps, yard
             return Surface.Wood;
         }
 
@@ -136,6 +151,80 @@ namespace Yanki.Player
                 snowRun[i] = Crunch("SnowRun" + i, 0.22f, 1.2f, 2100 + i * 41);
             }
             for (int i = 0; i < 4; i++) hardSteps[i] = Scuff("Hard" + i, 3100 + i * 13);
+            woodWalk = new AudioClip[5];
+            woodRun = new AudioClip[5];
+            for (int i = 0; i < 5; i++)
+            {
+                woodWalk[i] = Board("WoodWalk" + i, 0.8f, 4100 + i * 17);
+                woodRun[i] = Board("WoodRun" + i, 1.15f, 5100 + i * 19);
+            }
+            creaks = new AudioClip[3];
+            for (int i = 0; i < 3; i++) creaks[i] = BoardCreak("Creak" + i, 6100 + i * 7);
+        }
+
+        /// <summary>
+        /// A step on old floorboards: the heel knocks the board (a hollow ~140 Hz body and a woody
+        /// ~450 Hz/1.1 kHz knock), the toe follows ~80 ms later, softer. No hiss: boards are not snow.
+        /// </summary>
+        private static AudioClip Board(string name, float force, int seed)
+        {
+            const int rate = 44100;
+            int n = (int)(rate * 0.32f);
+            var data = new float[n];
+            var random = new System.Random(seed);
+            float toe = 0.07f + (float)random.NextDouble() * 0.03f;
+            float body = 130f + (float)random.NextDouble() * 30f;
+            float knockF = 420f + (float)random.NextDouble() * 80f;
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float heelEnv = Mathf.Exp(-t * 32f);
+                float tt = Mathf.Max(0f, t - toe);
+                float toeEnv = t >= toe ? Mathf.Exp(-tt * 45f) * 0.45f : 0f;
+                float hollow = Mathf.Sin(2f * Mathf.PI * body * t) * (heelEnv + toeEnv * 0.6f);
+                float knock = Mathf.Sin(2f * Mathf.PI * knockF * t) * (Mathf.Exp(-t * 70f) + (t >= toe ? Mathf.Exp(-tt * 90f) * 0.5f : 0f)) * 0.5f;
+                float ring = Mathf.Sin(2f * Mathf.PI * 1120f * t) * Mathf.Exp(-t * 120f) * 0.15f;
+                float noise = (float)(random.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.12f;
+                float scuff = lp * (Mathf.Exp(-t * 50f) + toeEnv) * 0.25f;
+                data[i] = Mathf.Clamp((hollow * 0.8f + knock + ring + scuff) * force * 0.6f, -1f, 1f);
+            }
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>A short board creak under the weight (stick-slip ringing a low wooden mode).</summary>
+        private static AudioClip BoardCreak(string name, int seed)
+        {
+            const int rate = 44100;
+            int n = (int)(rate * 0.45f);
+            var data = new float[n];
+            var random = new System.Random(seed);
+            double y1 = 0, y2 = 0;
+            float f = 260f + (float)random.NextDouble() * 120f;
+            double r = System.Math.Exp(-System.Math.PI * 60.0 / rate);
+            float next = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float shape = Mathf.Sin(Mathf.PI * t / 0.45f);
+                float x = 0f;
+                next -= 1f / rate;
+                if (next <= 0f) { x = shape; next = 1f / Mathf.Lerp(18f, 55f, shape) * (0.8f + (float)random.NextDouble() * 0.4f); }
+                double c = 2.0 * r * System.Math.Cos(2.0 * System.Math.PI * f * (1f + 0.08f * t) / rate);
+                double y = c * y1 - r * r * y2 + x;
+                y2 = y1;
+                y1 = y;
+                data[i] = (float)y;
+            }
+            float peak = 0.0001f;
+            foreach (float v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
+            for (int i = 0; i < n; i++) data[i] = data[i] / peak * 0.6f;
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         /// <summary>Snow: compacting crackle (dense, then thinning) over a muffled heel thump.</summary>

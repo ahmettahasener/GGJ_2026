@@ -19,6 +19,8 @@ namespace Yanki.Scenario.Days
         {
             PlaceResidents();
             yield return Wait(1f);
+            // The morning after someone was turned away: the technician and his axe (once a run).
+            yield return TechnicianAxeChaseIfDue();
 
             NpcRecord echo = World.Echo;
             if (echo != null && DeathPolicy.IsEchoSettled(World) && World.ResidentCount > 1)
@@ -37,23 +39,32 @@ namespace Yanki.Scenario.Days
                     if (Cast != null) Cast.Hide(echo.id);
                     yield return Think("day7.empty");
                     yield return DoTask("search_tower");
+                    if (Scares != null) yield return Scares.Hit(1f);
                     yield return Think("day7.body");
                     yield return Chase(false, 10f, new Ref<bool>());
                     yield break;
                 }
 
                 yield return DoTask("search_tower");
+                if (Scares != null) yield return Scares.Hit(1f);
                 yield return Think("day7.body");
                 foreach (string id in Residents) yield return NpcSay(id, "react.body", Name(victim));
-                yield return ExpelChoice(true);
+                yield return EveningRound(true);
             }
             else
             {
-                if (Residents.Count > 0) yield return InterrogationRound();
-                else yield return DoorVisit(World.NextVisitor(), false, new Ref<bool>());
+                // Someone stood in the doorway while the player slept.
+                if (Residents.Count > 0)
+                {
+                    string watcher = echo != null ? echo.id : Residents[Random.Range(0, Residents.Count)];
+                    yield return WatcherAtTheDoor(watcher);
+                    yield return InterrogationRound();
+                }
+                yield return DoorVisitsDue();
+                if (Residents.Count == 0) yield return DoorVisit(World.NextVisitor(), false, new Ref<bool>());
                 yield return RadioCall(World.NextVisitor());
                 yield return DoTask("light_stove");
-                yield return ExpelChoice(false);
+                yield return EveningRound();
             }
 
             yield return Think("bed.prompt");

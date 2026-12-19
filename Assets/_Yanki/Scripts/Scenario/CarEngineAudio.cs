@@ -74,6 +74,9 @@ namespace Yanki.Scenario
         private readonly Grain[] grains = new Grain[3];
         private int nextGrain;
         private float thumpEnv, thumpPhase, thumpFreq, thumpTimer = 1f;
+        private volatile int crankSamples;
+        private float crankPhase, whinePhase;
+        private Svf crankFilter;
 
         private void Awake()
         {
@@ -99,6 +102,32 @@ namespace Yanki.Scenario
 
         /// <summary>Starts or stops the engine (fades over a second or so).</summary>
         public void SetRunning(bool running) => targetOn = running ? 1f : 0f;
+
+        /// <summary>The starter motor turning the engine over for a moment, before it catches.</summary>
+        public void Crank(float seconds = 1.1f) => crankSamples = (int)(seconds * sampleRate);
+
+        /// <summary>
+        /// Heard from outside (the sheriff arriving or leaving): placed at the truck, fading with
+        /// distance and muffled by walls. Inside the cab it is all around the player.
+        /// </summary>
+        public void SetOutside(bool outside)
+        {
+            AudioSource source = GetComponent<AudioSource>();
+            if (outside)
+            {
+                Yanki.Atmosphere.AudioOcclusion.Attach(source, 5f, 160f);
+                source.spread = 70f;
+            }
+            else
+            {
+                source.spatialBlend = 0f;
+                var occluder = GetComponent<Yanki.Atmosphere.AudioOcclusion>();
+                if (occluder != null) occluder.enabled = false;
+                var lowPass = GetComponent<AudioLowPassFilter>();
+                if (lowPass != null) lowPass.cutoffFrequency = 22000f;
+                source.volume = 1f;
+            }
+        }
 
         private float White()
         {
@@ -201,7 +230,21 @@ namespace Yanki.Scenario
                 // ---- air over the body
                 float rush = air.Process(white, Coefficient(450f + 500f * speed01), 0.8f) * airGain * speed01 * speed01;
 
-                float common = engineOut + thump + rush;
+                // ---- starter: a geared whine and the engine turning over in uneven chugs
+                float crank = 0f;
+                if (crankSamples > 0)
+                {
+                    crankSamples--;
+                    crankPhase += 4.2f / sampleRate;
+                    if (crankPhase >= 1f) crankPhase -= 1f;
+                    whinePhase += (310f + 40f * Mathf.Sin(crankPhase * 6.2831853f)) / sampleRate;
+                    if (whinePhase >= 1f) whinePhase -= 1f;
+                    float chug = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(crankPhase * 6.2831853f)), 3f);
+                    float whine = Mathf.Sin(whinePhase * 6.2831853f) * 0.12f;
+                    crank = (crankFilter.Process(white, Coefficient(260f), 0.7f) * 1.6f * chug + whine * (0.5f + 0.5f * chug)) * 0.8f;
+                }
+
+                float common = engineOut + thump + rush + crank;
                 float left = (common + roarBandL * roarAmp * 2f + crunchL * crunchGain) * masterVolume;
                 float right = (common + roarBandR * roarAmp * 2f + crunchR * crunchGain) * masterVolume;
                 left /= 1f + Mathf.Abs(left);

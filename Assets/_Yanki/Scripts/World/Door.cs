@@ -8,14 +8,16 @@ namespace Yanki.World
 {
     /// <summary>
     /// A hinged door the player opens and closes (E / click). The entrance door follows the
-    /// story rules: from inside it only opens while a task sends the player outside or a
-    /// scripted visit is at the door. From outside it always opens, so nobody gets stuck.
+    /// story rules: from inside it opens only on day 1 or while a task sends the player outside.
+    /// When someone knocks, the player talks to them through the glass panel; the door then opens
+    /// by script only if the player lets them in. From outside it always opens, so nobody gets stuck.
     /// Opening reports an Interact task event with the door id (e.g. "answer_door").
     /// </summary>
     public class Door : MonoBehaviour, IInteractable
     {
         private static readonly Dictionary<string, Door> registry = new Dictionary<string, Door>();
         private static readonly HashSet<object> entranceUnlocks = new HashSet<object>();
+        private static bool visitorWaiting;
 
         [SerializeField] private string doorId;
         [SerializeField] private Transform hinge;
@@ -26,6 +28,10 @@ namespace Yanki.World
         [SerializeField] private Vector3 insideDirection = Vector3.forward;
         [SerializeField] private float swingSeconds = 0.6f;
         [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip openClip;
+        [SerializeField] private AudioClip closeClip;
+        [SerializeField] private AudioClip lockedClip;
+        [SerializeField] private AudioClip knockClip;
 
         private Quaternion closedRotation;
         private float openAmount;
@@ -40,12 +46,17 @@ namespace Yanki.World
         {
             get
             {
+                if (isEntrance && EntranceBarred && !IsOpen) return "Sürgülü";
+                if (isEntrance && visitorWaiting && !IsOpen) return "Camdan bak";
                 if (IsOpen) return "Kapat";
                 return IsLockedForPlayer() ? "Kilitli" : "Aç";
             }
         }
 
         public bool CanInteract => hinge != null;
+
+        /// <summary>Where the door hangs (the hinge, in the frame; the component itself may sit elsewhere).</summary>
+        public Vector3 FramePosition => hinge != null ? hinge.position : transform.position;
 
         public static Door Find(string id) => id != null && registry.TryGetValue(id, out Door door) ? door : null;
 
@@ -57,8 +68,34 @@ namespace Yanki.World
 
         public static void ReleaseEntrance(object key) => entranceUnlocks.Remove(key);
 
+        private static readonly HashSet<object> entranceBars = new HashSet<object>();
+
+        /// <summary>
+        /// The entrance is bolted against the player from either side while the key object holds
+        /// it (thrown out, or someone thrown out begging to be let back in).
+        /// </summary>
+        public static void BarEntrance(object key)
+        {
+            if (key != null) entranceBars.Add(key);
+        }
+
+        public static void UnbarEntrance(object key) => entranceBars.Remove(key);
+
+        public static bool EntranceBarred => entranceBars.Count > 0;
+
+        /// <summary>
+        /// Someone is at the door: using the entrance from inside now means looking through the
+        /// glass (reports the door's Interact event) instead of opening it.
+        /// </summary>
+        public static void SetVisitorWaiting(bool waiting) => visitorWaiting = waiting;
+
         /// <summary>Drops scripted unlocks (scene reload, new run).</summary>
-        public static void ResetLocks() => entranceUnlocks.Clear();
+        public static void ResetLocks()
+        {
+            entranceUnlocks.Clear();
+            entranceBars.Clear();
+            visitorWaiting = false;
+        }
 
         private void Awake()
         {
@@ -76,16 +113,29 @@ namespace Yanki.World
 
         public void Interact()
         {
+            if (isEntrance && visitorWaiting && !IsOpen && !EntranceBarred)
+            {
+                if (Game.Tasks != null && !string.IsNullOrEmpty(doorId)) Game.Tasks.Report(TaskCompletion.Interact, doorId);
+                return;
+            }
+
             if (IsOpen)
             {
                 SetOpen(false);
                 return;
             }
 
+            if (isEntrance && EntranceBarred && !IsOpen)
+            {
+                if (Game.Dialogue != null && !Game.Dialogue.IsBusy) Game.Dialogue.ThinkNow("door.barred");
+                Play(lockedClip, 1f, 0.9f);
+                return;
+            }
+
             if (IsLockedForPlayer())
             {
                 if (Game.Dialogue != null && !Game.Dialogue.IsBusy) Game.Dialogue.ThinkNow("door.locked");
-                Knock(0.5f);
+                Play(lockedClip, 1f, 0.9f);
                 return;
             }
 
@@ -98,8 +148,22 @@ namespace Yanki.World
             float next = open ? 1f : 0f;
             if (Mathf.Approximately(next, target)) return;
             target = next;
-            Knock(open ? 0.8f : 1f);
+            if (open) Play(openClip, Random.Range(0.92f, 1.05f), 0.8f);
+            else StartCoroutine(CloseThud());
         }
+
+        /// <summary>
+        /// Swings open on its own, slowly (a scare). No latch click: the caller plays the creak, so
+        /// the sound can come from the scare mix rather than the door's own small source.
+        /// </summary>
+        public void OpenBySelf(float seconds)
+        {
+            if (target > 0.5f) return;
+            slowSwing = Mathf.Max(0.1f, seconds);
+            target = 1f;
+        }
+
+        private float slowSwing;
 
         /// <summary>Snaps without animation (day resets).</summary>
         public void SetOpenImmediate(bool open)
@@ -108,10 +172,35 @@ namespace Yanki.World
             Apply();
         }
 
+        /// <summary>
+        /// Signed distance of a point from the door frame along the inside direction: positive
+        /// inside the building, negative outside.
+        /// </summary>
+        public float SideOf(Vector3 point)
+        {
+            Vector3 inside = transform.TransformDirection(insideDirection).normalized;
+            Vector3 frame = hinge != null ? hinge.position : transform.position;
+            Vector3 d = point - frame;
+            d.y = 0f;
+            inside.y = 0f;
+            return Vector3.Dot(d, inside.normalized);
+        }
+
+        /// <summary>A point straight out from the middle of the frame, <paramref name="distance"/> metres outside.</summary>
+        public Vector3 OutsidePoint(Vector3 near, float distance)
+        {
+            Vector3 inside = transform.TransformDirection(insideDirection);
+            inside.y = 0f;
+            inside.Normalize();
+            return near - inside * (SideOf(near) + distance);
+        }
+
         private bool IsLockedForPlayer()
         {
             if (!isEntrance || Game.Tasks == null || Game.World == null) return false;
             if (entranceUnlocks.Count > 0 || Game.Tasks.HasOutdoorTask) return false;
+            // Day 1 is for looking around; after that the door stays shut unless a chore needs the yard.
+            if (Game.World.day <= 1) return false;
             if (Game.Flow != null && Game.Flow.Phase == GamePhase.Ending) return false;
 
             // Always let the player back in.
@@ -126,7 +215,9 @@ namespace Yanki.World
         private void Update()
         {
             if (Mathf.Approximately(openAmount, target)) return;
-            openAmount = Mathf.MoveTowards(openAmount, target, Time.deltaTime / Mathf.Max(0.05f, swingSeconds));
+            float swing = slowSwing > 0f ? slowSwing : swingSeconds;
+            openAmount = Mathf.MoveTowards(openAmount, target, Time.deltaTime / Mathf.Max(0.05f, swing));
+            if (Mathf.Approximately(openAmount, target)) slowSwing = 0f;
             Apply();
         }
 
@@ -137,11 +228,27 @@ namespace Yanki.World
             hinge.localRotation = closedRotation * Quaternion.Euler(0f, openAngle * eased, 0f);
         }
 
-        private void Knock(float pitch)
+        /// <summary>Someone knocking on this door (from outside). False if the door has no knock sound.</summary>
+        public bool PlayKnock(float volume = 1f)
         {
-            if (audioSource == null || audioSource.clip == null) return;
+            if (knockClip == null || audioSource == null) return false;
+            Play(knockClip, Random.Range(0.95f, 1.05f), volume);
+            return true;
+        }
+
+        private System.Collections.IEnumerator CloseThud()
+        {
+            // The latch catches when the leaf reaches the frame, not when it starts to swing.
+            Play(openClip, 0.75f, 0.35f);
+            yield return new WaitForSeconds(swingSeconds * 0.85f);
+            Play(closeClip != null ? closeClip : lockedClip, Random.Range(0.95f, 1.05f), 0.9f);
+        }
+
+        private void Play(AudioClip clip, float pitch, float volume)
+        {
+            if (audioSource == null || clip == null) return;
             audioSource.pitch = pitch;
-            audioSource.Play();
+            audioSource.PlayOneShot(clip, volume);
         }
 
 #if UNITY_EDITOR
@@ -153,6 +260,15 @@ namespace Yanki.World
             startOpen = open;
             isEntrance = entrance;
             insideDirection = insideLocal;
+        }
+
+        public void ConfigureAudio(AudioSource source, AudioClip open, AudioClip close, AudioClip locked, AudioClip knock)
+        {
+            audioSource = source;
+            openClip = open;
+            closeClip = close;
+            lockedClip = locked;
+            knockClip = knock;
         }
 #endif
     }

@@ -6,7 +6,7 @@
   "notes": "Gün 2'de kapıya gelir, kulede kalmaz. Önceki operatör Thomas Avery'yi tanımış. Ret edilirse gider; kabul edilirse telsiz odasında çalışırken konuşur, sonra ayrılır.",
   "lines": {
     "door.knock": [
-      "Bonjour! BC Tel, saha servisi! Lyle Benoit. Röle vericisi için bakım randevunuz vardı, merkez söylemedi mi?"
+      "[Kapının camında bir yüz. Gülümsüyor. Kar kirpiklerinde bile eriyip gitmiyor.] Bonjour! BC Tel, saha servisi! Lyle Benoit. Röle vericisi için randevumuz vardı. Merkez söylemedi mi? Söylemedi. Kimse kimseye bir şey söylemiyor."
     ],
     "door.answer.name": [
       "Lyle Benoit. Montreal'den. Burada üç yıldır çalışıyorum, ama hâlâ herkes bana 'Fransız' diyor."
@@ -18,38 +18,207 @@
       "Kanıt mı? Kimlik kartım var, kamyonetin kapısında BC Tel yazıyor. Bir de geçen ay bu kulede Thomas'la kahve içtim. Kahvesi berbattı. Bunu da yaz."
     ],
     "door.rejected": [
-      "Ah, sérieux? Peki, peki. Seni suçlamıyorum. Şerif herkese aynı şeyi söylüyor, değil mi?",
-      "Merkez sorarsa geldim, kapı kapalıydı dersin. Benim için fark etmez, mesai sayılıyor.",
-      "Bir şey söyleyeyim, sadece dostça: bu kulede yalnız kalmak... dikkat et. Au revoir."
+      "Ah. [Gülümsemesi kaybolmaz.] Sorun değil. Hiç sorun değil.",
+      "Merkez sorarsa geldim dersin. Ben de seni gördüm derim. Gördüm seni, operatör.",
+      "Au revoir. Yakında."
     ],
     "door.accepted": [
-      "Merci. Ayakkabılarımı çıkarayım mı? Yok, çıkarmayayım, bu yer buz gibi.",
-      "Telsiz odası ileride, değil mi? Biliyorum yolu, geçen ay geldim."
+      "Merci. [İçeri girerken ayakkabılarını silmez. Karları erimiyor.]",
+      "Telsiz odası ileride, değil mi? Biliyorum yolu. Her yolu biliyorum burada."
     ],
     "work.start": [
-      "[Vericinin arka kapağını açar.] Mon Dieu. Kim yaptı bunu? Çıkış katının ayarı sonuna kadar açılmış. Bu kule şu an Alaska'ya kadar duyuluyor.",
-      "Thomas mı yaptı bunu? Neden yapsın? Bunu yapan biri bütün bölgeye seslenmek istemiş."
+      "[Vericinin kapağını açar. Arkası sana dönük, ama başı... başı biraz fazla yana dönmüş, seni görüyor.] Mon Dieu. Kim yaptı bunu? Çıkış sonuna kadar açılmış.",
+      "Bu kule şu an Alaska'ya kadar duyuluyor. Herkes seni duyuyor. Her şey seni duyuyor. [Güler. Gülüşü bir an fazla sürer.]"
     ],
     "work.thomas": [
-      "Thomas'la geçen ay tanıştım. Sessiz adamdı, ama iyi. Masada karısının fotoğrafı vardı, Margaret.",
-      "Kulede üçüncü günüymüş galiba, bana bir şey anlattı. Kahve içerken, sanki hava durumundan bahseder gibi.",
+      "Thomas'la geçen ay tanıştım. Masada karısının fotoğrafı vardı, Margaret.",
       "'Dün gece camın dışında Margaret'i gördüm' dedi. 'Ama o değildi. Saçları yanlış taraftan ayrılmıştı.'",
-      "Ben güldüm. O gülmedi."
+      "[Sana döner. Gülümsüyor.] Ben güldüm. O gülmedi. Sence komik değil mi? Saçlar. Yanlış taraf."
     ],
     "work.stories": [
-      "Bak, ben buranın yabancısıyım. Montreal'de böyle hikayeler yok, bizde sadece trafik var.",
-      "Ama burada üç yıldır çalışıyorum ve her kasabada aynı hikayeyi duyuyorum. İnsan kılığına giren, telsizi dinleyen bir şey.",
-      "Bence zırva. Uzun kış, az güneş, fazla viski. İnsan aklı karanlıkta kendine arkadaş bulur."
+      "Her kasabada aynı hikâye. İnsan kılığına giren, telsizi dinleyen bir şey.",
+      "Bence zırva. Uzun kış, az güneş. [Bir süre hiç kıpırdamadan sana bakar.] Ama taklit etmek zor değil, biliyor musun? Bir insanı. Yeterince dinlersen."
     ],
     "work.advice": [
-      "Ama yine de bir şey söyleyeyim. Senin akıl sağlığın için, yaratıklar için değil.",
-      "Burada yalnız fazla kalma. Birileriyle konuş. Kendi sesini duymaktan sıkılınca başka seslerin gelmesi kolaylaşır.",
-      "Ve bu vericiyi normal ayara getirdim. Kimse tekrar açmasın. Bu kadar güçlü bir sesle kim bilir kimleri çağırırsın."
+      "Vericiyi normal ayara getirdim. Kimse tekrar açmasın.",
+      "Bir tavsiye: insanların yüzüne bak. Gözlerine değil, yüzüne. Yüz yorulur. Yorulmayan yüz... [Gülümser.] Neyse."
     ],
     "work.leave": [
-      "Bitti. Merkeze rapor vereceğim, sen de onaylarsın.",
-      "Yollar kapanmadan aşağı inmeliyim. Kamyonetin zincirleri takılı, sorun olmaz.",
-      "Kendine iyi bak, operatör. Bir dahaki bakımda kahveyi ben getiririm. À la prochaine."
+      "Bitti. Merkeze rapor vereceğim.",
+      "Yollar kapanmadan inmeliyim. Kamyonet aşağıda. [Kamyonet sesini hiç duymadın. Geldiğinde de duymamıştın.]",
+      "Kendine iyi bak, operatör. Kapıları say. À la prochaine."
+    ],
+    "axe.behind": [
+      "Bu kütük seni sevmiyor, operatör."
+    ],
+    "axe.better": [
+      "[Elinde bir balta var. Senin kütükteki baltandan büyük. Ağzı yeni bilenmiş.]",
+      "O balta odun kırmaz. Benimki iyi keser. Çok iyi keser. Bak."
+    ],
+    "axe.corpse": [
+      "Dün gece aşağıda, yolun kenarında birini buldum. {name}. Hatırladın mı?",
+      "Donmamıştı. Biri onu... açmıştı. Geyik gibi.",
+      "[Sırıtıyor. Dudakları fazla geriye çekilmiş. Dişleri fazla görünüyor.]",
+      "Kapıyı açsaydın yaşardı. Biliyorsun, değil mi? Sen öldürdün onu."
+    ],
+    "axe.come": [
+      "Koş istersen. Kar derin. Ben yorulmam, operatör. Hiç yorulmam."
+    ],
+    "axe.glass.laugh": [
+      "[Camın ardında duruyor. Gülüyor. Bir yerden sonra gülmeye benzemiyor.]"
+    ],
+    "axe.glass.threat": [
+      "Kapılar ne kadar dayanır sence, operatör?",
+      "Bu gece uyuyunca kapının öbür tarafında ben olacağım. Yarın gece de. Ondan sonraki gece de.",
+      "{name} da kapıyı çalmıştı. Kimse açmadı. Şimdi ben çalacağım."
+    ],
+    "axe.leave": [
+      "À la prochaine, operatör."
+    ],
+    "axe.q1": [
+      "Sana bir şey soracağım. Dürüst ol. Kaç kişiyi o kapıdan geri çevirdin?"
+    ],
+    "axe.r1": [
+      "Kurallar. [Gülüyor.] Thomas da kurallardan bahsederdi.",
+      "Kurallar onu kurtarmadı, değil mi? Kütüğün başında, tam burada bulmuştum onun eldivenini."
+    ],
+    "axe.q2": [
+      "{name} kapıyı çaldığında ne yapıyordun? Isınıyor muydun? Sobanın başında çay mı içiyordun?"
+    ],
+    "axe.r2": [
+      "Bilemezdin. Bilemezdin!",
+      "[Baltayı kütüğe saplıyor. Sapı titriyor.]",
+      "Ben de bilemem, operatör. Senin gerçekten sen olduğunu. Bunu hiç düşündün mü?"
+    ],
+    "axe.q3": [
+      "Gece uyuyabiliyor musun? Ben uyuyamıyorum. Kapıya her vurulduğunda kalkıyorum. Her seferinde. Ellerim kendiliğinden baltaya gidiyor."
+    ],
+    "axe.r3": [
+      "Konuşuyoruz zaten. [Bir adım daha yaklaşıyor.] Bak ne güzel konuşuyoruz.",
+      "Adımı biliyorsun. Ben de seninkini biliyorum. Merkez söyledi. Dosyanı da okudum. Kimse seni aramaz, operatör."
+    ],
+    "axe.q4": [
+      "Son soru. Acele etme, düşün.",
+      "Dışarıda donmak mı daha kötü, yoksa çabucak bitmesi mi?"
+    ],
+    "axe.verdict": [
+      "[Baltayı iki eliyle kavrıyor. Yüzündeki gülümseme bir anda siliniyor.]",
+      "{name} için kimse bir şey yapmadı. Merkez yapmadı. Polis yapmayacak.",
+      "Ben yapacağım. Burada, şimdi. Bir darbe. Söz veriyorum, ikincisine gerek kalmayacak."
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "[Gülümser. Gülümseme biraz fazla uzun sürer.] Lyle. Lyle Benoit. Bunu zaten biliyordun, değil mi? Biliyormuş gibi bakıyorsun."
+      ]
+    },
+    {
+      "q": "Neden buradasın?",
+      "human": [
+        "Verici. On bir gündür çok güçlü yayın yapıyor. Biri sesini duyurmak istemiş. [Kafasını hafifçe yana eğer.] Sen misin?"
+      ]
+    },
+    {
+      "q": "Kimliğini göster.",
+      "human": [
+        "[Kartı cama yapıştırır. Fotoğrafta da gülümsüyor. Aynı gülümseme.] BC Tel. Saha servisi. Fotoğrafı beğendin mi?"
+      ]
+    },
+    {
+      "q": "Thomas'ı tanır mıydın?",
+      "human": [
+        "Thomas. Evet. Kahvesi berbattı. Son görüşmemizde çok terliyordu, soğukta. Terleyen adama güvenmem. Sen terliyor musun?"
+      ]
+    },
+    {
+      "q": "Neden hiç göz kırpmıyorsun?",
+      "human": [
+        "[Bir saniye. İki. Sonra yavaşça kırpar.] Kırpıyorum. Bak. Rüzgârdan gözlerim sulanıyor, o kadar. Sen de kırpmıyorsun bu arada."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "En son ne zaman aynada kendine uzun uzun baktın?",
+      "answers": [
+        {
+          "a": "Bu sabah.",
+          "reply": "Ve gördüğün sendin, değil mi? Emin misin? [Gülümser.] Şaka. Şaka.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hatırlamıyorum.",
+          "reply": "Bak. Bu gece bak. Kendi yüzünü ezberle. Burada işe yarıyor.",
+          "suspicion": 0
+        },
+        {
+          "a": "Ne saçma bir soru.",
+          "reply": "Saçma sorular en iyileridir. Cevabı insanı ele verir.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Uyurken konuşur musun? Thomas konuşurdu. Benim adımı söylerdi.",
+      "answers": [
+        {
+          "a": "Hayır.",
+          "reply": "Nereden bileceksin? Uyuyorsun.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bilmiyorum.",
+          "reply": "Bir kayıt cihazı bırakayım mı? Sabah dinlersin. Bazen şaşırırsın.",
+          "suspicion": 0
+        },
+        {
+          "a": "Thomas seni nereden tanıyordu?",
+          "reply": "[Gülümsemesi hiç değişmez.] Herkes beni bir yerden tanır, operatör.",
+          "suspicion": 1
+        }
+      ]
+    },
+    {
+      "q": "Bu kulede kaç kapı var? Sayıyor musun?",
+      "answers": [
+        {
+          "a": "Sayıyorum.",
+          "reply": "İyi. Her gece say. Bir gün bir tane fazla çıkarsa... beni ara.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır.",
+          "reply": "Saymalısın. Ben her gittiğim yerde sayarım. Alışkanlık.",
+          "suspicion": 0
+        },
+        {
+          "a": "Neden sayayım?",
+          "reply": "Çünkü kapılar insanlar gibidir. Biri fazla olunca kimse fark etmez.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Gülümsemek yüzünü yoruyor mu? Benimkini hiç yormuyor.",
+      "answers": [
+        {
+          "a": "Yoruyor.",
+          "reply": "Garip. Bende tam tersi. Gülümsemeyince yoruluyorum.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hiç gülümsemem.",
+          "reply": "[Uzun bir sessizlik.] Bu çok yazık. Burada birinin gülümsemesi lazım.",
+          "suspicion": 0
+        },
+        {
+          "a": "Gülümsemeyi bırak artık.",
+          "reply": "[Gülümser.] Bırakıyorum. [Bırakmaz.]",
+          "suspicion": 1
+        }
+      ]
+    }
+  ]
 }

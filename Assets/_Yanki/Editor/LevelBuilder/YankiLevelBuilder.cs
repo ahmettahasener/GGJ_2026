@@ -44,6 +44,7 @@ namespace Yanki.EditorTools
             CreateTextures();
             CreateMaterials();
             BuildCharacterAssets();
+            SyncDialogueSources();
 
             RemoveOldLevel();
             levelRoot = new GameObject(LevelRootName).transform;
@@ -55,9 +56,25 @@ namespace Yanki.EditorTools
             BuildCar();
             BuildAtmosphere();
             WireGameplay();
+            BakeTowerNavMesh();
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             Debug.Log("[Yanki] Level built.");
+        }
+
+        /// <summary>Every JSON under Assets/Data/Dialogue feeds the dialogue database (new guests included).</summary>
+        private static void SyncDialogueSources()
+        {
+            var database = AssetDatabase.LoadAssetAtPath<Yanki.Dialogue.DialogueDatabase>("Assets/_Yanki/Data/DialogueDatabase.asset");
+            if (database == null) return;
+            var sources = new List<TextAsset>();
+            foreach (string guid in AssetDatabase.FindAssets("t:TextAsset", new[] { "Assets/Data/Dialogue" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (path.EndsWith(".json")) sources.Add(AssetDatabase.LoadAssetAtPath<TextAsset>(path));
+            }
+            database.SetSources(sources);
+            EditorUtility.SetDirty(database);
         }
 
         private static void EnsureFolders()
@@ -330,13 +347,22 @@ namespace Yanki.EditorTools
                 return new[] { min, max };
             };
 
-            Vector3[] glass = corners(c0, c1, y0, y1, 0.01f);
-            GameObject pane = Box("Glass", group, glass[0], glass[1], frost ? matGlass : matGlassClear, false);
-            if (pane != null)
-            {
-                pane.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var col = pane.AddComponent<BoxCollider>();
-            }
+            // A single two-sided quad: a box drew its tinted edges and both faces, which read as thick
+            // glass, and its world-space UVs striped the frost. The quad's UVs run 0..1 over the pane.
+            GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pane.name = "Glass";
+            Object.DestroyImmediate(pane.GetComponent<Collider>());
+            pane.transform.SetParent(group, false);
+            pane.transform.position = alongX
+                ? new Vector3((c0 + c1) * 0.5f, (y0 + y1) * 0.5f, fixedCoord)
+                : new Vector3(fixedCoord, (y0 + y1) * 0.5f, (c0 + c1) * 0.5f);
+            pane.transform.rotation = Quaternion.Euler(0f, alongX ? 0f : 90f, 0f);
+            pane.transform.localScale = new Vector3(c1 - c0, y1 - y0, 1f);
+            var paneRenderer = pane.GetComponent<MeshRenderer>();
+            paneRenderer.sharedMaterial = frost ? matGlass : matGlassClear;
+            paneRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var paneCollider = pane.AddComponent<BoxCollider>();
+            paneCollider.size = new Vector3(1f, 1f, 0.02f);
 
             Vector3[] f;
             f = corners(c0, c1, y0, y0 + frame, depth); Box("Sill", group, f[0], f[1], matTrim, false);
@@ -351,7 +377,7 @@ namespace Yanki.EditorTools
 
         /// <summary>Door frame plus a door leaf hinged on one side, opened by openAngle degrees.</summary>
         private static GameObject DoorLeaf(string name, Transform parent, bool alongX, float fixedCoord, Opening opening,
-                                           float baseY, float openAngle, Material leafMaterial)
+                                           float baseY, float openAngle, Material leafMaterial, bool glazed = false)
         {
             Transform group = Group(name, parent);
             float w = opening.width - 0.04f;
@@ -363,17 +389,69 @@ namespace Yanki.EditorTools
             hinge.position = alongX ? new Vector3(hingeCoord, baseY, fixedCoord) : new Vector3(fixedCoord, baseY, hingeCoord);
             hinge.rotation = Quaternion.Euler(0f, alongX ? 0f : -90f, 0f);
 
-            ProBuilderMesh leaf = ShapeGenerator.GenerateCube(PivotLocation.Center, new Vector3(w, h, 0.05f));
-            leaf.gameObject.name = "Leaf";
-            leaf.transform.SetParent(hinge, false);
-            leaf.transform.localPosition = new Vector3(w * 0.5f, h * 0.5f, 0f);
-            WorldUV(leaf);
-            leaf.SetMaterial(leaf.faces, leafMaterial);
-            leaf.ToMesh();
-            leaf.Refresh();
-            leaf.gameObject.AddComponent<BoxCollider>();
+            Transform leafRoot;
+            if (glazed)
+            {
+                // Lower panel, stiles and rails around a pane of glass: the visitor is seen through it.
+                leafRoot = new GameObject("Leaf").transform;
+                leafRoot.SetParent(hinge, false);
+                leafRoot.localPosition = new Vector3(w * 0.5f, h * 0.5f, 0f);
+                const float d = 0.025f, stile = 0.11f, rail = 0.12f;
+                float hw = w * 0.5f, hh = h * 0.5f, glassBottom = -hh + h * 0.5f;
+                LBox("LowerPanel", leafRoot, new Vector3(-hw, -hh, -d), new Vector3(hw, glassBottom, d), leafMaterial);
+                LBox("StileLeft", leafRoot, new Vector3(-hw, glassBottom, -d), new Vector3(-hw + stile, hh, d), leafMaterial);
+                LBox("StileRight", leafRoot, new Vector3(hw - stile, glassBottom, -d), new Vector3(hw, hh, d), leafMaterial);
+                LBox("TopRail", leafRoot, new Vector3(-hw + stile, hh - rail, -d), new Vector3(hw - stile, hh, d), leafMaterial);
+                LBox("MidBar", leafRoot, new Vector3(-0.015f, glassBottom, -d * 0.6f), new Vector3(0.015f, hh - rail, d * 0.6f), leafMaterial);
+                LBox("DoorGlass", leafRoot, new Vector3(-hw + stile, glassBottom, -0.004f), new Vector3(hw - stile, hh - rail, 0.004f), matGlassFrosted);
+                foreach (Collider c in leafRoot.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                var box = leafRoot.gameObject.AddComponent<BoxCollider>();
+                box.size = new Vector3(w, h, 0.05f);
+            }
+            else
+            {
+                // A four-panel door: stiles and rails framing recessed panels, each with a raised
+                // field, so it reads as a joiner's door from both sides (not a slab).
+                leafRoot = new GameObject("Leaf").transform;
+                leafRoot.SetParent(hinge, false);
+                leafRoot.localPosition = new Vector3(w * 0.5f, h * 0.5f, 0f);
+                const float d = 0.024f, stile = 0.105f, topRail = 0.11f, bottomRail = 0.2f, lockRail = 0.15f, muntin = 0.09f;
+                const float panelD = 0.011f, fieldD = 0.017f, fieldInset = 0.04f;
+                float hw = w * 0.5f, hh = h * 0.5f;
+                float lockY = -hh + h * 0.43f;
+                LBox("StileLeft", leafRoot, new Vector3(-hw, -hh, -d), new Vector3(-hw + stile, hh, d), leafMaterial);
+                LBox("StileRight", leafRoot, new Vector3(hw - stile, -hh, -d), new Vector3(hw, hh, d), leafMaterial);
+                LBox("TopRail", leafRoot, new Vector3(-hw + stile, hh - topRail, -d), new Vector3(hw - stile, hh, d), leafMaterial);
+                LBox("BottomRail", leafRoot, new Vector3(-hw + stile, -hh, -d), new Vector3(hw - stile, -hh + bottomRail, d), leafMaterial);
+                LBox("LockRail", leafRoot, new Vector3(-hw + stile, lockY - lockRail * 0.5f, -d), new Vector3(hw - stile, lockY + lockRail * 0.5f, d), leafMaterial);
+                LBox("MuntinLow", leafRoot, new Vector3(-muntin * 0.5f, -hh + bottomRail, -d), new Vector3(muntin * 0.5f, lockY - lockRail * 0.5f, d), leafMaterial);
+                LBox("MuntinHigh", leafRoot, new Vector3(-muntin * 0.5f, lockY + lockRail * 0.5f, -d), new Vector3(muntin * 0.5f, hh - topRail, d), leafMaterial);
+                float[][] panels =
+                {
+                    new[] { -hw + stile, -muntin * 0.5f, -hh + bottomRail, lockY - lockRail * 0.5f },
+                    new[] { muntin * 0.5f, hw - stile, -hh + bottomRail, lockY - lockRail * 0.5f },
+                    new[] { -hw + stile, -muntin * 0.5f, lockY + lockRail * 0.5f, hh - topRail },
+                    new[] { muntin * 0.5f, hw - stile, lockY + lockRail * 0.5f, hh - topRail },
+                };
+                for (int i = 0; i < panels.Length; i++)
+                {
+                    float[] r = panels[i];
+                    LBox("Panel" + i, leafRoot, new Vector3(r[0], r[2], -panelD), new Vector3(r[1], r[3], panelD), leafMaterial);
+                    LBox("Field" + i, leafRoot, new Vector3(r[0] + fieldInset, r[2] + fieldInset, -fieldD), new Vector3(r[1] - fieldInset, r[3] - fieldInset, fieldD), leafMaterial);
+                }
+                // Hinges on the hinge edge and a keyhole plate under the knob.
+                for (int i = 0; i < 2; i++)
+                {
+                    float y = i == 0 ? -hh + 0.25f : hh - 0.25f;
+                    LBox("HingePlate" + i, leafRoot, new Vector3(-hw - 0.004f, y - 0.06f, -d - 0.004f), new Vector3(-hw + 0.03f, y + 0.06f, d + 0.004f), matIron);
+                }
+                LBox("Escutcheon", leafRoot, new Vector3(hw - 0.105f, -0.2f, -d - 0.004f), new Vector3(hw - 0.055f, -0.08f, d + 0.004f), matBrass);
+                foreach (Collider c in leafRoot.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                var box = leafRoot.gameObject.AddComponent<BoxCollider>();
+                box.size = new Vector3(w, h, 0.05f);
+            }
 
-            GameObject knob = Cylinder("Knob", leaf.transform, Vector3.zero, 0.03f, 0.14f, 6, matBrass, Quaternion.Euler(90f, 0f, 0f));
+            GameObject knob = Cylinder("Knob", leafRoot, Vector3.zero, 0.03f, 0.14f, 6, matBrass, Quaternion.Euler(90f, 0f, 0f));
             knob.transform.localPosition = new Vector3(w * 0.5f - 0.08f, -0.05f, 0f);
 
             hinge.localRotation = hinge.localRotation * Quaternion.Euler(0f, openAngle, 0f);
@@ -401,11 +479,23 @@ namespace Yanki.EditorTools
         private static Light CeilingLamp(string name, Transform parent, Vector3 ceilingPoint, float intensity, float range, bool shadows = false)
         {
             Transform group = Group(name, parent);
-            Beam("Cord", group, ceilingPoint, ceilingPoint + Vector3.down * 0.3f, 0.015f, 0.015f, matMetalDark);
-            Cone("Shade", group, ceilingPoint + Vector3.down * 0.47f, 0.22f, 0.2f, 8, matMetalDark);
-            GameObject bulb = Box("Bulb", group, ceilingPoint + new Vector3(-0.05f, -0.57f, -0.05f), ceilingPoint + new Vector3(0.05f, -0.47f, 0.05f), matBulb, false);
+            // Ceiling rose, cord, an enamel dish shade with a rim, a round bulb hanging below it.
+            Cylinder("Rose", group, ceilingPoint + Vector3.down * 0.03f, 0.06f, 0.03f, 10, matMetalDark, Quaternion.identity);
+            Beam("Cord", group, ceilingPoint, ceilingPoint + Vector3.down * 0.34f, 0.012f, 0.012f, matMetalDark);
+            Cylinder("Socket", group, ceilingPoint + Vector3.down * 0.42f, 0.03f, 0.08f, 8, matBrass, Quaternion.identity);
+            Cone("Shade", group, ceilingPoint + Vector3.down * 0.5f, 0.26f, 0.13f, 14, matMetalDark);
+            Cylinder("ShadeRim", group, ceilingPoint + Vector3.down * 0.505f, 0.265f, 0.012f, 14, matChrome, Quaternion.identity);
+            var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bulb.name = "Bulb";
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            bulb.transform.SetParent(group, false);
+            bulb.transform.position = ceilingPoint + Vector3.down * 0.5f;
+            bulb.transform.localScale = new Vector3(0.08f, 0.1f, 0.08f);
+            bulb.GetComponent<MeshRenderer>().sharedMaterial = matBulb;
             bulb.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return PointLight("Light", group, ceilingPoint + Vector3.down * 0.65f, WarmLight, intensity, range, shadows);
+            // A faint, wide, shadowless fill lifts the corners (stands in for light bouncing off walls).
+            PointLight("Bounce", group, ceilingPoint + Vector3.down * 1.2f, WarmLight, intensity * 0.25f, range * 1.4f);
+            return PointLight("Light", group, ceilingPoint + Vector3.down * 0.62f, WarmLight, intensity * 1.25f, range, shadows);
         }
 
         private static readonly Color WarmLight = new Color(1f, 0.74f, 0.46f);

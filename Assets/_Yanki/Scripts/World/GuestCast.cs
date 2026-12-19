@@ -33,6 +33,8 @@ namespace Yanki.World
 
         [SerializeField] private List<Member> members = new List<Member>();
         [SerializeField] private List<Spot> spots = new List<Spot>();
+        [Tooltip("Hatchet a visitor carries in hand (props: axe in their dialogue file).")]
+        [SerializeField] private GameObject axePrefab;
 
         private readonly Dictionary<string, string> placedAt = new Dictionary<string, string>();
 
@@ -73,25 +75,45 @@ namespace Yanki.World
                 return;
             }
 
-            body.transform.SetPositionAndRotation(spot.point.position, spot.point.rotation);
+            // Residents walk between spots inside the tower; anyone else (or a body) is just placed.
+            var brain = body.GetComponent<ResidentBrain>();
+            // Anyone already standing in the scene walks there (inside on the NavMesh, outside on foot)
+            // unless it is too far to be a believable walk.
+            bool walk = brain != null && body.activeSelf && !spot.lying
+                        && Vector3.Distance(body.transform.position, spot.point.position) < 40f;
+            if (!walk) body.transform.SetPositionAndRotation(spot.point.position, spot.point.rotation);
             body.SetActive(true);
             placedAt[id] = spotName;
+            if (brain != null && !spot.lying)
+            {
+                brain.Scripted = !spotName.StartsWith("guest");
+                if (walk) brain.WalkTo(spot.point, spot.seated);
+                else brain.Warp(spot.point, spot.seated);
+            }
+
+            var agent = body.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null && spot.lying) agent.enabled = false;
 
             var corpse = body.GetComponent<CorpsePose>();
             if (spot.lying)
             {
                 // Pose the limbs while still upright at the spot, then lay the body on its back.
                 if (corpse == null) corpse = body.AddComponent<CorpsePose>();
-                if (!corpse.IsApplied) corpse.Apply();
+                if (!corpse.IsApplied)
+                {
+                    corpse.Apply();
+                    // A body on the floor here was killed: throat and chest dark with blood.
+                    corpse.Bloody(0.9f);
+                }
                 body.transform.SetPositionAndRotation(spot.point.position + spot.point.up * 0.1f,
                     spot.point.rotation * Quaternion.Euler(-90f, 0f, 0f));
             }
             else if (corpse != null) corpse.Restore();
 
             var animator = body.GetComponent<Animator>();
-            if (animator != null && animator.runtimeAnimatorController != null && animator.isActiveAndEnabled)
+            if (!walk && animator != null && animator.runtimeAnimatorController != null && animator.isActiveAndEnabled)
             {
-                animator.SetBool(SeatedHash, spot.seated);
+                animator.SetBool(SeatedHash, false);
                 animator.SetBool(TalkingHash, false);
                 animator.speed = 1f;
             }
@@ -131,12 +153,59 @@ namespace Yanki.World
             placedAt.Clear();
         }
 
+        /// <summary>Humans steam in the cold; the Echo does not.</summary>
+        public void SetBreath(string id, bool breathes)
+        {
+            GameObject body = Body(id);
+            if (body == null) return;
+            foreach (BreathVapor breath in body.GetComponentsInChildren<BreathVapor>(true)) breath.Suppressed = !breathes;
+        }
+
         public void SetTalking(string id, bool talking)
         {
             GameObject body = Body(id);
             if (body == null || !body.activeInHierarchy) return;
             var animator = body.GetComponent<Animator>();
             if (animator != null && animator.runtimeAnimatorController != null) animator.SetBool(TalkingHash, talking);
+        }
+
+        /// <summary>
+        /// Shows (or puts away) what this person carries, as listed in their dialogue file ("props").
+        /// Also gives them the acting component used at the door.
+        /// </summary>
+        public void SetProps(string id, bool on)
+        {
+            GameObject body = Body(id);
+            if (body == null || body.GetComponent<Animator>() == null) return;
+            var acting = body.GetComponent<GuestActing>();
+            if (acting == null)
+            {
+                if (!on) return;
+                acting = body.AddComponent<GuestActing>();
+            }
+            bool axe = false;
+            var db = Yanki.Core.Game.Dialogue != null ? Yanki.Core.Game.Dialogue.Database : null;
+            if (db != null && db.TryGetSpeaker(id, out Yanki.Dialogue.DialogueSpeaker speaker)) axe = speaker.Props.Contains("axe");
+            if (axe || !on) acting.HoldAxe(axePrefab, on && axe);
+            if (!on) acting.EndDoorWait();
+        }
+
+        /// <summary>Puts an axe in anyone's hand (the technician on the wood-chopping day).</summary>
+        public GuestActing GiveAxe(string id, bool on)
+        {
+            GameObject body = Body(id);
+            if (body == null || body.GetComponent<Animator>() == null) return null;
+            var acting = body.GetComponent<GuestActing>() ?? body.AddComponent<GuestActing>();
+            acting.HoldAxe(axePrefab, on);
+            return acting;
+        }
+
+        public GameObject AxePrefab => axePrefab;
+
+        public Transform SpotPoint(string spotName)
+        {
+            Spot spot = spots.Find(s => s.name == spotName);
+            return spot != null ? spot.point : null;
         }
 
         public Vector3 SpotPosition(string spotName)
@@ -153,6 +222,8 @@ namespace Yanki.World
         }
 
         public void AddMember(string id, GameObject body) => members.Add(new Member { id = id, body = body });
+
+        public void SetAxePrefab(GameObject prefab) => axePrefab = prefab;
 
         public void AddSpot(string name, Transform point, bool seated = false, bool lying = false) =>
             spots.Add(new Spot { name = name, point = point, seated = seated, lying = lying });

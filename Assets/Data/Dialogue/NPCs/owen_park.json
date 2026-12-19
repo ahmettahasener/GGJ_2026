@@ -1,0 +1,289 @@
+{
+  "id": "owen",
+  "name": "Owen Park",
+  "age": 23,
+  "occupation": "Jeoloji öğrencisi, arazi araştırması",
+  "trait": "student",
+  "attitude": "outsider",
+  "secret": "Araştırma ekibinden ayrıldı çünkü ekip lideri Dr. Haas bir gece çadıra iki kez girdi; ikincisi Haas değildi. Owen kaçarken Haas'ı (ya da onu) yalnız bıraktı.",
+  "redHerring": "Telsizin frekansını sürekli değiştirip ekibinin kanalını arıyor; kendi kendine koordinat okuyor.",
+  "doorQuestions": [
+    {
+      "q": "Adın ne?",
+      "human": [
+        "Owen Park. UBC, jeoloji. Yüksek lisans."
+      ],
+      "echo": [
+        "Owen Park. Jeoloji."
+      ]
+    },
+    {
+      "q": "Ekibin nerede?",
+      "human": [
+        "Liard'ın yukarısında, kampta. Ya da... kamp neredeyse orada."
+      ],
+      "echo": [
+        "Ekibim kampta. Hepsi kampta. İyiler."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Kampınız hangi dere üzerindeydi, örnek ne topluyordunuz?",
+      "human": [
+        "Grayling Deresi. Bazalt. Karot örnekleri, otuz santimlik. Sırtımda hâlâ üç tane var, çok ağır."
+      ],
+      "echo": [
+        "Bir dere. Taş topluyorduk. Taşlar."
+      ],
+      "telling": true
+    },
+    {
+      "q": "Neden ekibinden ayrıldın?",
+      "human": [
+        "Haas gece çadıra iki kere girdi. İkincisinde... o değildi. Kaçtım."
+      ],
+      "echo": [
+        "Ayrılmadım. Onlar beni gönderdi. Sana."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Telsizinde hangi kanalı arıyorsun?",
+      "human": [
+        "Kamp kanalı, on dokuz. Üç gündür cızırtı."
+      ],
+      "echo": [
+        "Bu kanal. Senin kanalın."
+      ]
+    },
+    {
+      "q": "Kimliğin ıslak dedin. Üstünde ne yazıyor?",
+      "human": [
+        "Owen Park, öğrenci numarası üç-dört-bir-bir... gerisi dağıldı. Fotoğrafta saçım daha uzun."
+      ],
+      "echo": [
+        "Adım. Owen Park. Yazıyor."
+      ],
+      "when": "door"
+    },
+    {
+      "q": "Telsizin ne zaman bitti?",
+      "human": [
+        "Dün akşam. Pil soğukta yarım saat dayanıyor, kimse söylemedi bunu bize."
+      ],
+      "echo": [
+        "Bitti. Sustu."
+      ],
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kaç kişiydiniz?",
+      "human": [
+        "Dört. Dr. Haas, Mei, Sandeep ve ben."
+      ],
+      "echo": [
+        "Hepimiz. Hepimiz buradayız."
+      ]
+    },
+    {
+      "q": "Koordinatını okuyabilir misin?",
+      "human": [
+        "Elli yedi derece kırk dakika kuzey... sonrası buz tuttu ekranda."
+      ],
+      "echo": [
+        "Okuyabilirim. Tekrar tekrar."
+      ]
+    },
+    {
+      "q": "Neden yalnızsın?",
+      "human": [
+        "Uzun hikâye. Kapıda anlatırım."
+      ],
+      "echo": [
+        "Yalnız değilim."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Aynı kişi aynı gece iki kez kapını çalsa, hangisini açarsın?",
+      "answers": [
+        {
+          "a": "İlkini.",
+          "reply": "Ben de ilkini açtım. İkincisi zaten içerideydi.",
+          "suspicion": 0
+        },
+        {
+          "a": "İkincisini.",
+          "reply": "Neden? ...Neden ikincisini?",
+          "suspicion": 1
+        },
+        {
+          "a": "Hiçbirini.",
+          "reply": "Akıllıca. Ben akıllı değildim.",
+          "suspicion": -1
+        }
+      ]
+    },
+    {
+      "q": "Kayaçlar sesi tutar mı sence? Yani... kaydeder mi?",
+      "answers": [
+        {
+          "a": "Saçma.",
+          "reply": "Haas da öyle derdi. Sonra kayadan sesini duydu.",
+          "suspicion": 0
+        },
+        {
+          "a": "Belki.",
+          "reply": "Bazalt manyetiktir. Kayıt bandı da öyle. Düşünmeye değer.",
+          "suspicion": 0
+        },
+        {
+          "a": "Neden soruyorsun?",
+          "reply": "Çünkü bu kule kayanın üstünde. Her şey kaydediliyor olabilir.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ],
+  "lines": {
+    "radio.call": [
+      "Kule? Kule, bu kanal açık mı? Owen Park, UBC jeoloji ekibi. Ekibimden ayrı düştüm. Liard'ın yukarısındayım.",
+      "Yürüyebilirim. Yönüm yok. Lütfen bir yön."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Owen. Cevap verin lütfen.",
+      "Kampı arıyorum, kanal on dokuz boş. Kule, siz oradasınız değil mi?"
+    ],
+    "radio.invited": [
+      "Tamam, tamam. Işığa doğru. Teşekkürler. Gerçekten."
+    ],
+    "radio.directed": [
+      "Kulübe... tamam. Haritaya işaretledim."
+    ],
+    "radio.cut": [
+      "Kule? Alo? ...Cızırtı."
+    ],
+    "bark.door.knock": [
+      "Owen. Jeoloji. Telsizde konuştuk."
+    ],
+    "door.uninvited": [
+      "Merhaba. Telsizim bitti, ışığınızı gördüm. Owen Park, UBC'den.",
+      "Soru sor, ne istersen. Kimliğim var ama ıslak."
+    ],
+    "door.accepted": [
+      "Teşekkürler. Bu taşları bir yere bırakabilir miyim?"
+    ],
+    "door.rejected": [
+      "Tamam. Tamam... Haklısın aslında."
+    ],
+    "arrival": [
+      "Burası kayanın üstünde, değil mi? Granit. İyi."
+    ],
+    "interrogate.who": [
+      "Öğrenci. Taş toplayan bir öğrenci."
+    ],
+    "interrogate.why": [
+      "Ekibimden kaçtım. Kaçmam gerekti."
+    ],
+    "interrogate.seen": [
+      "Dr. Haas. Kamptan uzakta, ağaçların arasında durup bana el sallıyordu. Kar ayakkabısı yoktu."
+    ],
+    "interrogate.secret": [
+      "Haas'ı orada bıraktım. Ya da Haas olmayan şeyi. Hangisini bıraktığımı bilmiyorum."
+    ],
+    "story.1": [
+      "Annem Seul'den geldi. Kar görmemişti. İlk karda balkonda üç saat durdu."
+    ],
+    "story.2": [
+      "Mei kampta hep şarkı söylerdi. Aynı şarkı. Sonra bir gece çadırın dışından aynı şarkıyı duydum, Mei içerideydi."
+    ],
+    "story.3": [
+      "Haas'ın sesini telsizde duydum dün gece. Kanal on dokuz. 'Owen, kampa dön.' Kampta telsiz yoktu, ben almıştım."
+    ],
+    "story.refuse": [
+      "Sonra. Belki."
+    ],
+    "companion.accept": [
+      "Tamam, gelirim. Ama önden sen yürü."
+    ],
+    "companion.refuse": [
+      "Hayır, burada kalayım."
+    ],
+    "bark.companion": [
+      "Bu kar katmanı yeni. Dikkat.",
+      "Burada kaya var, ses yapma."
+    ],
+    "bark.idle": [
+      "Kanal on dokuz... cızırtı.",
+      "Elli yedi kırk kuzey. Elli yedi kırk."
+    ],
+    "bark.window": [
+      "Orada biri el sallıyor. Haas gibi."
+    ],
+    "wood.shadow": [
+      "Kar ayakkabısı yoktu. Gördün mü? Yoktu."
+    ],
+    "bark.echo.slip": [
+      "Taşlar. Taş topluyorduk. Taşlar.",
+      "Mei'nin şarkısı... nasıldı?"
+    ],
+    "expel.plea": [
+      "Lütfen. Dışarıda beni çağıran biri var."
+    ],
+    "expel.reaction": [
+      "Peki. Kanal on dokuzu dinle. Ben orada olacağım. Belki."
+    ],
+    "accuse.other": [
+      "{other} gece telsizle konuşuyordu. Kanal on dokuz."
+    ],
+    "defend.other": [
+      "{other} gerçek. Nefesine baktım."
+    ],
+    "react.body": [
+      "Bu... Bu Haas'ın ceketine benziyor."
+    ],
+    "react.missing": [
+      "Sayıyı tutmuyor. Birisi eksik."
+    ],
+    "bark.react.noise": [
+      "Hey. Bunu duydun mu?",
+      "O ses... rüzgâr mıydı?"
+    ],
+    "banished.door": [
+      "Dur, dur, dur! Bir dakika! Lütfen!",
+      "Dr. Haas çadıra iki kez girdi. İkincisi o değildi. İkisinin de ellerine baktım. İkincisinin tırnakları yoktu.",
+      "{other} eldivenlerini hiç çıkarmıyor. Fark ettin mi? Ellerine bak. Sadece bak."
+    ],
+    "banished.alone": [
+      "Dur! Lütfen! Bir dakika!",
+      "Koordinatları masada bıraktım. Ekibin kampı. Sağ kalan varsa oradadır. Haas'ı orada bıraktım... ya da onu."
+    ],
+    "banished.last": [
+      "[Pusulasını çıkarıyor. İğne dönüp duruyor, hiçbir yöne yerleşmiyor.]",
+      "...Kuzey yok. Kuzey nerede?",
+      "[Pusulaya bakarak ağaçların arasına yalpalayarak yürüyor.]"
+    ],
+    "vote.against_player": [
+      "Verilere bakalım. Her gece bir kişi eksiliyor. Her gece telsizin başında aynı kişi var.",
+      "İstatistiksel olarak... sen. Üzgünüm. Ama rakamlar yalan söylemez."
+    ],
+    "echo.persuade": [
+      "{other}, bir saniye. Kayıt defterine baktım. Thomas'ın son notu ile bu adamın ilk notu aynı el yazısı.",
+      "Bu gece onu dışarıda bırakmamız gerek. Ben kapıyı tutarım."
+    ],
+    "duty.accept": {
+      "trust": [
+        "Anten mi? Sinyal yolunu ben de merak ediyordum. Giderim."
+      ],
+      "uneasy": [
+        "Giderim... yükseklik korkum var ama giderim."
+      ],
+      "suspicious": [
+        "Peki. Ama düşersem bu da istatistiğe girer."
+      ]
+    }
+  }
+}

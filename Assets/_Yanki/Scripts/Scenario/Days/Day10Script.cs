@@ -12,14 +12,18 @@ namespace Yanki.Scenario.Days
     {
         public override int Day => 10;
 
+        /// <summary>A point far down the road (south of the yard).</summary>
+        private static Vector3 ScareFar() => new Vector3(0f, 0f, -80f);
+
         public override IEnumerator Run()
         {
             if (Game.Weather != null) Game.Weather.TransitionTo(Atmosphere.WeatherKind.Overcast, 20f);
             NpcRecord echo = World.Echo;
             if (World.ResidentCount == 1 && echo != null)
             {
-                yield return EchoTakes();
-                yield return Die("deaths.sleep.killed");
+                // Alone in the tower with it through the night: the morning never comes.
+                yield return NightTerror.WakeToIt();
+                yield break;
             }
 
             PlaceResidents();
@@ -27,13 +31,16 @@ namespace Yanki.Scenario.Days
 
             if (EndingPolicy.IsBadEnding(World, Game.Flow != null ? Game.Flow.Balance.BadEndingThreshold : 3))
             {
+                // Sirens far down the road first, then the thought, then two officers walk up.
+                if (Scares != null) Scares.SoundAt(Yanki.Scenario.Scares.ScareSound.Siren, ScareFar(), 1f, 200f);
+                yield return Wait(2.5f);
                 yield return Think("day10.bad.sirens");
-                yield return AnswerDoor();
                 if (Cast != null)
                 {
-                    Cast.Show("officerA", "door");
-                    Cast.Show("officerB", "door2");
+                    Director.StartCoroutine(WalkUpToDoor("officerB", "door2"));
+                    yield return WalkUpToDoor("officerA", "door");
                 }
+                yield return AnswerDoor();
                 yield return Say("endings.badEnding.officers", "door");
                 yield return End(EndingType.Bad, "badEnding.credits");
             }

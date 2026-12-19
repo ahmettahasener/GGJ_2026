@@ -317,6 +317,155 @@
     ],
     "double.inside": [
       "[Misafirhaneden, çok sakin:] O benim sesim. Açma. Sakın açma."
+    ],
+    "banished.door": [
+      "Operatör. Sakin ol ve dinle. Mantıklı konuşacağım, çünkü vaktim yok.",
+      "Sinyal her gece 23:47'de geliyor. İçinde bu kulenin telsiz kayıtlarından sesler var. Senin sesin de.",
+      "{other} dün gece tam o saatte telsizin başındaydı. Frekansa bak. Benim bıraktığım yerde değil.",
+      "Bunu kanıtlayamam. Ama sen bak. Lütfen, sadece bak."
+    ],
+    "banished.alone": [
+      "Operatör. Dinle. Bant makarası çantamda değil, telsiz masasının altında. Dinle onu.",
+      "Kendi sesini duyacaksın. Hiç söylemediğin şeyleri söylerken."
+    ],
+    "banished.last": [
+      "[Bir süre camın önünde duruyor. Sonra saatine bakıyor.]",
+      "Yirmi üç kırk yedi. Telsizi kapat.",
+      "[Dönüp karın içinde yürüyor. Fenerinin ışığı ağaçların arasında küçülüyor.]"
     ]
-  }
+  },
+  "doorQuestions": [
+    {
+      "q": "Adın ve işin?",
+      "human": [
+        "Dr. Claire Ashdown. Atmosfer fizikçisi, UBC."
+      ],
+      "echo": [
+        "Dr. Claire Ashdown. British Columbia Üniversitesi."
+      ]
+    },
+    {
+      "q": "Meslektaşına ne oldu?",
+      "human": [
+        "Peter antenleri kontrole çıktı. Üç saat sonra telsizden sesi geldi, istasyonun içinden."
+      ],
+      "echo": [
+        "Meslektaşım Peter Lindqvist anten dizisini kontrol etmeye çıktı ve... dönmedi."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "İstasyonda kaç anten var?",
+      "human": [
+        "İki sıra halinde on altı dipol. Peter dördüncüyü kar çökertince baştan kurmuştu."
+      ],
+      "echo": [
+        "Antenler... bir dizi. Anten dizisi. Peter kontrol etmeye çıktı."
+      ],
+      "telling": true,
+      "when": "radio"
+    },
+    {
+      "q": "Neden bu kadar sakin konuşuyorsun?",
+      "human": [
+        "Panik bir ölçüm hatasıdır. Ben ölçmeye devam ediyorum. [Sesi bir an titrer.]"
+      ],
+      "echo": [
+        "Sakinim. Sakin olmak iyi. Sen de sakin ol."
+      ],
+      "act": "look_down",
+      "echoAct": "stare"
+    },
+    {
+      "q": "Sinyaller insan sesini taşıyabilir mi?",
+      "human": [
+        "Atmosfer sinyali tutar, geç bırakır. Fiziği var. Ama içindeki şey... onun fiziği yok."
+      ],
+      "echo": [
+        "Taşır. Her sesi. Seninkini de."
+      ]
+    },
+    {
+      "q": "İstasyonunuz ne ölçüyor?",
+      "human": [
+        "İyonosferdeki çok düşük frekanslı sinyaller. Kuzey ışıkları konuşur, biz dinleriz. Peter buna 'gökyüzünün dedikodusu' derdi."
+      ],
+      "echo": [
+        "Sinyaller. Sesler. Her şeyi."
+      ],
+      "telling": true,
+      "when": "door"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Kaç kilometre yürüdün?",
+      "human": [
+        "Altı, belki yedi. GPS'imiz yok, pusula var."
+      ],
+      "echo": [
+        "Kulenin altı kilometre batısı. Yaklaşık olarak."
+      ]
+    },
+    {
+      "q": "Peter'ı en son ne zaman duydun?",
+      "human": [
+        "Dün gece, istasyonun telsizinden. Ama o dışarıdaydı."
+      ],
+      "echo": [
+        "Peter... dönmedi."
+      ]
+    },
+    {
+      "q": "Bu frekansı neden kullanıyorsun?",
+      "human": [
+        "Acil kanal bu. Ama bizim istasyon bunu yıllardır dinliyor, başka sebeplerden."
+      ],
+      "echo": [
+        "Herkes bu frekansı kullanıyor. Herkes."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Telsiz geceleri kendi kendine cızırdıyor mu? Saat on bire doğru?",
+      "answers": [
+        {
+          "a": "Evet, cızırdıyor.",
+          "reply": "Kaydedebilir miyim? Lütfen. Bu çok önemli.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır, fark etmedim.",
+          "reply": "Etmezsin. Kulağın alışır. Benimki alışmadı.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bunu nereden biliyorsun?",
+          "reply": "Çünkü otuz yıldır aynı saatte geliyor. Ve her yıl biraz daha net.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Önceki operatör... Thomas. Kayıt tutar mıydı?",
+      "answers": [
+        {
+          "a": "Tutardı, masada defteri var.",
+          "reply": "Okuyabilir miyim? Bakalım ne duymuş.",
+          "suspicion": 0
+        },
+        {
+          "a": "Bilmiyorum.",
+          "reply": "Bulursan bana söyle.",
+          "suspicion": 0
+        },
+        {
+          "a": "Thomas'ı nereden tanıyorsun?",
+          "reply": "[Duraksar.] Adı... telsiz kayıtlarımızda geçiyor. Çok kez.",
+          "suspicion": 1
+        }
+      ]
+    }
+  ]
 }

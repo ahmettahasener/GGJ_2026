@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Yanki.Core;
 using Yanki.Tasks;
+using ScareSound = Yanki.Scenario.Scares.ScareSound;
 
 namespace Yanki.Scenario.Days
 {
@@ -16,6 +17,7 @@ namespace Yanki.Scenario.Days
 
         public override IEnumerator Run()
         {
+            StoryDay.ResetOnceScares();
             // Opening ride in the sheriff's car (player can only look around).
             CarIntroSequence intro = Object.FindFirstObjectByType<CarIntroSequence>();
             if (intro != null && intro.IsPrepared && !intro.HasPlayed) yield return intro.Play();
@@ -27,19 +29,45 @@ namespace Yanki.Scenario.Days
             ActiveTask rooms = Game.Tasks.StartTask("inspect_rooms");
             ActiveTask radio = Game.Tasks.StartTask("check_radio");
             ActiveTask notes = Game.Tasks.StartTask("read_notes");
-            ActiveTask yard = Game.Tasks.StartTask("inspect_yard");
+            // The yard: three places with something to see, each its own task.
+            ActiveTask shed = Game.Tasks.StartTask("inspect_woodshed");
+            ActiveTask outhouse = Game.Tasks.StartTask("inspect_outhouse");
+            ActiveTask tracks = Game.Tasks.StartTask("inspect_tracks");
+            ActiveTask basement = Game.Tasks.StartTask("inspect_basement");
+            bool upstairsDone = false;
             bool yardReacted = false;
             bool radioReacted = false;
             bool notesReacted = false;
+            bool watcherShown = false;
 
             yield return Think("day1.yard.go");
 
-            while (!rooms.IsFinished || !radio.IsFinished || !notes.IsFinished || !yard.IsFinished)
+            while (!rooms.IsFinished || !radio.IsFinished || !notes.IsFinished || !YardFinished(shed, outhouse, tracks)
+                   || (basement != null && !basement.IsFinished) || !upstairsDone)
             {
-                if (yard.IsCompleted && !yardReacted)
+                // The first thing seen: someone standing still between the trees, watching the yard.
+                if (!watcherShown && PlayerOutdoors(9f))
+                {
+                    watcherShown = true;
+                    if (Scares != null) yield return Scares.TreeFigure(38f, false, "event.treeWatcher.hint", "event.treeWatcher");
+                }
+
+                if (YardFinished(shed, outhouse, tracks) && !yardReacted)
                 {
                     yardReacted = true;
                     yield return Think("day1.yard.done");
+                }
+
+                // Down in the basement, both rooms seen: someone crosses the floor right above.
+                if (!upstairsDone && (basement == null || basement.IsFinished))
+                {
+                    upstairsDone = true;
+                    if (basement != null && basement.IsCompleted && Scares != null)
+                    {
+                        yield return Wait(2f);
+                        yield return Scares.FootstepsOverhead(new Vector3(-6.5f, 2.25f, 1.2f), new Vector3(-1.5f, 2.25f, 3.8f), 7);
+                        yield return Think("day1.upstairs.steps");
+                    }
                 }
 
                 if (radio.IsCompleted && !radioReacted)
@@ -57,16 +85,30 @@ namespace Yanki.Scenario.Days
                 yield return null;
             }
 
+            // The lookout's binoculars: scan the tree line. Someone is already looking back.
+            yield return Think("day1.binoculars");
+            bool peekDone = false;
+            if (Scares != null) Director.StartCoroutine(RunThen(Scares.BinocularPeek("day1.binoculars.after"), () => peekDone = true));
+            else peekDone = true;
+            yield return DoTemp("watch_forest", "Dürbünle orman sınırını gözetle", TaskCompletion.Interact, "binoculars", 1, 10f);
+            for (float t = 0f; t < 90f && !peekDone; t += Time.deltaTime) yield return null;
+
             // A broken call for help comes in; the player answers, nobody replies.
             yield return Wait(2f);
             yield return Radio("hq", "day1.unanswered");
             yield return DoTask("answer_radio");
             yield return Radio("hq", "day1.unanswered.afterPlayer");
+            // Under the static, breathing. Close. From the speaker on the desk.
+            if (Scares != null) Scares.SoundAtAnchor(ScareSound.Breath, "radio_desk", 0.9f);
+            yield return Wait(2.5f);
             yield return Think("day1.radio.noAnswer");
 
             yield return Wait(1.5f);
             yield return Think("day1.bed");
             yield return Think("bed.prompt");
         }
+
+        private static bool YardFinished(ActiveTask a, ActiveTask b, ActiveTask c)
+            => (a == null || a.IsFinished) && (b == null || b.IsFinished) && (c == null || c.IsFinished);
     }
 }

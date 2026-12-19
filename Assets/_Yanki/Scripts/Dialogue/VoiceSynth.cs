@@ -12,7 +12,7 @@ namespace Yanki.Dialogue
     [RequireComponent(typeof(AudioSource))]
     public class VoiceSynth : MonoBehaviour
     {
-        public enum Sound : byte { None, Vowel, Fricative, Plosive, Nasal, Liquid, Pause }
+        public enum Sound : byte { None, Vowel, Fricative, Plosive, Nasal, Liquid, Pause, LaughHa, LaughGap }
 
         private struct Phone
         {
@@ -59,6 +59,11 @@ namespace Yanki.Dialogue
         private volatile float volume;
         private volatile bool speaking;
         private volatile bool ending;
+        private volatile float laughLift = 1f;
+
+        /// <summary>Loudest recent output sample (decays); diagnostics and tests read it.</summary>
+        public float OutputPeak => outputPeak;
+        private volatile float outputPeak;
 
         private float sampleRate = 48000f;
         private uint rng = 0x1234567u;
@@ -97,10 +102,39 @@ namespace Yanki.Dialogue
             formantScale = Mathf.Clamp(1f + (pitch - 1f) * 0.55f, 0.85f, 1.2f);
             radio = overRadio;
             whisper = whispered;
+            laughLift = 1f;
             volume = lineVolume;
             lock (gate) pending.Clear();
             ending = false;
             speaking = true;
+            // The carrier stops if the dialogue UI was hidden (object disabled) since the last line.
+            AudioSource carrier = GetComponent<AudioSource>();
+            if (carrier != null && carrier.enabled && gameObject.activeInHierarchy && !carrier.isPlaying) carrier.Play();
+        }
+
+        /// <summary>
+        /// A laugh in the speaker's voice: breathy "ha" pulses that rise, then fall away. A woman's
+        /// laugh is lifted well above the speaker's pitch (the radio's "a woman laughs" moments).
+        /// Plays after whatever is queued, then the voice falls silent.
+        /// </summary>
+        public void Laugh(int pulses, bool female, float lineVolume, bool overRadio)
+        {
+            lock (gate)
+            {
+                for (int i = 0; i < pulses; i++)
+                {
+                    pending.Enqueue(new Phone { sound = Sound.LaughHa, vowel = (byte)i });
+                    pending.Enqueue(new Phone { sound = Sound.LaughGap, vowel = (byte)i });
+                }
+            }
+            laughLift = female ? 1.9f : 1.15f;
+            radio = overRadio;
+            whisper = false;
+            volume = lineVolume;
+            ending = true;
+            speaking = true;
+            AudioSource carrier = GetComponent<AudioSource>();
+            if (carrier != null && carrier.enabled && gameObject.activeInHierarchy && !carrier.isPlaying) carrier.Play();
         }
 
         /// <summary>Line fully shown: finish the sounds already queued, then fall silent.</summary>
@@ -217,6 +251,21 @@ namespace Yanki.Dialogue
                     noiseTarget = 0f;
                     eventSamplesLeft = (int)(ms * 30f);
                     break;
+                case Sound.LaughHa:
+                    targetFormants = Formants[e.vowel % 3 == 2 ? 1 : 0] * formantScale * (laughLift > 1.5f ? 1.12f : 1f);
+                    voicedTarget = 1f;
+                    noiseTarget = 0.35f;     // breathy
+                    noiseFreq = 1600f;
+                    // Up on the first pulses, then sliding down: the shape of a real laugh.
+                    intonationTarget = 0.28f - e.vowel * 0.055f;
+                    eventSamplesLeft = (int)(sampleRate * (0.085f + (e.vowel % 2) * 0.02f));
+                    return;
+                case Sound.LaughGap:
+                    voicedTarget = 0f;
+                    noiseTarget = 0.18f;     // the "h" of the next ha
+                    noiseFreq = 1400f;
+                    eventSamplesLeft = (int)(sampleRate * (0.055f + e.vowel * 0.006f));
+                    return;
                 case Sound.Pause:
                     voicedTarget = 0f;
                     noiseTarget = 0.02f;
@@ -229,6 +278,7 @@ namespace Yanki.Dialogue
         private void OnAudioFilterRead(float[] data, int channels)
         {
             int frames = data.Length / channels;
+            float peak = outputPeak;
             float glide = 1f / (sampleRate * 0.03f);   // formant glide ~30 ms
             float envAttack = 1f / (sampleRate * 0.012f);
             float envRelease = 1f / (sampleRate * 0.05f);
@@ -262,7 +312,7 @@ namespace Yanki.Dialogue
 
                 // Glottal source: a softened sawtooth with jitter (vocal fry at low levels), slow drift.
                 float drift = Mathf.Sin(lineTime * 2.1f) * 0.03f + Mathf.Sin(lineTime * 0.7f) * 0.04f;
-                float f0 = baseF0 * (1f + intonation + drift + White() * 0.008f);
+                float f0 = baseF0 * laughLift * (1f + intonation + drift + White() * 0.008f);
                 glottalPhase += f0 / sampleRate;
                 if (glottalPhase >= 1f) glottalPhase -= 1f;
                 float saw = 1f - 2f * glottalPhase;
@@ -284,7 +334,7 @@ namespace Yanki.Dialogue
                     radioHp += (sample - radioHp) * radioHpCoef;
                     float band = sample - radioHp;
                     radioLp += (band - radioLp) * radioLpCoef;
-                    sample = Mathf.Clamp(radioLp * 2.4f, -0.8f, 0.8f);
+                    sample = Mathf.Clamp(radioLp * 3.4f, -0.9f, 0.9f);
                 }
                 else
                 {
@@ -295,7 +345,10 @@ namespace Yanki.Dialogue
                 sample *= smoothVolume * masterGain;
                 sample = sample / (1f + Mathf.Abs(sample));
                 for (int ch = 0; ch < channels; ch++) data[i * channels + ch] = sample;
+                float magnitude = Mathf.Abs(sample);
+                peak = magnitude > peak ? magnitude : peak * 0.99995f;
             }
+            outputPeak = peak;
         }
     }
 }

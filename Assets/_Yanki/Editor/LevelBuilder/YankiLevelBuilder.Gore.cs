@@ -460,13 +460,23 @@ namespace Yanki.EditorTools
         {
             Texture baseMap = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.mainTexture;
             if (baseMap == null && src.HasProperty("_MainTex")) baseMap = src.GetTexture("_MainTex");
-            m.SetTexture("_BaseMap", baseMap);
             Color color = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
+            Texture normal = src.HasProperty("_BumpMap") ? src.GetTexture("_BumpMap") : null;
+            // Some Rocketbox avatars import with their textures unbound (embedded materials that
+            // name a .tga, shipped as .png): find them by the material's own name. Without this the
+            // body is a flat untextured colour that reads as shiny plastic, the face as a black mask.
+            if (baseMap == null)
+            {
+                baseMap = RocketboxTexture(src.name, "_color", false);
+                if (baseMap != null) color = Color.white;
+            }
+            if (normal == null) normal = RocketboxTexture(src.name, "_normal", true);
+            m.SetTexture("_BaseMap", baseMap);
             m.SetColor("_BaseColor", color);
-            if (src.HasProperty("_BumpMap") && src.GetTexture("_BumpMap") != null) m.SetTexture("_BumpMap", src.GetTexture("_BumpMap"));
+            if (normal != null) m.SetTexture("_BumpMap", normal);
             m.SetFloat("_Roughness", 0.85f);
             m.SetFloat("_Metallic", 0f);
-            bool cutout = src.IsKeywordEnabled("_ALPHATEST_ON") || src.renderQueue >= 2450;
+            bool cutout = src.IsKeywordEnabled("_ALPHATEST_ON") || src.renderQueue >= 2450 || src.name.Contains("opacity");
             m.SetFloat("_AlphaClip", cutout ? 1f : 0f);
             if (cutout) { m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 0f); }
             else m.DisableKeyword("_ALPHATEST_ON");
@@ -480,93 +490,23 @@ namespace Yanki.EditorTools
             m.SetFloat("_BloodScale", 7f);
         }
 
-        // ------------------------------------------------------------------ the Echo (temporary)
-
-        /// <summary>
-        /// Temporary Echo: a guest's body pulled out of shape: 2.25 m tall, neck and forearms
-        /// stretched, long hands, skin and clothes gone near-black and wet, blood round the mouth.
-        /// Kept active (it hides itself on Awake) far under the map.
-        /// </summary>
-        private static void BuildEcho(Transform story)
+        /// <summary>"m001_head" + "_color" → .../Textures/m001_head_color.png under the Rocketbox folder.</summary>
+        private static Texture2D RocketboxTexture(string materialName, string suffix, bool normalMap)
         {
-            var root = new GameObject("Echo").transform;
-            root.SetParent(story, false);
-            root.position = new Vector3(0f, -120f, 0f);
-            GameObject body = PlaceCharacter("Eddie", root, Vector3.zero, 0f, npcMale);
-            if (body == null) return;
-            body.name = "EchoBody";
-            body.transform.localScale *= 1.28f;
-            Object.DestroyImmediate(body.GetComponent<FootstepAudio>());
-            Object.DestroyImmediate(body.GetComponent<AudioSource>());
-            foreach (Collider c in body.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
-            var animator = body.GetComponent<Animator>();
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            if (animator.isHuman)
+            if (string.IsNullOrEmpty(materialName)) return null;
+            string wanted = materialName + suffix;
+            foreach (string guid in AssetDatabase.FindAssets(wanted + " t:Texture2D", new[] { "Assets/_Yanki/ThirdParty/Rocketbox" }))
             {
-                // Bone scales survive humanoid animation (the clips carry no scale).
-                Scale(animator, HumanBodyBones.Neck, 1.45f);
-                Scale(animator, HumanBodyBones.LeftLowerArm, 1.35f);
-                Scale(animator, HumanBodyBones.RightLowerArm, 1.35f);
-                Scale(animator, HumanBodyBones.LeftHand, 1.3f);
-                Scale(animator, HumanBodyBones.RightHand, 1.3f);
-                Scale(animator, HumanBodyBones.Head, 0.86f);
-            }
-            Transform head = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
-            foreach (SkinnedMeshRenderer smr in body.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                Transform space = smr.rootBone != null ? smr.rootBone : smr.transform;
-                Vector3 mouth = head != null ? space.InverseTransformPoint(head.position + root.forward * 0.08f) : Vector3.up * 1.6f;
-                var copies = new Material[smr.sharedMaterials.Length];
-                for (int i = 0; i < copies.Length; i++)
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(path) != wanted) continue;
+                if (normalMap && AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.NormalMap)
                 {
-                    Material src = smr.sharedMaterials[i];
-                    if (src == null) continue;
-                    copies[i] = SaveMaterial("M_Echo_" + src.name, Shader.Find("Yanki/PropLit"), m =>
-                    {
-                        CopyCharacterMaterial(src, m, 0.1f, 0.55f, mouth, 0.16f / space.lossyScale.x);
-                        m.SetColor("_BaseColor", new Color(0.075f, 0.07f, 0.07f));
-                        m.SetFloat("_Roughness", 0.7f);
-                        m.SetColor("_BloodColor", new Color(0.12f, 0.005f, 0.005f));
-                    });
+                    importer.textureType = TextureImporterType.NormalMap;
+                    importer.SaveAndReimport();
                 }
-                smr.sharedMaterials = copies;
-                smr.updateWhenOffscreen = true;
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             }
-            if (head != null)
-            {
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    // No eyes: two black pits.
-                    var pit = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    pit.name = "EyePit";
-                    Object.DestroyImmediate(pit.GetComponent<Collider>());
-                    Vector3 up = root.up, fwd = root.forward, right = root.right;
-                    FaceFrame(head, ref up, ref fwd, ref right);
-                    Transform eyeBone = head.Find(side < 0f ? "Bip01 LEye" : "Bip01 REye");
-                    pit.transform.position = eyeBone != null ? eyeBone.position + fwd * 0.022f
-                        : head.position + up * 0.09f + fwd * 0.085f + right * (0.034f * side);
-                    pit.transform.localScale = Vector3.one * 0.032f;
-                    pit.GetComponent<MeshRenderer>().sharedMaterial = matEyeSocket;
-                    pit.transform.SetParent(head, true);
-                }
-            }
-
-            var voice = root.gameObject.AddComponent<AudioSource>();
-            voice.playOnAwake = false;
-            voice.spatialBlend = 1f;
-            voice.minDistance = 3f;
-            voice.maxDistance = 45f;
-            voice.rolloffMode = AudioRolloffMode.Linear;
-            var stalker = root.gameObject.AddComponent<EchoStalker>();
-            stalker.Configure(animator, voice,
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/jumpscare sesi.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/aralikli hirlama.wav"));
-        }
-
-        private static void Scale(Animator animator, HumanBodyBones bone, float factor)
-        {
-            Transform t = animator.GetBoneTransform(bone);
-            if (t != null) t.localScale *= factor;
+            return null;
         }
 
         // ------------------------------------------------------------------ deer

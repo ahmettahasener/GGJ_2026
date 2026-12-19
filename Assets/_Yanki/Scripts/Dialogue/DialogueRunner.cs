@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using TMPro;
 using UnityEngine.InputSystem;
 using Yanki.Core;
 using Yanki.Player;
@@ -39,6 +40,9 @@ namespace Yanki.Dialogue
 
         /// <summary>Frame on which the last conversation closed (so the same key press does not also interact).</summary>
         public int LastClosedFrame { get; private set; } = -1;
+
+        /// <summary>A face-to-face line starts (speaker id): residents turn to the player when they speak.</summary>
+        public static event System.Action<string> FaceLineStarted;
 
         private void Awake()
         {
@@ -97,7 +101,7 @@ namespace Yanki.Dialogue
 
             while (picked < 0)
             {
-                picked = ReadNumberKey(options.Length);
+                picked = AutoChoice >= 0 ? Mathf.Min(AutoChoice, options.Length - 1) : ReadNumberKey(options.Length);
                 yield return null;
             }
 
@@ -117,6 +121,7 @@ namespace Yanki.Dialogue
                 while (IsBusy) yield return null;
                 IsBusy = true;
                 Game.Player?.AddLock(this, PlayerLock.Move);
+                if (mode == DialogueMode.Face) FaceLineStarted?.Invoke(speakerId);
             }
             else
             {
@@ -133,7 +138,7 @@ namespace Yanki.Dialogue
             {
                 if (!blocking && (token != barkToken || IsBusy)) yield break;
 
-                yield return TypeLine(DialogueText.Format(raw, otherName), mode, pitch, blocking);
+                yield return TypeLine(DialogueText.Format(raw, otherName), mode, pitch, blocking, LaughIn(raw));
 
                 if (blocking)
                 {
@@ -167,7 +172,7 @@ namespace Yanki.Dialogue
             }
         }
 
-        private IEnumerator TypeLine(string text, DialogueMode mode, float pitch, bool skippable)
+        private IEnumerator TypeLine(string text, DialogueMode mode, float pitch, bool skippable, int laugh = 0)
         {
             var body = view.Body;
             body.text = text;
@@ -179,8 +184,10 @@ namespace Yanki.Dialogue
             float budget = 0f;
             voice?.BeginLine(mode, pitch);
 
+            float duck = mode == DialogueMode.Face || mode == DialogueMode.Radio ? 0.35f : 0.6f;
             while (shown < total)
             {
+                Yanki.Core.AudioMix.Duck(duck, 0.6f);
                 if (skippable && AdvancePressed()) break;
 
                 budget += Time.deltaTime * charsPerSecond;
@@ -190,7 +197,8 @@ namespace Yanki.Dialogue
                     char c = body.textInfo.characterInfo[shown].character;
                     shown++;
 
-                    voice?.Character(c);
+                    // Stage directions (italic) are read, not spoken.
+                    if ((body.textInfo.characterInfo[shown - 1].style & FontStyles.Italic) == 0) voice?.Character(c);
                     if (c == '.' || c == '?' || c == '!' || c == '…') budget -= sentencePause * charsPerSecond;
                     else if (c == ',' || c == ';') budget -= commaPause * charsPerSecond;
                 }
@@ -201,6 +209,7 @@ namespace Yanki.Dialogue
 
             body.maxVisibleCharacters = total;
             voice?.EndLine();
+            if (laugh != 0) voice?.Laugh(mode, laugh == 2);
         }
 
         /// <summary>
@@ -228,8 +237,42 @@ namespace Yanki.Dialogue
             LastClosedFrame = Time.frameCount;
         }
 
+        /// <summary>0 = no laugh in the line's stage directions, 1 = a laugh, 2 = a woman laughing.</summary>
+        private static int LaughIn(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return 0;
+            int open = raw.IndexOf('[');
+            while (open >= 0)
+            {
+                int close = raw.IndexOf(']', open);
+                if (close < 0) break;
+                string direction = raw.Substring(open, close - open).ToLowerInvariant();
+                bool laughs = (direction.Contains("gül") && !direction.Contains("gülüms") && !direction.Contains("gülümse"))
+                              || direction.Contains("kahkaha") || direction.Contains("kıkır");
+                if (laughs) return direction.Contains("kadın") ? 2 : 1;
+                open = raw.IndexOf('[', close);
+            }
+            return 0;
+        }
+
+        /// <summary>Test hook (automated play-throughs): advance every line by itself.</summary>
+        public static bool AutoAdvance { get; set; }
+
+        /// <summary>Test hook: when 0 or more, choices pick this option (clamped) by themselves.</summary>
+        public static int AutoChoice { get; set; } = -1;
+
+        // Domain reload is off in this project, so statics outlive a play session: a test hook left
+        // on would otherwise skip every line of the next real game.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTestHooks()
+        {
+            AutoAdvance = false;
+            AutoChoice = -1;
+        }
+
         private static bool AdvancePressed()
         {
+            if (AutoAdvance) return true;
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
             return (keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
@@ -241,7 +284,7 @@ namespace Yanki.Dialogue
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return -1;
 
-            Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+            Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7 };
             for (int i = 0; i < optionCount && i < keys.Length; i++)
             {
                 if (keyboard[keys[i]].wasPressedThisFrame) return i;

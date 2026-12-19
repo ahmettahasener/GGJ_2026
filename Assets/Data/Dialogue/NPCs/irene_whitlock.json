@@ -1,0 +1,273 @@
+{
+  "id": "irene",
+  "name": "Irene Whitlock",
+  "age": 46,
+  "occupation": "Köy okulu öğretmeni, Trutch",
+  "trait": "teacher",
+  "attitude": "local",
+  "secret": "Öğrencilerinden biri, Tommy, üç gün önce okulun kapısını çaldı. Irene içeri aldı. Ertesi sabah Tommy'nin ailesi çocuğun bir haftadır kayıp olduğunu söyledi. O 'Tommy' şimdi Irene'in arkasından geliyor.",
+  "redHerring": "Çantasında çocuk çizimleri taşıyor ve kimseye göstermiyor; kapının dibine bırakıyor, sanki birine bırakır gibi.",
+  "doorQuestions": [
+    {
+      "q": "Adın ve işin?",
+      "human": [
+        "Irene Whitlock. Trutch'taki köy okulunda öğretmenim."
+      ],
+      "echo": [
+        "Irene Whitlock. Öğretmenim."
+      ]
+    },
+    {
+      "q": "Okul neden boş?",
+      "human": [
+        "Fırtına. Çocukları evlerine yolladım. Bir tanesi hariç."
+      ],
+      "echo": [
+        "Okul boş. Herkes gitti."
+      ],
+      "when": "radio"
+    },
+    {
+      "q": "Sınıfında kaç öğrenci var, en küçüğü kim?",
+      "human": [
+        "On bir. En küçüğü Lily Perrault, altı yaşında. Dişinin biri hep sallanır."
+      ],
+      "echo": [
+        "Çocuklar. Çok çocuk. Hepsi iyi çocuklar."
+      ],
+      "telling": true
+    },
+    {
+      "q": "Neden telsiz yerine yürüdün?",
+      "human": [
+        "Telsiz cevap vermedi. Sonra bir ses cevap verdi... benim sesimle. Kapattım, çıktım."
+      ],
+      "echo": [
+        "Yürümek iyi. Herkes yürür."
+      ],
+      "when": "door"
+    },
+    {
+      "q": "Peşinden biri geliyor mu?",
+      "human": [
+        "[Omzunun üstünden bakar.] Umarım hayır. Lütfen hızlı karar ver."
+      ],
+      "echo": [
+        "Hayır. Kimse. Sadece ben."
+      ],
+      "act": "look_back",
+      "echoAct": "stare"
+    }
+  ],
+  "radioQuestions": [
+    {
+      "q": "Okulun telsizi mi bu?",
+      "human": [
+        "Evet. Duvardaki eski telsiz. Çocuklar 'kule amca' derdi size."
+      ],
+      "echo": [
+        "Telsiz bu. Telsiz."
+      ]
+    },
+    {
+      "q": "Ne zamandan beri yalnızsın?",
+      "human": [
+        "Üç gün. Bir çocuk vardı, sonra... gitti."
+      ],
+      "echo": [
+        "Yalnız değilim."
+      ]
+    },
+    {
+      "q": "Yanında yiyecek var mı?",
+      "human": [
+        "Kantinden kalan bisküvi. Çocukların bisküvisi."
+      ],
+      "echo": [
+        "Var. Yeterince."
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "q": "Kapını çalan bir çocuk olsa, açar mısın?",
+      "answers": [
+        {
+          "a": "Açarım.",
+          "reply": "[Gözleri dolar.] Ben de açtım.",
+          "suspicion": 0
+        },
+        {
+          "a": "Açmam.",
+          "reply": "Ben açmamalıydım.",
+          "suspicion": 0
+        },
+        {
+          "a": "Önce soru sorarım.",
+          "reply": "Çocuklar her soruya doğru cevap verir. Ezberletirsin, ezberlerler.",
+          "suspicion": 0
+        }
+      ]
+    },
+    {
+      "q": "Hiç ders verdin mi, operatör? Kimseye bir şey öğrettin mi?",
+      "answers": [
+        {
+          "a": "Evet.",
+          "reply": "O zaman bilirsin: öğrenen bir şey, öğretenin sesiyle konuşur.",
+          "suspicion": 0
+        },
+        {
+          "a": "Hayır.",
+          "reply": "İyi. Burada bir şey öğreniyor. Seni izleyerek.",
+          "suspicion": 1
+        },
+        {
+          "a": "Neden soruyorsun?",
+          "reply": "Çünkü dışarıdaki şey çok hızlı öğreniyor.",
+          "suspicion": 0
+        }
+      ]
+    }
+  ],
+  "lines": {
+    "radio.call": [
+      "Kule, burası Trutch köy okulu. Irene Whitlock. Öğretmenim. Elektrik yok, soba söndü, odun bitti.",
+      "Okulda tek başımayım. Sanırım. Lütfen, biri sesimi duyuyorsa..."
+    ],
+    "bark.radio.repeat": [
+      "Kule, Irene. Okuldayım hâlâ.",
+      "Biri kapıyı çalıyor. Açmıyorum. Kule, cevap verin."
+    ],
+    "radio.invited": [
+      "Kuzeye, ışığa doğru. Tamam. Geliyorum.",
+      "Kapıda... bana bir çocuğun adını sorma. Lütfen."
+    ],
+    "radio.directed": [
+      "Başka bir yer mi... Peki. Peki."
+    ],
+    "radio.cut": [
+      "Kule? ...Biri hâlâ kapıyı çalıyor."
+    ],
+    "bark.door.knock": [
+      "Irene. Öğretmen. Lütfen."
+    ],
+    "door.uninvited": [
+      "Telsiziniz cevap vermedi. Okuldan yürüdüm. Irene Whitlock, Trutch'ta öğretmenim.",
+      "Ne istersen sor. Sadece arkamı kollamama izin ver."
+    ],
+    "door.accepted": [
+      "Teşekkür ederim. Kapıyı hemen kapat. Hemen."
+    ],
+    "door.rejected": [
+      "Anlıyorum. Anlıyorum... Peki."
+    ],
+    "arrival": [
+      "Sıcak bir oda. Çocuklara söz vermiştim, sıcak bir oda bulacağız diye."
+    ],
+    "interrogate.who": [
+      "Öğretmenim. On bir çocuğun öğretmeni."
+    ],
+    "interrogate.why": [
+      "Okul güvenli değildi artık."
+    ],
+    "interrogate.seen": [
+      "Bir çocuk. Okulun penceresinde. Gece yarısı. Soğuktan hiç titremiyordu."
+    ],
+    "interrogate.secret": [
+      "Tommy'yi içeri aldım. Kayıp olan Tommy'yi. Bir hafta önce kaybolmuş. Benimle kahvaltı etti."
+    ],
+    "story.1": [
+      "İlk sınıfım dört çocuktu. Şimdi on bir. Her yıl biri daha."
+    ],
+    "story.2": [
+      "Lily'nin dişi hep sallanır, hiç düşmez. Her sabah gösterir bana."
+    ],
+    "story.3": [
+      "Tommy kahvaltıda sütünü içmedi. Bardağa baktı, sanki sütün ne olduğunu hatırlamaya çalışıyordu."
+    ],
+    "story.refuse": [
+      "Bugün anlatamam. Özür dilerim."
+    ],
+    "companion.accept": [
+      "Geleceğim. Tek başıma kalmaktansa."
+    ],
+    "companion.refuse": [
+      "Hayır. Seninle yalnız... hayır."
+    ],
+    "bark.companion": [
+      "Yanındayım.",
+      "Bir çocuk sesi duydun mu?"
+    ],
+    "bark.idle": [
+      "Saat kaç? Teneffüs zili çalardı şimdi.",
+      "Çizimleri saymam lazım."
+    ],
+    "bark.window": [
+      "Orada küçük bir iz var. Çocuk ayağı."
+    ],
+    "wood.shadow": [
+      "O kadar küçük müydü? Bir çocuk kadar?"
+    ],
+    "bark.echo.slip": [
+      "Çocuklar, sıraya girin. Sıraya.",
+      "Lily'nin dişi düştü mü? Düşmez. Hiç düşmez."
+    ],
+    "expel.plea": [
+      "Beni dışarı atma. Dışarıda beni bekleyen biri var."
+    ],
+    "expel.reaction": [
+      "Tamam. Ama kapıyı çalarsa açma. Ne derse desin."
+    ],
+    "accuse.other": [
+      "{other} gece yarısı benim çantamı karıştırıyordu."
+    ],
+    "defend.other": [
+      "{other} iyi biri. Gözlerinden belli."
+    ],
+    "react.body": [
+      "Hayır, hayır, hayır..."
+    ],
+    "react.missing": [
+      "Yoklama alalım. Lütfen. Yoklama."
+    ],
+    "bark.react.noise": [
+      "Tanrım. Bu neydi?",
+      "Bir şey düştü. Değil mi? Sadece bir şey düştü."
+    ],
+    "banished.door": [
+      "Lütfen... Lütfen beni burada bırakma. Tommy dışarıda. Arkamdan geliyordu, biliyorum.",
+      "Sana bir şey söyleyeceğim, kızma. {other} dün akşam bana Tommy'yi sordu. Ben Tommy'den kimseye bahsetmedim.",
+      "Nereden biliyor? Söyle bana, nereden biliyor?"
+    ],
+    "banished.alone": [
+      "Lütfen... Lütfen. Tommy dışarıda.",
+      "Kapıda bir çocuk sesi alfabe şarkısı söylerse açma. Benim öğrencilerim o şarkıyı bilmez. Ben öğretmedim."
+    ],
+    "banished.last": [
+      "[Kollarını kendine sarıyor. Dudakları bir şey sayıyor gibi kıpırdıyor.]",
+      "Bir, iki, üç... Herkes sırasına. Herkes sırasına geçsin.",
+      "[Ağaçlara doğru yürüyor. Elini yana uzatmış, biri ona eşlik ediyormuş gibi.]"
+    ],
+    "vote.against_player": [
+      "Çocuklara hep şunu öğrettim: kapıyı kim açıyorsa, eve kimin gireceğine o karar verir.",
+      "Bu kapıyı açan sendin. Her seferinde. Ve her seferinde biri eksildi. Bunu nasıl açıklıyorsun?"
+    ],
+    "echo.persuade": [
+      "{other}, canım, bana bak. Sınıfta yalan söyleyen çocuğu hemen tanırım. Gözünü kaçırır.",
+      "O hiç gözünü kaçırmıyor. Hiç. Bu gece kapıyı birlikte açacağız, olur mu?"
+    ],
+    "duty.accept": {
+      "trust": [
+        "Tamam. Korkuyorum ama tamam. Biri gitmeli."
+      ],
+      "uneasy": [
+        "Gideceğim. Beni çağırırsan, adımı söyle. Tam adımı."
+      ],
+      "suspicious": [
+        "Demek bana güveniyorsun da çatıya ben çıkıyorum. Peki."
+      ]
+    }
+  },
+  "doorIdle": "glance_trees"
+}

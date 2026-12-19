@@ -1,0 +1,851 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Yanki.Atmosphere;
+using Yanki.Core;
+using Yanki.Player;
+using Yanki.World;
+
+namespace Yanki.Scenario.Scares
+{
+    /// <summary>
+    /// Stages the scares so the player actually sees them. A scare waits until the player looks
+    /// at it (angle and line of sight); until then it lures: a sound from that direction, then the
+    /// inner voice, then a gentle pull of the view. When seen it hits (stinger, heartbeat, FOV
+    /// punch, vignette) and plays out, and only then does the inner voice comment.
+    /// Not a manager: day scripts call its sequences, it owns the figure and the scare sounds.
+    /// </summary>
+    public class ScareDirector : MonoBehaviour
+    {
+        [Serializable]
+        private class Anchor
+        {
+            public string name;
+            public Transform point;
+        }
+
+        [SerializeField] private ShadowFigure figure;
+        [SerializeField] private ScareAudio scareAudio;
+        [SerializeField] private List<Anchor> anchors = new List<Anchor>();
+        [SerializeField] private float seenAngle = 26f;
+        [SerializeField] private float hintAfter = 6f;
+        // Kept referenced here so the build includes it (ScreenBlood is made at runtime).
+        [SerializeField] private Shader screenBloodShader;
+        [SerializeField] private float nudgeAfter = 14f;
+
+        private Volume punchVolume;
+        private Vignette punchVignette;
+        private ChromaticAberration punchAberration;
+        private List<Light> interiorLights;
+        private ScareCamera scareCamera;
+
+        public static ScareDirector Instance { get; private set; }
+
+        public ShadowFigure Figure => figure;
+        public ScareAudio Audio => scareAudio;
+
+        /// <summary>Shake and the dread post-process layer.</summary>
+        public ScareCamera Cam => scareCamera;
+
+        // Lock key for holding the player in place (separate from the look lock of LockOn).
+        private readonly object holdStill = new object();
+
+        private void Awake()
+        {
+            Instance = this;
+            if (screenBloodShader != null) ScreenBlood.ShaderAsset = screenBloodShader;
+            BuildPunchVolume();
+            scareCamera = new ScareCamera(transform);
+        }
+
+        private void Start()
+        {
+            // Every placed sound in the tower now fades with distance and through walls and floors.
+            AudioOcclusion.ApplyToScene();
+        }
+
+        private void LateUpdate()
+        {
+            scareCamera?.Tick(Time.deltaTime);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public bool TryAnchor(string anchorName, out Transform point)
+        {
+            Anchor anchor = anchors.Find(a => a.name == anchorName);
+            point = anchor != null ? anchor.point : null;
+            return point != null;
+        }
+
+        // ------------------------------------------------------------------ seeing
+
+        /// <summary>True if the point is near the centre of view and nothing solid is in between.</summary>
+        public bool IsSeen(Vector3 point, bool needClearLine = true)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 to = point - cam.transform.position;
+            float limit = Mathf.Min(seenAngle, cam.fieldOfView * 0.45f);
+            if (Vector3.Angle(cam.transform.forward, to) > limit) return false;
+            return !needClearLine || !Blocked(cam.transform.position, point);
+        }
+
+        private static int npcLayer = -2;
+        private static int NpcLayer => npcLayer != -2 ? npcLayer : (npcLayer = LayerMask.NameToLayer("NPC"));
+
+        private bool Blocked(Vector3 from, Vector3 to)
+        {
+            Vector3 dir = to - from;
+            float distance = dir.magnitude;
+            foreach (RaycastHit hit in Physics.RaycastAll(from, dir / distance, distance - 0.3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (figure != null && hit.transform.IsChildOf(figure.transform)) continue;
+                if (Game.Player != null && hit.transform.IsChildOf(Game.Player.transform)) continue;
+                // People do not hide what is behind them for this check (and never hide themselves).
+                if (hit.collider.gameObject.layer == NpcLayer) continue;
+                // Window glass is see-through.
+                if (hit.collider.name.Contains("Glass") || hit.collider.name.Contains("Pane")) continue;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Waits until the player looks at the point. Lures meanwhile: the sound repeats from there,
+        /// the inner voice points it out, and at last the view is drawn round. Result false only if
+        /// it gave up (the player could not be turned, e.g. in a locked cut-scene).
+        /// </summary>
+        public IEnumerator WaitUntilSeen(Vector3 point, ScareSound? lure, string hintKey, Ref<bool> seen, float giveUp = 30f,
+                                         bool needClearLine = true)
+        {
+            seen.Value = false;
+            float nextLure = 0f;
+            bool hinted = false, nudged = false;
+            for (float t = 0f; t < giveUp; t += Time.deltaTime)
+            {
+                if (IsSeen(point, needClearLine))
+                {
+                    seen.Value = true;
+                    yield break;
+                }
+
+                if (lure.HasValue && t >= nextLure && scareAudio != null)
+                {
+                    scareAudio.PlayAt(lure.Value, point, 1f);
+                    nextLure = t + 7f;
+                }
+                if (!hinted && t >= hintAfter)
+                {
+                    hinted = true;
+                    if (scareAudio != null) scareAudio.Heart = 0.35f;
+                    if (!string.IsNullOrEmpty(hintKey) && Game.Dialogue != null) StartCoroutine(Game.Dialogue.Think(hintKey));
+                }
+                if (!nudged && t >= nudgeAfter)
+                {
+                    nudged = true;
+                    yield return TurnViewTo(point, 1.1f);
+                }
+                yield return null;
+            }
+        }
+
+        /// <summary>Draws the view round to a point (a flinch toward a sound).</summary>
+        public IEnumerator TurnViewTo(Vector3 point, float seconds)
+        {
+            var player = Game.Player;
+            Camera cam = Camera.main;
+            if (player == null || cam == null || player.IsLookLocked || BinocularView.Active) yield break;
+            player.AddLock(this, PlayerLock.Look);
+            Vector3 flat = point - player.transform.position;
+            flat.y = 0f;
+            Quaternion startYaw = player.transform.rotation;
+            Quaternion endYaw = Quaternion.LookRotation(flat.sqrMagnitude > 0.01f ? flat.normalized : player.transform.forward);
+            float startPitch = player.Pitch;
+            Vector3 toPoint = point - cam.transform.position;
+            float endPitch = -Mathf.Atan2(toPoint.y, new Vector2(toPoint.x, toPoint.z).magnitude) * Mathf.Rad2Deg;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+                player.transform.rotation = Quaternion.Slerp(startYaw, endYaw, k);
+                player.SetPitch(Mathf.Lerp(startPitch, endPitch, k));
+                yield return null;
+            }
+            player.RemoveLock(this);
+        }
+
+        // ------------------------------------------------------------------ the hit
+
+        /// <summary>Stinger, heartbeat, a short FOV punch and a dark, smeared edge that fades.</summary>
+        public IEnumerator Hit(float strength = 1f)
+        {
+            if (scareAudio != null)
+            {
+                scareAudio.Stinger(0.75f + strength * 0.25f);
+                scareAudio.Heart = Mathf.Clamp01(0.6f + strength * 0.4f);
+            }
+            scareCamera?.Shake(0.45f + strength * 0.4f, 0.9f + strength * 0.5f);
+            Camera cam = Camera.main;
+            float baseFov = cam != null ? cam.fieldOfView : 60f;
+            for (float t = 0f; t < 1.6f; t += Time.deltaTime)
+            {
+                float k = t < 0.12f ? t / 0.12f : 1f - (t - 0.12f) / 1.48f;
+                if (cam != null && !BinocularView.Active) cam.fieldOfView = baseFov - 7f * strength * k;
+                if (punchVolume != null) punchVolume.weight = k * strength;
+                yield return null;
+            }
+            if (cam != null && !BinocularView.Active) cam.fieldOfView = baseFov;
+            if (punchVolume != null) punchVolume.weight = 0f;
+            StartCoroutine(CalmHeart(9f));
+        }
+
+        /// <summary>
+        /// Pulls the view onto a point and holds it there (the player cannot look away), with a
+        /// slow narrowing of the field of view while it holds. Ends by giving the view back.
+        /// </summary>
+        public IEnumerator LockOn(Func<Vector3> point, float turnSeconds, float holdSeconds, float zoom = 8f)
+        {
+            var player = Game.Player;
+            Camera cam = Camera.main;
+            if (player == null || cam == null || point == null) yield break;
+            bool locked = !player.IsLookLocked;
+            if (locked) player.AddLock(this, PlayerLock.Look);
+            float baseFov = cam.fieldOfView;
+            Quaternion startYaw = player.transform.rotation;
+            float startPitch = player.Pitch;
+            float total = turnSeconds + holdSeconds;
+            for (float t = 0f; t < total; t += Time.deltaTime)
+            {
+                Vector3 target = point();
+                Vector3 flat = target - player.transform.position;
+                flat.y = 0f;
+                Quaternion yaw = Quaternion.LookRotation(flat.sqrMagnitude > 0.01f ? flat.normalized : player.transform.forward);
+                Vector3 to = target - cam.transform.position;
+                float pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.05f, turnSeconds)));
+                player.transform.rotation = Quaternion.Slerp(startYaw, yaw, k);
+                player.SetPitch(Mathf.LerpAngle(startPitch, pitch, k));
+                if (!BinocularView.Active) cam.fieldOfView = baseFov - zoom * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - turnSeconds * 0.5f) / Mathf.Max(0.1f, total)));
+                yield return null;
+            }
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+            {
+                if (!BinocularView.Active) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, baseFov, t / 0.5f);
+                yield return null;
+            }
+            if (!BinocularView.Active) cam.fieldOfView = baseFov;
+            if (locked) player.RemoveLock(this);
+        }
+
+        public IEnumerator LockOn(Vector3 point, float turnSeconds, float holdSeconds, float zoom = 8f)
+            => LockOn(() => point, turnSeconds, holdSeconds, zoom);
+
+        private IEnumerator CalmHeart(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (scareAudio != null) scareAudio.Heart = 0f;
+        }
+
+        private void BuildPunchVolume()
+        {
+            var go = new GameObject("ScarePunchVolume");
+            go.transform.SetParent(transform, false);
+            punchVolume = go.AddComponent<Volume>();
+            punchVolume.isGlobal = true;
+            punchVolume.priority = 50f;
+            punchVolume.weight = 0f;
+            VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            punchVignette = profile.Add<Vignette>(true);
+            punchVignette.intensity.Override(0.62f);
+            punchVignette.smoothness.Override(0.8f);
+            punchAberration = profile.Add<ChromaticAberration>(true);
+            punchAberration.intensity.Override(1f);
+            FilmGrain grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Thin2);
+            grain.intensity.Override(1f);
+            profile.Add<LensDistortion>(true).intensity.Override(-0.32f);
+            ColorAdjustments flash = profile.Add<ColorAdjustments>(true);
+            flash.postExposure.Override(-0.6f);
+            flash.saturation.Override(-35f);
+            punchVolume.sharedProfile = profile;
+        }
+
+        // ------------------------------------------------------------------ sequences
+
+        /// <summary>
+        /// The watcher between the trees: a figure in the forest at some distance, off to the side,
+        /// lured into view by a sound. Seen: it runs behind a tree and is gone, or backs away.
+        /// </summary>
+        public IEnumerator TreeFigure(float distance, bool runs, string hintKey, string afterKey)
+        {
+            if (figure == null || Game.Player == null) yield break;
+            // Close enough to read as a person through the snow, not a smudge.
+            distance = Mathf.Min(distance, 20f);
+            Vector3 spot;
+            if (!FindForestSpot(distance, out spot)) yield break;
+
+            Vector3 player = Game.Player.transform.position;
+            figure.Place(spot, player - spot);
+            var seen = new Ref<bool>();
+            yield return WaitUntilSeen(spot + Vector3.up * 1.4f, runs ? ScareSound.BranchSnap : ScareSound.Whisper, hintKey, seen);
+            if (!seen.Value)
+            {
+                figure.Hide();
+                yield break;
+            }
+
+            // A beat of it simply standing there, looking back.
+            yield return new WaitForSeconds(runs ? 0.6f : 1.6f);
+            StartCoroutine(Hit(runs ? 0.8f : 0.6f));
+            if (runs)
+            {
+                Vector3 across = Vector3.Cross(Vector3.up, (spot - player).normalized) * (UnityEngine.Random.value < 0.5f ? 1f : -1f);
+                yield return figure.RunAndVanish(spot + across * 11f + (spot - player).normalized * 5f, 7.5f);
+            }
+            else
+            {
+                figure.TiltHead(18f);
+                yield return new WaitForSeconds(1.2f);
+                figure.TiltHead(0f);
+                // Off between the trees, quickly, and gone only once it is out of sight.
+                yield return figure.RetreatIntoTrees(player, 2.6f, () => IsSeen(figure.transform.position + Vector3.up * 1.4f));
+            }
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>
+        /// A face at a window of the room the player is in, from the side they are not facing.
+        /// A tap on the glass; seen: the head tilts slowly, then it drops out of sight.
+        /// </summary>
+        public IEnumerator WindowFace(string hintKey, string afterKey)
+        {
+            if (figure == null || Game.Player == null) yield break;
+            Transform window = BestWindow();
+            if (window == null) yield break;
+
+            figure.PlaceHeadAt(window.position, -window.forward);
+            var seen = new Ref<bool>();
+            // Through glass: the angle is enough (window frames and panes would block a ray).
+            yield return WaitUntilSeen(window.position, ScareSound.GlassTap, hintKey, seen, 30f, false);
+            if (!seen.Value)
+            {
+                figure.Hide();
+                yield break;
+            }
+
+            StartCoroutine(Hit(1f));
+            figure.TiltHead(-34f);
+            yield return new WaitForSeconds(1.4f);
+            yield return figure.Duck(1.3f, 0.35f);
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>The lights stutter with a buzz (power trouble) and settle again.</summary>
+        public IEnumerator PowerStutter(float seconds = 1.4f)
+        {
+            CollectLights();
+            if (scareAudio != null) scareAudio.PlayAt(ScareSound.LightsBuzz, Camera.main != null ? Camera.main.transform.position : transform.position, 0.7f);
+            yield return Flicker(seconds);
+            SetLights(true);
+        }
+
+        /// <summary>
+        /// The lights die. They stutter back for a moment and something stands at the far end of the
+        /// view; dark again; when the lights return it is gone.
+        /// </summary>
+        public IEnumerator BlackoutFigure(string afterKey)
+        {
+            if (figure == null || Game.Player == null) yield break;
+            CollectLights();
+            if (scareAudio != null) scareAudio.PlayAt(ScareSound.LightsBuzz, Camera.main != null ? Camera.main.transform.position : transform.position, 0.8f);
+            yield return Flicker(0.8f);
+            SetLights(false);
+            yield return new WaitForSeconds(1.3f);
+
+            // Somewhere inside the same rooms as the player (never out through a door or window),
+            // under the lights, a few metres off; the player is held still and the view pulled onto
+            // it, so it cannot be missed.
+            var player = Game.Player;
+            if (player != null) player.AddLock(holdStill, PlayerLock.Move);
+            Vector3 spot;
+            bool found = FindIndoorSpot(out spot);
+            if (!found)
+                foreach (float yaw in new[] { 0f, 40f, -40f, 90f, -90f, 180f })
+                    if (FindFarPointInView(3.5f, 13f, out spot, yaw)) { found = true; break; }
+            if (found)
+            {
+                Vector3 cam = Camera.main.transform.position;
+                figure.Place(spot, cam - spot);
+                Vector3 head = spot + Vector3.up * Mathf.Min(1.75f, figure.EyeHeight);
+                SetLights(true);
+                Coroutine hold = StartCoroutine(LockOn(head, 0.35f, 3.2f, 10f));
+                if (scareAudio != null) scareAudio.Stinger(StingerKind.Big, 1f);
+                scareCamera.Pulse(0.8f, 4f, 150f);
+                if (scareAudio != null) scareAudio.Heart = 1f;
+                scareCamera.Dread = 0.75f;
+                // It does not move at all. The lights stutter with it still standing there; then
+                // dark, and it is gone.
+                yield return new WaitForSeconds(2.6f);
+                yield return Flicker(0.7f);
+                SetLights(false);
+                figure.Hide();
+                yield return new WaitForSeconds(1.4f);
+                scareCamera.Dread = 0.25f;
+                StartCoroutine(CalmHeart(10f));
+            }
+            if (player != null) player.RemoveLock(holdStill);
+            yield return Flicker(0.8f);
+            SetLights(true);
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>
+        /// Waits for the moment the player steps out of a room into the corridor: through the
+        /// door <paramref name="doorId"/>, from its inside to a step past the frame. If the player
+        /// is not in that room, waits for them to go in and come out again; gives up (and returns)
+        /// after <paramref name="giveUp"/> seconds if they are indoors by then.
+        /// </summary>
+        public IEnumerator WaitUntilStepOut(string doorId, float giveUp = 120f)
+        {
+            Door door = Door.Find(doorId);
+            if (door == null || Game.Player == null) yield break;
+            bool wasInside = false;
+            for (float t = 0f; ; t += Time.deltaTime)
+            {
+                Vector3 feet = Game.Player.transform.position;
+                float side = door.SideOf(feet);
+                bool nearFrame = Mathf.Abs(feet.y - door.FramePosition.y) < 1.8f;
+                if (nearFrame && side > 0.4f) wasInside = true;
+                if (wasInside && nearFrame && side < -0.7f && door.IsOpen) yield break;
+                if (t > giveUp && Yanki.Atmosphere.InteriorVolume.InsulationAt(feet + Vector3.up) > 0.5f) yield break;
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// Through the binoculars: a figure steps out near what the player is looking at, looks
+        /// straight back into the lens, then sinks away.
+        /// </summary>
+        public IEnumerator BinocularFigure(Vector3 near, string afterKey)
+        {
+            if (figure == null) yield break;
+            Camera cam = Camera.main;
+            Vector3 from = cam != null ? cam.transform.position : near + Vector3.forward * 50f;
+            Vector3 side = Vector3.Cross(Vector3.up, (near - from).normalized);
+            Vector3 spot = near + side * 5f;
+            spot.y = GroundAt(spot, near.y);
+            figure.Place(spot, from - spot);
+            float waited = 0f;
+            while (waited < 60f && !(BinocularView.Active && IsSeen(spot + Vector3.up * 1.5f)))
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            if (waited >= 60f)
+            {
+                figure.Hide();
+                yield break;
+            }
+            // It stands there and stares back into the lens, dead still (not a breath), for a long
+            // moment...
+            if (scareAudio != null) scareAudio.Stinger(StingerKind.Soft, 0.8f);
+            if (scareAudio != null) scareAudio.Heart = 0.7f;
+            scareCamera.Dread = 0.45f;
+            yield return new WaitForSeconds(3.4f);
+            // ...then it bolts: a shriek out in the trees, the score hits, the view jolts, and it
+            // wheels round and runs flat out into the forest until it is lost among the trunks.
+            SoundAt(ScareSound.CreatureScream, spot + Vector3.up * 1.6f, 1f, 140f);
+            if (scareAudio != null)
+            {
+                scareAudio.Stinger(StingerKind.Big, 1f);
+                scareAudio.Heart = 1f;
+            }
+            scareCamera.Shake(0.4f, 0.5f);
+            scareCamera.Pulse(0.7f, 4f, 155f);
+            scareCamera.Dread = 0.8f;
+            var music = Yanki.Atmosphere.TensionMusic.Instance;
+            if (music != null) StartCoroutine(PanicSwell(music, 0.6f, 5f));
+            Vector3 eye = from;
+            yield return figure.RetreatIntoTrees(eye, 7.5f, () => IsSeen(figure.HeadPosition), 70f);
+            scareCamera.Dread = 0.2f;
+            StartCoroutine(CalmHeart(10f));
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+            scareCamera.Dread = 0f;
+        }
+
+        /// <summary>
+        /// Through the binoculars, in the trees: a dark, human-shaped someone half behind a trunk,
+        /// looking straight into the lens. A second after the player finds it, it steps behind the
+        /// tree and is gone. Waits while the player is not looking through the binoculars.
+        /// </summary>
+        public IEnumerator BinocularPeek(string afterKey, float giveUp = 120f)
+        {
+            if (figure == null || Game.Player == null || ForestRenderer.Instance == null) yield break;
+            float waited = 0f;
+            while (!BinocularView.Active && waited < giveUp)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            if (!BinocularView.Active) yield break;
+
+            Camera cam = Camera.main;
+            Vector3 eye = cam.transform.position;
+            Vector3 look = cam.transform.forward;
+            look.y = 0f;
+            look.Normalize();
+            // A tree off to the side of where the lens points, 35-60 m out: it has to be searched for.
+            Vector3 guess = eye + Quaternion.Euler(0f, UnityEngine.Random.Range(-25f, 25f), 0f) * look * UnityEngine.Random.Range(35f, 60f);
+            if (!ForestRenderer.Instance.NearestTree(guess, 0f, out Vector3 trunk)) yield break;
+            trunk.y = GroundAt(trunk, trunk.y);
+            Vector3 toEye = eye - trunk;
+            toEye.y = 0f;
+            toEye.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, toEye);
+            // Half a body out from behind the trunk, facing the tower.
+            Vector3 peek = trunk + side * 0.55f - toEye * 0.35f;
+            figure.Place(peek, toEye);
+            figure.TiltHead(12f);
+
+            float seenFor = 0f;
+            for (float t = 0f; t < 90f; t += Time.deltaTime)
+            {
+                bool looking = BinocularView.Active && IsSeen(peek + Vector3.up * 1.5f, false);
+                seenFor = looking ? seenFor + Time.deltaTime : Mathf.Max(0f, seenFor - Time.deltaTime);
+                if (seenFor >= 1f) break;
+                if (!BinocularView.Active && t > 30f) break;
+                yield return null;
+            }
+            if (seenFor < 1f)
+            {
+                figure.Hide();
+                yield break;
+            }
+
+            StartCoroutine(Hit(0.7f));
+            // Steps behind the tree.
+            Vector3 behind = trunk - toEye * 0.9f;
+            for (float t = 0f; t < 0.7f; t += Time.deltaTime)
+            {
+                figure.transform.position = Vector3.Lerp(peek, behind, t / 0.7f);
+                yield return null;
+            }
+            figure.Hide();
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>
+        /// Slow, heavy steps crossing the floor overhead: a step every ~1.1 s with the boards
+        /// giving under each, pausing once halfway (as if listening), then going on. Nobody is there.
+        /// </summary>
+        public IEnumerator FootstepsOverhead(Vector3 from, Vector3 to, int steps)
+        {
+            if (scareAudio != null) scareAudio.Heart = 0.35f;
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 p = Vector3.Lerp(from, to, steps <= 1 ? 0f : i / (float)(steps - 1));
+                SoundAt(ScareSound.HeavyStep, p, 1f, 30f);
+                if (i % 2 == 0 || UnityEngine.Random.value < 0.4f) SoundAt(ScareSound.FloorCreak, p + Vector3.up * 0.1f, 0.85f, 30f);
+                float gap = UnityEngine.Random.Range(0.95f, 1.3f);
+                if (i == steps / 2) gap += 2.4f;   // it stops. Then it goes on.
+                yield return new WaitForSeconds(gap);
+            }
+            StartCoroutine(CalmHeart(6f));
+        }
+
+        /// <summary>A door opening by itself and a sound behind it, then nobody there.</summary>
+        public IEnumerator DoorOpensBySelf(string doorId, ScareSound sound, string hintKey)
+        {
+            Door door = Door.Find(doorId);
+            if (door == null) yield break;
+            Vector3 at = door.transform.position + Vector3.up * 1.2f;
+            // Only when the player is close enough to hear it properly: same floor, a few rooms away
+            // at most. A scare nobody hears is a line of text about nothing.
+            yield return WaitUntilNear(at, 10f, 2.2f, 45f);
+            if (scareAudio != null) scareAudio.PlayAt(sound, at, 1f, 30f);
+            yield return new WaitForSeconds(1.1f);
+            if (scareAudio != null) scareAudio.PlayAt(ScareSound.DoorCreak, at, 0.9f, 30f);
+            door.OpenBySelf(2.4f);
+            var seen = new Ref<bool>();
+            yield return WaitUntilSeen(at, null, hintKey, seen, 22f, false);
+            if (seen.Value) StartCoroutine(Hit(0.45f));
+        }
+
+        /// <summary>
+        /// Something unseen shoves a piece of furniture: it skids, turns, then rocks on its legs and
+        /// slowly settles, so it is still moving when the player looks in.
+        /// </summary>
+        public IEnumerator ShoveAndRock(string objectName, Vector3 shove, float turn, float seconds)
+        {
+            GameObject go = GameObject.Find(objectName);
+            if (go == null) yield break;
+            Transform t = go.transform;
+            Vector3 start = t.position;
+            Quaternion startRotation = t.rotation;
+            // Shoved into the open part of the room, never into a wall: of a ring of directions,
+            // the end point with the most space around it (the rocking needs room behind the back).
+            shove = OpenShove(t, shove.magnitude, ref turn);
+            Quaternion moved = Quaternion.Euler(0f, turn, 0f) * startRotation;
+            for (float e = 0f; e < 0.45f; e += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, e / 0.45f);
+                t.SetPositionAndRotation(start + shove * k, Quaternion.Slerp(startRotation, moved, k));
+                yield return null;
+            }
+            t.SetPositionAndRotation(start + shove, moved);
+            for (float e = 0f; e < seconds; e += Time.deltaTime)
+            {
+                // Pivots on the floor point (the group origin): a chair rocking on its back legs.
+                float angle = 6f * Mathf.Exp(-e * 0.12f) * Mathf.Sin(e * 5.2f);
+                t.rotation = moved * Quaternion.Euler(Mathf.Max(0f, angle), 0f, 0f);
+                yield return null;
+            }
+            t.rotation = moved;
+        }
+
+        private static Vector3 OpenShove(Transform chair, float distance, ref float turn)
+        {
+            Vector3 best = Vector3.zero;
+            float bestScore = float.NegativeInfinity;
+            float bestTurn = turn;
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward;
+                Vector3 end = chair.position + dir * distance;
+                foreach (float candidateTurn in new[] { turn, -turn })
+                {
+                    Quaternion rotation = Quaternion.Euler(0f, candidateTurn, 0f) * chair.rotation;
+                    float space = Clearance(chair, end, rotation);
+                    if (space > bestScore)
+                    {
+                        bestScore = space;
+                        best = dir * distance;
+                        bestTurn = candidateTurn;
+                    }
+                }
+            }
+            turn = bestTurn;
+            return best;
+        }
+
+        /// <summary>Free space around a point (and extra weight behind the chair's back).</summary>
+        private static float Clearance(Transform chair, Vector3 at, Quaternion rotation)
+        {
+            float least = 9f;
+            for (int k = 0; k < 16; k++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, k * 22.5f, 0f) * Vector3.forward;
+                float need = Vector3.Dot(dir, rotation * Vector3.back) > 0.7f ? 0.75f : 0.45f;
+                foreach (float h in new[] { 0.45f, 0.95f })
+                {
+                    float d = 3f;
+                    foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * h, dir, 3f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (hit.collider.transform.IsChildOf(chair) || hit.collider is CharacterController) continue;
+                        d = Mathf.Min(d, hit.distance);
+                    }
+                    least = Mathf.Min(least, d - need);
+                }
+            }
+            return least;
+        }
+
+        /// <summary>The score swells to a panic for a few seconds and settles again.</summary>
+        private static IEnumerator PanicSwell(Yanki.Atmosphere.TensionMusic music, float peak, float seconds)
+        {
+            for (float t = 0f; t < seconds && music != null; t += Time.deltaTime)
+            {
+                float k = t < 0.3f ? t / 0.3f : 1f - (t - 0.3f) / (seconds - 0.3f);
+                music.Panic = Mathf.Max(0f, peak * k);
+                yield return null;
+            }
+            if (music != null) music.Panic = 0f;
+        }
+
+        /// <summary>Waits until the player is within <paramref name="radius"/> of a point and on its floor.</summary>
+        public IEnumerator WaitUntilNear(Vector3 point, float radius, float floorTolerance, float giveUp)
+        {
+            for (float t = 0f; t < giveUp; t += Time.deltaTime)
+            {
+                Transform player = Game.Player != null ? Game.Player.transform : null;
+                if (player == null) yield break;
+                Vector3 d = player.position - point;
+                if (Mathf.Abs(d.y + 1.2f) < floorTolerance && new Vector2(d.x, d.z).magnitude < radius) yield break;
+                yield return null;
+            }
+        }
+
+        /// <summary>A sound somewhere in the world (a scream from the roof, a whisper from the radio).</summary>
+        public void SoundAt(ScareSound sound, Vector3 position, float volume = 1f, float maxDistance = 70f)
+        {
+            if (scareAudio != null) scareAudio.PlayAt(sound, position, volume, maxDistance);
+        }
+
+        public void SoundAtAnchor(ScareSound sound, string anchorName, float volume = 1f)
+        {
+            if (TryAnchor(anchorName, out Transform point)) SoundAt(sound, point.position, volume);
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private Transform BestWindow()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return null;
+            Transform best = null;
+            float bestScore = float.MaxValue;
+            foreach (Anchor anchor in anchors)
+            {
+                if (anchor.point == null || !anchor.name.StartsWith("window")) continue;
+                Vector3 to = anchor.point.position - cam.transform.position;
+                float distance = to.magnitude;
+                if (distance > 9f) continue;
+                // Prefer the window just outside the view: close, and not already looked at.
+                float angle = Vector3.Angle(cam.transform.forward, to);
+                if (angle < seenAngle + 10f) continue;
+                float score = distance + Mathf.Abs(angle - 90f) * 0.03f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = anchor.point;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>A visible spot in the trees at a distance, off to one side of where the player looks.</summary>
+        private bool FindForestSpot(float distance, out Vector3 spot)
+        {
+            spot = Vector3.zero;
+            Camera cam = Camera.main;
+            if (cam == null || Game.Player == null) return false;
+            Vector3 origin = Game.Player.transform.position;
+            Vector3 forward = cam.transform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            for (int attempt = 0; attempt < 48; attempt++)
+            {
+                float side = attempt % 2 == 0 ? 1f : -1f;
+                float angle = side * (55f + (attempt / 2) * 4f);
+                float d = distance + (attempt % 3) * 3f;
+                Vector3 dir = Quaternion.Euler(0f, angle, 0f) * forward;
+                Vector3 p = origin + dir * d;
+                p.y = GroundAt(p, origin.y);
+                // Out of the yard: well away from the tower.
+                if (new Vector2(p.x, p.z).magnitude < 22f) continue;
+                if (Blocked(cam.transform.position, p + Vector3.up * 1.4f)) continue;
+                spot = p;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The farthest floor point straight ahead (end of a corridor or room).</summary>
+        /// <summary>
+        /// A floor point 2.8-9 m away in the same building as the player (indoors, same floor),
+        /// nearest to where they are already looking.
+        /// </summary>
+        private bool FindIndoorSpot(out Vector3 spot)
+        {
+            spot = Vector3.zero;
+            Camera cam = Camera.main;
+            if (cam == null || Game.Player == null) return false;
+            Vector3 eye = cam.transform.position;
+            if (Yanki.Atmosphere.InteriorVolume.InsulationAt(eye) < 0.5f) return false;
+            float feet = Game.Player.transform.position.y;
+            Vector3 forward = cam.transform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            float bestTurn = float.MaxValue;
+            for (int i = 0; i < 18; i++)
+            {
+                float yaw = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 20f;
+                Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * forward;
+                float reach = 9f;
+                if (Physics.Raycast(eye, dir, out RaycastHit wall, 9.6f, ~0, QueryTriggerInteraction.Ignore)) reach = wall.distance - 0.6f;
+                if (reach < 2.8f) continue;
+                reach = Mathf.Min(reach, 7f);
+                Vector3 p = eye + dir * reach;
+                if (!Physics.Raycast(p, Vector3.down, out RaycastHit floor, 3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (Mathf.Abs(floor.point.y - feet) > 0.6f) continue;
+                if (Yanki.Atmosphere.InteriorVolume.InsulationAt(floor.point + Vector3.up * 1.2f) < 0.5f) continue;
+                if (Mathf.Abs(yaw) < bestTurn)
+                {
+                    bestTurn = Mathf.Abs(yaw);
+                    spot = floor.point;
+                }
+            }
+            return bestTurn < float.MaxValue;
+        }
+
+        private bool FindFarPointInView(float min, float max, out Vector3 spot, float yaw = 0f)
+        {
+            spot = Vector3.zero;
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 forward = cam.transform.forward;
+            forward.y = 0f;
+            forward = Quaternion.Euler(0f, yaw, 0f) * forward.normalized;
+            Vector3 eye = cam.transform.position;
+            float reach = max;
+            if (Physics.Raycast(eye, forward, out RaycastHit wall, max, ~0, QueryTriggerInteraction.Ignore)) reach = wall.distance - 0.6f;
+            if (reach < min) return false;
+            Vector3 p = eye + forward * reach;
+            if (!Physics.Raycast(p, Vector3.down, out RaycastHit floor, 3f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            spot = floor.point;
+            return true;
+        }
+
+        private void CollectLights()
+        {
+            if (interiorLights != null) return;
+            interiorLights = new List<Light>();
+            foreach (Light light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (light.type == LightType.Directional) continue;
+                if (light.GetComponentInParent<CarIntroSequence>() != null) continue;
+                interiorLights.Add(light);
+            }
+        }
+
+        private void SetLights(bool on)
+        {
+            if (interiorLights == null) return;
+            foreach (Light light in interiorLights)
+            {
+                if (light != null) light.enabled = on;
+            }
+        }
+
+        private IEnumerator Flicker(float seconds)
+        {
+            for (float t = 0f; t < seconds; t += 0.07f)
+            {
+                SetLights(UnityEngine.Random.value > 0.45f);
+                yield return new WaitForSeconds(0.07f);
+            }
+        }
+
+        private static float GroundAt(Vector3 p, float fallback)
+        {
+            return global::Yanki.World.GroundProbe.Height(p, fallback, 3f);
+        }
+
+#if UNITY_EDITOR
+        public void Configure(ShadowFigure shadow, ScareAudio sounds)
+        {
+            figure = shadow;
+            scareAudio = sounds;
+            anchors.Clear();
+        }
+
+        public void AddAnchor(string anchorName, Transform point) => anchors.Add(new Anchor { name = anchorName, point = point });
+#endif
+    }
+}

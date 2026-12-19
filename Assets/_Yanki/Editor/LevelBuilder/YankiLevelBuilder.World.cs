@@ -8,6 +8,7 @@ using Yanki.Atmosphere;
 using Yanki.Player;
 using Yanki.Scenario;
 using Yanki.Tasks;
+using Yanki.World;
 
 namespace Yanki.EditorTools
 {
@@ -227,6 +228,27 @@ namespace Yanki.EditorTools
             source.priority = 10;
             var storm = audioGo.AddComponent<StormAudio>();
 
+            // Quiet score (organ drone, a lone violin now and then)
+            var musicGo = new GameObject("TensionMusic");
+            musicGo.transform.SetParent(root, false);
+            var musicSource = musicGo.AddComponent<AudioSource>();
+            musicSource.playOnAwake = true;
+            musicSource.loop = true;
+            musicSource.spatialBlend = 0f;
+            musicSource.priority = 20;
+            musicGo.AddComponent<TensionMusic>().ConfigureTracks(
+                MusicTracks("MysteryAmbient.mp3", "Creep.ogg", "HauntingPiano.mp3", "PostApocalypticWastelands.ogg",
+                    "dark_cavern_ambient_001.ogg", "dark_cavern_ambient_002.ogg", "HorrorCliche.mp3"),
+                MusicTracks("VicegripOfPursuit.mp3", "Insistent.ogg"));
+            // The dark-ambient bed under everything (never a silent tower).
+            musicGo.AddComponent<AmbientScore>();
+
+            // Escape: pause, save / load the morning checkpoint, debug scenarios (F1).
+            var pauseGo = new GameObject("PauseMenu");
+            pauseGo.transform.SetParent(root, false);
+            pauseGo.AddComponent<Yanki.UI.PauseMenu>().Configure(
+                AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(GeneratedFolder + "/Fonts/Spectral-Regular SDF.asset"));
+
             // Snow tracks
             var trailGo = new GameObject("SnowTrails");
             trailGo.transform.SetParent(root, false);
@@ -275,6 +297,8 @@ namespace Yanki.EditorTools
             if (pipeline != null)
             {
                 pipeline.shadowDistance = 70f;
+                // Two cascades are plenty for 70 m (four doubled the sun's shadow passes).
+                pipeline.shadowCascadeCount = 2;
                 EditorUtility.SetDirty(pipeline);
             }
         }
@@ -460,21 +484,21 @@ namespace Yanki.EditorTools
             bloom.intensity.Override(0.7f);
             bloom.scatter.Override(0.72f);
             var color = profile.Add<ColorAdjustments>(true);
-            color.postExposure.Override(-0.1f);
-            color.contrast.Override(22f);
+            color.postExposure.Override(1.0f); // ACES + grading stack crushes a dim snow scene; compensate here
+            color.contrast.Override(12f);
             color.saturation.Override(-38f);
             color.colorFilter.Override(new Color(0.86f, 0.92f, 0.98f));
             var white = profile.Add<WhiteBalance>(true);
             white.temperature.Override(-8f);
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.42f);
+            vignette.intensity.Override(0.3f);
             vignette.smoothness.Override(0.45f);
             var grain = profile.Add<FilmGrain>(true);
             grain.type.Override(FilmGrainLookup.Thin2);
             grain.intensity.Override(0.28f);
             grain.response.Override(0.75f);
             var lift = profile.Add<LiftGammaGain>(true);
-            lift.lift.Override(new Vector4(0.97f, 1f, 1.05f, -0.03f));
+            lift.lift.Override(new Vector4(0.97f, 1f, 1.05f, 0f));
             var split = profile.Add<SplitToning>(true);
             split.shadows.Override(new Color(0.42f, 0.5f, 0.56f));
             split.highlights.Override(new Color(0.55f, 0.55f, 0.5f));
@@ -530,6 +554,26 @@ namespace Yanki.EditorTools
                     cam.clearFlags = CameraClearFlags.Skybox;
                     var data = cam.GetComponent<UniversalAdditionalCameraData>();
                     if (data != null) data.renderPostProcessing = true;
+                }
+                if (cam != null && cam.GetComponentInChildren<Flashlight>(true) == null)
+                {
+                    var torchGo = new GameObject("FlashlightBeam");
+                    torchGo.transform.SetParent(cam.transform, false);
+                    torchGo.transform.localPosition = new Vector3(0.18f, -0.15f, 0.1f);
+                    Light beam = torchGo.AddComponent<Light>();
+                    beam.type = LightType.Spot;
+                    beam.spotAngle = 52f;
+                    beam.innerSpotAngle = 22f;
+                    beam.range = 22f;
+                    beam.intensity = 6f;
+                    beam.color = new Color(1f, 0.93f, 0.8f);
+                    beam.shadows = LightShadows.Soft;
+                    beam.enabled = false;
+                    var click = torchGo.AddComponent<AudioSource>();
+                    click.playOnAwake = false;
+                    click.spatialBlend = 0f;
+                    torchGo.AddComponent<Flashlight>().Configure(beam, click,
+                        AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/Sigorta Düğme sesi.wav"), 6f);
                 }
             }
 
@@ -645,6 +689,35 @@ namespace Yanki.EditorTools
         }
 
         // ------------------------------------------------------------------ serialized helpers
+
+        /// <summary>
+        /// Recorded score (ThirdParty/HorrorMusic, CC0): streamed from disk, compressed, so the
+        /// long pieces cost no memory up front.
+        /// </summary>
+        private static AudioClip[] MusicTracks(params string[] files)
+        {
+            var clips = new List<AudioClip>();
+            foreach (string file in files)
+            {
+                string path = "Assets/_Yanki/ThirdParty/HorrorMusic/" + file;
+                if (AssetImporter.GetAtPath(path) is AudioImporter importer)
+                {
+                    AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                    if (settings.loadType != AudioClipLoadType.Streaming || settings.compressionFormat != AudioCompressionFormat.Vorbis)
+                    {
+                        settings.loadType = AudioClipLoadType.Streaming;
+                        settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                        settings.quality = 0.6f;
+                        importer.defaultSampleSettings = settings;
+                        importer.SaveAndReimport();
+                    }
+                }
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip != null) clips.Add(clip);
+                else Debug.LogWarning("[Yanki] Missing music " + path);
+            }
+            return clips.ToArray();
+        }
 
         private static void SetRefs(Object target, params (string name, Object value)[] refs)
         {

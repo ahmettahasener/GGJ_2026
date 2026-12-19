@@ -24,8 +24,8 @@
       "Jeneratör. Ses kesildi. Bodrum."
     ],
     "day2.fuseRoom.noise": [
-      "Sigorta odasından bir ses geldi. Bir sandalye sürükleniyor gibi.",
-      "...Kimse yok. Sandalye yerinde. Ama toz yerinde değil."
+      "Sigorta odasının kapısı... kendi kendine açıldı.",
+      "İçeride bir sandalye sürüklendi. Bunu duydum. Eminim."
     ],
     "day3.props.moved": [
       "Bu dolabın kapağı açık değildi. Eminim.",
@@ -37,7 +37,8 @@
       "Ve geyiğin yanında, karda bir iz. Çıplak ayak. Kuleye doğru dönük."
     ],
     "day5.scream": [
-      "Bir çığlık. Dışarıda. Kısa ve yakın."
+      "Bir çığlık. Ormandan.",
+      "Uzun... sonra birden kesildi."
     ],
     "day5.sheriffCar": [
       "Şerifin arabası. Kapısı açık. Motor hâlâ çalışıyor."
@@ -106,17 +107,30 @@
     "day1.yard.go": [
       "Bahçeye de bakmalıyım. Thomas bir iz bırakmış olabilir."
     ],
-    "day1.clue.glove": [
-      "Bir eldiven. Kar yarı yarıya örtmüş. İçinde 'T.A.' yazıyor."
+    "day1.clue.woodshed": [
+      "Arka tahtaya çentik atılmış. Beşerli gruplar... Gün saymış.",
+      "Yirmi üç. Son çizgi yarıda kalmış. Thomas'ın buradaki yirmi üçüncü günü."
     ],
     "day1.clue.tracks": [
-      "Ayak izleri. Kuleden ormana gidiyor. Geri dönen iz yok."
+      "Çıplak ayak izleri. Bu soğukta. Ve fazla uzun... parmak uçlarında sivri izler var.",
+      "Kulenin köşesinden başlıyor, tuvaletin önünden geçip çitteki boşluktan ormana gidiyor. Geri dönen iz yok."
     ],
     "day1.clue.outhouse": [
-      "Kulübenin kapısında tırnak izleri. İçeriden."
+      "Kapıda dört derin yarık. Dışarıdan. Tahta lif lif kalkmış.",
+      "Biri içeride saklanmış... ve bir şey kapıyı açmaya çalışmış."
+    ],
+    "day1.upstairs.steps": [
+      "...Yukarıda biri yürüyor.",
+      "Kulede benden başka kimse yok. Olmaması lazım."
     ],
     "day1.yard.done": [
-      "Thomas buradan yürüyerek gitmiş. Ama neden?"
+      "Thomas tuvalete saklanmış. Bir şey peşindeymiş. Sonra... ormana yürümüş. Çıplak ayakla mı? Yoksa o izler onun değil mi?"
+    ],
+    "generator.fuel.low": [
+      "Depo neredeyse kuru. Köşedeki bidonda biraz mazot olmalı."
+    ],
+    "generator.rough": [
+      "Çalıştı ama boğuluyor. Jikleyi açmam lazım."
     ],
     "day2.generator.fixed": [
       "Çalıştı. Şimdilik."
@@ -125,10 +139,12 @@
       "Kimse yok. Ama biri buradaydı. Sandalye hâlâ sallanıyor."
     ],
     "day3.fuse.trip": [
-      "[Işıklar bir anda söner.] Sigorta. Yine."
+      "Sigorta attı. Aşağı inmem lazım.",
+      "Koridorun sonundaki şeyi düşünmeden."
     ],
     "day4.sheriff.car": [
-      "Şerifin arabası bahçede. Erkenden gelmiş."
+      "Motor sesi. Yoldan bir kamyonet çıkıyor.",
+      "Şerif. Bu saatte."
     ],
     "day4.binoculars": [
       "Gözetleme kulesine çıkıp dürbünle ormana bakmalıyım. Geyik iki yüz metre kadar ötede olmalı."
@@ -137,7 +153,7 @@
       "Soba yandı. Biraz ısınacağız."
     ],
     "day5.glass": [
-      "[Misafirhaneden cam kırılma sesi.]",
+      "Misafirhane. Cam.",
       "Bir şey içeri girdi."
     ],
     "day6.double": [
@@ -160,6 +176,217 @@
     ],
     "day10.bad.sirens": [
       "Sirenler. Bahçede mavi kırmızı ışıklar."
+    ],
+    "event.treeWatcher.hint": [
+      "Ağaçların arasından bir ses. Sağ tarafta... ya da sol?"
+    ],
+    "radio.after.invited": [
+      "Yarın gelir. Sesi... sesi insan sesiydi. Değil mi?"
+    ],
+    "door.returning": [
+      "Onu geri çevirmiştim. Yine de buldu. Sesimi mi takip etti?",
+      "Gerçekten o mu? Yoksa telsizde söylediklerimi mi biliyor sadece?"
+    ],
+    "day2.fuse.hint": [
+      "Bodrumda bir şey gıcırdadı. Arkamda."
+    ],
+    "day2.night.whisper": [
+      "Telsizden... bir fısıltı. Adımı söyledi.",
+      "Kimseye adımı söylemedim. Bu kulede kimseye."
+    ],
+    "day3.blackout.after": [
+      "Orada biri vardı. Koridorun sonunda. Işık gelince... yoktu.",
+      "Gözüm mü oynadı? Uzun boyluydu. Çok uzun."
+    ],
+    "day4.binocular.figure": [
+      "Geyiğin yanında biri duruyordu. Bana baktı. Dürbüne. Bana.",
+      "Sonra koştu. Hiçbir şey öyle koşmaz. Hiçbir insan."
+    ],
+    "event.windowFace.hint": [
+      "Cama bir şey vurdu. Tık. Tık. Tık."
+    ],
+    "wood.shadow.hint": [
+      "Bir dal kırıldı. Yakında. Ağaçların arasında."
+    ],
+    "day6.double.hint": [
+      "Bahçeden bir ses. Pencereye bak."
+    ],
+    "night.watcher": [
+      "Kapıda duruyordu. Ben uyurken. Ne zamandır oradaydı?",
+      "Sabah bir şey olmamış gibi davranıyor. Ona sormalı mıyım?"
+    ],
+    "radio.rejected.back": [
+      "Onu kapıda bırakmıştım. Ölmüş olmalı. Merkez de öyle dedi.",
+      "O zaman bu ses kimin?"
+    ],
+    "sighting.window": [
+      "Pencerenin önünde duruyor. Dışarıya... fısıldıyor. Kiminle konuşuyor?"
+    ],
+    "sighting.bag": [
+      "Çantayı yine kapının dibine koydu. En soğuk yere. Neden?"
+    ],
+    "sighting.radio": [
+      "Telsizin başında. Frekans düğmesini çeviriyor. Benim telsizimin."
+    ],
+    "sighting.basement": [
+      "Bodruma iniyor. Kimseye söylemeden. Orada ne işi var?"
+    ],
+    "sighting.axe": [
+      "Balta. Kucağında. Gözünü benden ayırmıyor."
+    ],
+    "sighting.bite": [
+      "Kolunu sakladı. Ama gördüm. Bir ısırık. Taze."
+    ],
+    "day1.binoculars": [
+      "Thomas'ın dürbünü pencerenin önünde. Orman sınırına bir göz atayım. Alışkanlık edinsem iyi olur."
+    ],
+    "day1.binoculars.after": [
+      "...Bir ağacın arkasında biri vardı. Yarım beden. Bana bakıyordu.",
+      "Baktığımı gördüğü an geri çekildi. Bir saniye bile sürmedi.",
+      "Bir geyikti. Ayakta duran bir geyik. Öyle olmalı."
+    ],
+    "day2.technician.gone": [
+      "Gitti. Kamyonet sesi gelmedi. Kardaki izleri saydım; geldiği yönde değil, ormana doğru gidiyor.",
+      "Gülümsemesi hâlâ gözümün önünde."
+    ],
+    "day3.flashlight.need": [
+      "Zifiri karanlık. Telsiz masasında bir el feneri vardı. Önce onu almalıyım."
+    ],
+    "flashlight.taken": [
+      "Pilleri soğuktan zayıf ama yanıyor. [L ile aç/kapat]"
+    ],
+    "generator.almost": [
+      "Hadi... hadi. Bir kere daha."
+    ],
+    "radio.selfOn.after": [
+      "Kapattım. Fişi çekmem lazım. ...Fişi zaten takılı değildi."
+    ],
+    "bed.enter.1": [
+      "İlk gece. Kule her rüzgârda inliyor. Gözlerimi kapatıyorum, kulaklarım açık."
+    ],
+    "bed.enter.2": [
+      "Jeneratör sesi duvarlardan geliyor. Hâlâ çalışıyor. İyi. Bir saat uyuyabilirsem..."
+    ],
+    "bed.enter.3": [
+      "Yorganın altında bile soğuk. Kapıyı kilitledim mi? Kilitledim. Bir kere daha bakmayacağım."
+    ],
+    "bed.enter.4": [
+      "Bu gece kimin nerede uyuduğunu saydım. Sayı tutuyor. Şimdilik."
+    ],
+    "bed.enter.5": [
+      "Uyumadan önce dinliyorum: nefesler. Kaç tane? Bir tanesi çok yavaş."
+    ],
+    "bed.enter.6": [
+      "Botlarımı yatağın yanına koydum. Kaçmak gerekirse diye. Neden böyle düşünüyorum?"
+    ],
+    "bed.enter.7": [
+      "Gözlerim kapanırken pencerede bir şey kıpırdadı. Kar. Sadece kar."
+    ],
+    "bed.enter.8": [
+      "Uykuya dalarken biri adımı fısıldadı. Kendi sesimle."
+    ],
+    "bed.enter.9": [
+      "Bir gece daha. Sadece bir gece daha. Sabah olacak mı?"
+    ],
+    "bed.enter.10": [
+      "Son gece. Uyumak istemiyorum."
+    ],
+    "bed.exit.2": [
+      "Saat çalıyor. Ellerim buz gibi. Yatağın yanındaki bardaktaki su donmuş."
+    ],
+    "bed.exit.3": [
+      "Uyandım. Rüyamda telsiz konuşuyordu. Ya da rüya değildi."
+    ],
+    "bed.exit.4": [
+      "Sabah. Defter komodinin üstünde açık. Ben açık bırakmamıştım."
+    ],
+    "bed.exit.5": [
+      "Saat çaldı ama ben zaten uyanıktım. Bütün gece biri koridorda yürüdü."
+    ],
+    "bed.exit.6": [
+      "Yatağın ayak ucunda karla ıslanmış ayak izleri. Benim ayaklarımdan büyük."
+    ],
+    "bed.exit.7": [
+      "Kalkıyorum. Bugün kimseye arkamı dönmeyeceğim."
+    ],
+    "bed.exit.8": [
+      "Saat çalıyor. Kaç gündür buradayım? Sekiz. Sekiz mi?"
+    ],
+    "bed.exit.9": [
+      "Uyandım. Önce nefesime baktım. Buhar var. İyi. Hâlâ benim."
+    ],
+    "bed.exit.10": [
+      "Son sabah. Telsiz sessiz. Kar dinmiş gibi."
+    ],
+    "day5.hunted": [
+      "Ağaçların arasından bir şey çıktı.",
+      "Koş. Koş!"
+    ],
+    "axe.morning": [
+      "Soba için odun kalmamış.",
+      "Kütüğe gidip biraz odun kırmalıyım."
+    ],
+    "axe.turned": [
+      "Ne zamandır orada duruyordu?"
+    ],
+    "axe.run": [
+      "Koş. Kuleye. Kapıyı kapat!"
+    ],
+    "axe.escaped": [
+      "Kapı kapalı. Kapı kapalı. Nefes al.",
+      "Gitti mi? Gitmedi. Gitmeyecek."
+    ],
+    "debug.treefigure.go": [
+      "Bahçeye çık. Ağaçlara bak."
+    ],
+    "door.barred": [
+      "Sürgülü. Kıpırdamıyor bile."
+    ],
+    "banish.walkOut": [
+      "Kapıya kadar ben götürdüm. Sürgüyü ben çekeceğim."
+    ],
+    "banish.after": [
+      "Ağaçların arasına yürüdü. Bir kez bile dönüp bakmadı.",
+      "Söyledikleri aklımdan çıkmıyor. Ya haklıysa?"
+    ],
+    "quarrel.hear": [
+      "Misafirhaneden sesler geliyor. Bağırıyorlar.",
+      "Fırtına herkesi birbirine düşürdü."
+    ],
+    "expelled.notice": [
+      "İkisi misafirhanede, başları birbirine yakın, fısıldaşıyorlar.",
+      "Beni görünce sustular. İkisi de aynı anda."
+    ],
+    "expelled.walk": [
+      "Kapıya kadar arkamdan geldiler. Ne bir el, ne bir itiş. Sadece baktılar.",
+      "Biri gülümsüyordu."
+    ],
+    "expelled.inside": [
+      "İçeride biri çığlık attı. Sonra yırtılan bir şeyin sesi. Sonra hiçbir şey.",
+      "Kapıdan uzaklaş. Hemen. Hemen!"
+    ],
+    "expelled.fled": [
+      "Bahçenin ucunda durdu. Peşimden gelmiyor.",
+      "Gelmesine gerek yok. Biliyor."
+    ],
+    "expelled.cold1": [
+      "Ellerimi hissetmiyorum. Kar izlerimi bile kapattı.",
+      "Ne kibrit var ne telsiz. Kule arkamda bir yerde, karanlıkta. Hangi yönde?"
+    ],
+    "expelled.cold2": [
+      "Donuyorum...",
+      "Bu ormandan kurtulamam."
+    ],
+    "sleep.woke.front": [
+      "Yatağın ucunda..."
+    ],
+    "sleep.woke.hunt": [
+      "Bir ses. Kulenin içinden.",
+      "Oda boş. Ama koridorun ucunda bir şey kıpırdadı."
+    ],
+    "axe.uneasy": [
+      "Gözleri kıpkırmızı. Günlerdir uyumamış.",
+      "Baltayı tutan elinde kurumuş bir şey var. Kahverengi. Pas değil."
     ]
   }
 }

@@ -41,6 +41,29 @@ namespace Yanki.Atmosphere
         private List<Matrix4x4[][]> matrices;
         private readonly Plane[] planes = new Plane[6];
 
+        public static ForestRenderer Instance { get; private set; }
+
+        /// <summary>The tree nearest to a point (scares hide behind trunks). False if there are none.</summary>
+        public bool NearestTree(Vector3 point, float minDistanceFromPoint, out Vector3 trunk)
+        {
+            trunk = Vector3.zero;
+            float best = float.MaxValue;
+            foreach (Chunk chunk in chunks)
+            {
+                if (chunk.bounds.SqrDistance(point) > best) continue;
+                foreach (Tree tree in chunk.trees)
+                {
+                    float d = (tree.position - point).sqrMagnitude;
+                    if (d < best && d >= minDistanceFromPoint * minDistanceFromPoint)
+                    {
+                        best = d;
+                        trunk = tree.position;
+                    }
+                }
+            }
+            return best < float.MaxValue;
+        }
+
         public int TreeCount
         {
             get
@@ -53,6 +76,7 @@ namespace Yanki.Atmosphere
 
         private void OnEnable()
         {
+            Instance = this;
             BuildMatrices();
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
         }

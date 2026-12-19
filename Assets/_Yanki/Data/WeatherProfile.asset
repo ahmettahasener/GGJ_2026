@@ -34,8 +34,8 @@ MonoBehaviour:
   snowRateStorm: 5000
   driftRateStorm: 900
   snowCoverage: 0.92
-  fogDensityCalm: 0.0004
-  fogDensityMist: 0.012
+  fogDensityCalm: 0.0014
+  fogDensityMist: 0.016
   fogDensityStorm: 0.065
   cloudSpeedCalm: 0.006
   cloudSpeedStorm: 0.05

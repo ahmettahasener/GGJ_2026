@@ -124,6 +124,30 @@ namespace Yanki.Dialogue
             }
 
             if (root["lines"] is JObject lines) ReadLines(speaker, lines);
+            if (root["props"] is JArray props) speaker.Props.AddRange(ToStrings(props));
+            speaker.DoorIdle = (string)root["doorIdle"];
+            ReadQuestions(root["doorQuestions"] as JArray, speaker.DoorQuestions);
+            ReadQuestions(root["radioQuestions"] as JArray, speaker.RadioQuestions);
+            if (root["asks"] is JArray asks)
+            {
+                foreach (JObject ask in asks.OfType<JObject>())
+                {
+                    var item = new GuestAsk { Question = (string)ask["q"] };
+                    if (ask["answers"] is JArray answers)
+                    {
+                        int i = 0;
+                        foreach (JObject answer in answers.OfType<JObject>())
+                        {
+                            if (i >= 3) break;
+                            item.Answers[i] = (string)answer["a"];
+                            item.Replies[i] = (string)answer["reply"];
+                            item.Suspicion[i] = (int?)answer["suspicion"] ?? 0;
+                            i++;
+                        }
+                    }
+                    speaker.Asks.Add(item);
+                }
+            }
 
             foreach (JProperty property in root.Properties())
             {
@@ -168,6 +192,27 @@ namespace Yanki.Dialogue
 
                     speaker.AddEntry(property.Name, new DialogueEntry(branches));
                 }
+            }
+        }
+
+        /// <summary>[{ "q": "...", "human": [..], "echo": [..], "telling": true }]</summary>
+        private static void ReadQuestions(JArray array, List<GuestQuestion> into)
+        {
+            if (array == null) return;
+            foreach (JObject node in array.OfType<JObject>())
+            {
+                string[] human = node["human"] is JArray h ? ToStrings(h) : Array.Empty<string>();
+                string[] echo = node["echo"] is JArray e ? ToStrings(e) : human;
+                into.Add(new GuestQuestion
+                {
+                    Question = (string)node["q"],
+                    Human = human,
+                    Echo = echo,
+                    Telling = (bool?)node["telling"] ?? false,
+                    When = (string)node["when"],
+                    Act = (string)node["act"],
+                    EchoAct = (string)node["echoAct"] ?? (string)node["act"]
+                });
             }
         }
 

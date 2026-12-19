@@ -1984,6 +1984,7 @@ GameObject:
   - component: {fileID: 24754211788835172}
   - component: {fileID: 426605710634513576}
   - component: {fileID: 552919920277059055}
+  - component: {fileID: 6742837043928313521}
   m_Layer: 0
   m_Name: NPC_Sheriff_Ray
   m_TagString: Untagged
@@ -2019,7 +2020,7 @@ Animator:
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: e9d83a77c820e6a43ab44e849bc9e1c2, type: 3}
   m_Controller: {fileID: 9100000, guid: 33512788a5bb3914a8f8dc840f78a0e2, type: 2}
-  m_CullingMode: 1
+  m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
@@ -2168,6 +2169,25 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &6742837043928313521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6541539473540930060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d66c2577258fb84aaa53a685ebccc43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  range: 7
+  maxAngle: 95
+  bodyWeight: 0.15
+  headWeight: 0.85
+  eyesWeight: 1
+  blendSpeed: 2.5
+  fixedStare: 0
 --- !u!1 &6598965342303718402
 GameObject:
   m_ObjectHideFlags: 0

@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using Yanki.Player;
+using Yanki.World;
 
 namespace Yanki.EditorTools
 {
@@ -29,7 +30,12 @@ namespace Yanki.EditorTools
             ("Claire", "Female_Adult_04", true, 1.68f),   // 34
             ("Benny", "Construction_Male_02", false, 1.82f), // 44, trucker
             ("Agnes", "Female_Adult_06", true, 1.59f),    // 74
-            ("Lyle", "Construction_Male_01", false, 1.77f),
+            // Lyle, the technician: a pale, too-calm face that keeps smiling and staring.
+            ("Lyle", "Male_Adult_11", false, 1.84f),
+            ("Marta", "Female_Adult_01", true, 1.70f),    // 29, ski patrol
+            ("Hank", "Male_Adult_05", false, 1.83f),      // 57, trapper
+            ("Irene", "Female_Adult_09", true, 1.66f),    // 46, schoolteacher
+            ("Owen", "Male_Adult_13", false, 1.75f),      // 23, survey student
             ("Eddie", "Male_Adult_02", false, 1.73f),
         };
 
@@ -50,6 +56,9 @@ namespace Yanki.EditorTools
             npcMale = MakeNpcController("AC_NPC_Male", "m");
             npcFemale = MakeNpcController("AC_NPC_Female", "f");
             seatedMale = MakeSingleClipController("AC_Seated_Male", "m_sit_chair_idle_neutral_01", true);
+            // Write the new controllers to disk before prefabs reference them: a prefab saved against
+            // an unsaved controller imported with an empty Animator, and the NPCs stood in T-pose.
+            AssetDatabase.SaveAssets();
 
             foreach ((string id, string avatar, bool female, float height) in Cast)
             {
@@ -61,7 +70,8 @@ namespace Yanki.EditorTools
                 var animator = go.GetComponent<Animator>();
                 animator.runtimeAnimatorController = female ? npcFemale : npcMale;
                 animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                // Few characters: always animate. Culled transforms left them stuck in the bind (T) pose.
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 foreach (SkinnedMeshRenderer smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     smr.updateWhenOffscreen = false;
@@ -78,10 +88,57 @@ namespace Yanki.EditorTools
                 capsule.center = new Vector3(0f, 0.9f, 0f);
                 capsule.radius = 0.28f;
                 capsule.height = 1.8f;
+                AddWinterClothes(go, id);
+                // Lyle wears one expression all the time: a wide, closed-lip smile.
+                if (id == "Lyle") FixedSmile(go);
+                go.AddComponent<LookAtPlayer>().Configure(id == "Lyle");
                 string path = $"{CharacterFolder}/NPC_{id}.prefab";
-                characterPrefabs[id] = PrefabUtility.SaveAsPrefabAsset(go, path);
+                PrefabUtility.SaveAsPrefabAsset(go, path);
                 Object.DestroyImmediate(go);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                characterPrefabs[id] = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (characterPrefabs[id].GetComponent<Animator>().runtimeAnimatorController == null)
+                    Debug.LogError("[Yanki] " + path + " lost its animator controller");
             }
+        }
+
+        /// <summary>
+        /// Pulls the mouth-corner, cheek and lip bones into a smile (Rocketbox face rig). Humanoid
+        /// clips never touch these bones, so the pose saved in the prefab stays on the face.
+        /// </summary>
+        private static void FixedSmile(GameObject go)
+        {
+            var animator = go.GetComponent<Animator>();
+            Transform head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            if (head == null) return;
+            Vector3 up = go.transform.up, fwd = go.transform.forward, right = go.transform.right;
+            void Shift(string bone, float outward, float lift, float back)
+            {
+                Transform t = head.Find(bone);
+                if (t == null) t = FindDeep(head, bone);
+                if (t == null) return;
+                float side = Mathf.Sign(Vector3.Dot(t.position - head.position, right));
+                if (Mathf.Abs(Vector3.Dot(t.position - head.position, right)) < 0.004f) side = 0f;
+                Vector3 world = right * (outward * side) + up * lift - fwd * back;
+                t.position += world;
+            }
+            Shift("Bip01 LMouthCorner", 0.0095f, 0.0105f, 0.005f);
+            Shift("Bip01 RMouthCorner", 0.0095f, 0.0105f, 0.005f);
+            Shift("Bip01 LCheek", 0.003f, 0.006f, 0f);
+            Shift("Bip01 RCheek", 0.003f, 0.006f, 0f);
+            Shift("Bip01 LUpperlip", 0.002f, 0.0015f, 0.001f);
+            Shift("Bip01 RUpperlip", 0.002f, 0.0015f, 0.001f);
+            Shift("Bip01 LMouthBottom", 0.003f, 0.003f, 0.002f);
+            Shift("Bip01 RMouthBottom", 0.003f, 0.003f, 0.002f);
+            // Lower lids pushed up a little: the smile reaches the eyes, which is worse.
+            Shift("Bip01 LEyeBlinkBottom", 0f, 0.0015f, 0f);
+            Shift("Bip01 REyeBlinkBottom", 0f, 0.0015f, 0f);
+        }
+
+        private static Transform FindDeep(Transform parent, string name)
+        {
+            foreach (Transform t in parent.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
         }
 
         /// <summary>Everyone has come in from the storm: snow on shoulders, cap and boots.</summary>
@@ -175,6 +232,10 @@ namespace Yanki.EditorTools
             back.hasExitTime = true;
             back.exitTime = 0.95f;
             back.duration = 0.3f;
+            // Head and eye tracking (LookAtPlayer) needs the IK pass.
+            AnimatorControllerLayer[] layers = controller.layers;
+            layers[0].iKPass = true;
+            controller.layers = layers;
             return controller;
         }
 

@@ -1,0 +1,124 @@
+using System.Collections;
+using UnityEngine;
+using Yanki.Atmosphere;
+using Yanki.Core;
+using Yanki.Player;
+using Yanki.Tasks;
+
+namespace Yanki.World
+{
+    /// <summary>
+    /// Wood stove: open the door, lay the logs, strike a match. The fire catches slowly, the light
+    /// grows and flickers on the walls, and it crackles while it burns.
+    /// </summary>
+    public class StoveMechanism : Mechanism
+    {
+        [SerializeField] private Transform stoveDoor;
+        [SerializeField] private GameObject logs;
+        [SerializeField] private Light fireLight;
+        [SerializeField] private Renderer glow;
+        [SerializeField] private AudioSource crackleSource;
+        [SerializeField] private float litIntensity = 2.6f;
+
+        private Quaternion doorClosed;
+        private bool lit = true;
+        private static AudioClip crackleClip, matchClip;
+
+        private void Awake()
+        {
+            if (stoveDoor != null) doorClosed = stoveDoor.localRotation;
+            if (crackleClip == null)
+            {
+                crackleClip = SynthClips.Crackle();
+                matchClip = SynthClips.Match();
+            }
+            if (crackleSource != null)
+            {
+                crackleSource.clip = crackleClip;
+                crackleSource.loop = true;
+            }
+            SetLit(true, true);
+        }
+
+        private void Update()
+        {
+            // A stove task means the fire has gone out.
+            if (lit && step == 0 && !busy && Game.Tasks != null && Game.Tasks.HasTaskForTarget(targetId)) SetLit(false, true);
+        }
+
+        public override string Prompt => step == 0 ? "Soba kapağını aç" : step == 1 ? "Odunları yerleştir" : "Kibriti çak";
+
+        protected override IEnumerator DoStep(int index)
+        {
+            if (index == 0)
+            {
+                Play(SynthClips.Click(), 0.7f, 0.55f);
+                yield return Rotate(stoveDoor, doorClosed * Quaternion.Euler(0f, -100f, 0f), 0.5f);
+                step = 1;
+                yield break;
+            }
+            if (index == 1)
+            {
+                if (logs != null) logs.SetActive(true);
+                Play(SynthClips.Chop(), 0.35f, 1.6f);
+                yield return new WaitForSeconds(0.3f);
+                step = 2;
+                yield break;
+            }
+
+            Play(matchClip, 0.9f);
+            yield return new WaitForSeconds(0.6f);
+            // Catches slowly: a small flame, then the logs.
+            lit = true;
+            if (crackleSource != null) { crackleSource.SetVolume(0f); crackleSource.Play(); }
+            for (float k = 0f; k < 1f; k += Time.deltaTime / 4f)
+            {
+                SetFire(k);
+                yield return null;
+            }
+            SetFire(1f);
+            yield return Rotate(stoveDoor, doorClosed, 0.5f);
+            Play(SynthClips.Click(), 0.8f, 0.5f);
+            step = 0;
+            Report();
+        }
+
+        private void SetLit(bool on, bool instant)
+        {
+            lit = on;
+            if (logs != null) logs.SetActive(on);
+            SetFire(on ? 1f : 0f);
+            if (crackleSource != null)
+            {
+                if (on && !crackleSource.isPlaying && Application.isPlaying) crackleSource.Play();
+                if (!on) crackleSource.Stop();
+            }
+        }
+
+        private void SetFire(float amount)
+        {
+            if (fireLight != null)
+            {
+                fireLight.enabled = amount > 0.01f;
+                fireLight.intensity = litIntensity * amount;
+                var flicker = fireLight.GetComponent<LightFlicker>();
+                if (flicker != null) flicker.enabled = amount > 0.5f;
+            }
+            if (glow != null) glow.enabled = amount > 0.05f;
+            if (crackleSource != null) crackleSource.SetVolume(0.55f * amount);
+        }
+
+#if UNITY_EDITOR
+        public void Configure(string id, AudioSource source, AudioSource crackle, Transform door, GameObject logsInside, Light fire, Renderer glowQuad)
+        {
+            targetId = id;
+            audioSource = source;
+            crackleSource = crackle;
+            stoveDoor = door;
+            logs = logsInside;
+            fireLight = fire;
+            glow = glowQuad;
+        }
+#endif
+    }
+}

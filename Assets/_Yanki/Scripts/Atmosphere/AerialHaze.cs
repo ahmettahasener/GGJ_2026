@@ -17,15 +17,15 @@ namespace Yanki.Atmosphere
         private static readonly int GroundId = Shader.PropertyToID("_YankiHazeGround");
 
         [Header("Ground mist (between the trees)")]
-        [SerializeField] private float mistDensity = 0.0065f;
-        [SerializeField, Range(0f, 1f)] private float mistMaxOpacity = 0.6f;
+        [SerializeField] private float mistDensity = 0.011f;
+        [SerializeField, Range(0f, 1f)] private float mistMaxOpacity = 0.78f;
         [Tooltip("1 / metres: how fast the mist thins with height above the ground layer.")]
         [SerializeField] private float mistFalloff = 0.035f;
-        [SerializeField] private float mistStart = 18f;
-        [SerializeField] private float mistGround = -8f;
+        [SerializeField] private float mistStart = 12f;
+        [SerializeField] private float mistGround = -5f;
 
         [Header("Air (ridge layering)")]
-        [SerializeField] private float airDensity = 0.00055f;
+        [SerializeField] private float airDensity = 0.0008f;
         [SerializeField, Range(0f, 1f)] private float airMaxOpacity = 0.85f;
         [SerializeField] private float airFalloff = 0.0028f;
         [SerializeField] private float airBase = -20f;

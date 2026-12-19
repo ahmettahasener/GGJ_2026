@@ -2365,6 +2365,7 @@ GameObject:
   - component: {fileID: 4969057846979610618}
   - component: {fileID: 1711181775038648722}
   - component: {fileID: 8646343859231849872}
+  - component: {fileID: 445875888762124315}
   m_Layer: 0
   m_Name: NPC_Officer_B
   m_TagString: Untagged
@@ -2400,7 +2401,7 @@ Animator:
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: c21ba4946add54047827594b918739b3, type: 3}
   m_Controller: {fileID: 9100000, guid: 33512788a5bb3914a8f8dc840f78a0e2, type: 2}
-  m_CullingMode: 1
+  m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
@@ -2549,6 +2550,25 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &445875888762124315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7373262703027724094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d66c2577258fb84aaa53a685ebccc43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  range: 7
+  maxAngle: 95
+  bodyWeight: 0.15
+  headWeight: 0.85
+  eyesWeight: 1
+  blendSpeed: 2.5
+  fixedStare: 0
 --- !u!1 &7547352570345160461
 GameObject:
   m_ObjectHideFlags: 0

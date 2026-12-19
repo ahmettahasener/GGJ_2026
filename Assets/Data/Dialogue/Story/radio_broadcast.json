@@ -1,0 +1,51 @@
+{
+  "id": "broadcast",
+  "name": "Radyo",
+  "notes": "Mutfak radyosu yayınları. ch.news.* haber, ch.podcast.* gece programı, ch.scare kendi kendine açılınca.",
+  "voicePitch": 1.0,
+  "lines": {
+    "ch.news.0": [
+      "...CFNL, Fort Nelson. Saat başı haberler. Alaska Otoyolu'nun 300 ile 500. kilometreleri arası kar nedeniyle kapalı."
+    ],
+    "ch.news.1": [
+      "Çevre Bakanlığı uyarıyor: fırtına en az bir hafta sürecek. Sıcaklık gece eksi otuz beşe kadar düşebilir."
+    ],
+    "ch.news.2": [
+      "Prophet River yolunda terk edilmiş bir araç bulundu. Sürücüden haber alınamıyor. Polis, bölgede yürüyen birini görenlerin bildirmesini istiyor."
+    ],
+    "ch.news.3": [
+      "Muskwa bölgesinde bir tuzakçı dört gündür kayıp. Arama ekipleri hava nedeniyle bekletiliyor."
+    ],
+    "ch.news.4": [
+      "RCMP: Fırtına süresince tanımadığınız kişileri evinize almayın. Yardım isteyenleri telsizle merkeze bildirin."
+    ],
+    "ch.news.5": [
+      "Ve hava durumu: kar, rüzgâr, kar. Sıcak kalın, Fort Nelson. Şimdi bir şarkı."
+    ],
+    "ch.podcast.0": [
+      "...Gece Yarısı Hikâyeleri'ne hoş geldiniz. Bu gece konuğumuz Dene yaşlılarından biri. Konu: 'ikinci ses'."
+    ],
+    "ch.podcast.1": [
+      "Büyükannem derdi ki: Kar fırtınasında biri adını iki kez söylerse, ikincisine cevap verme. İkincisi seni çağıran değildir."
+    ],
+    "ch.podcast.2": [
+      "Dinleyicimiz Watson Lake'ten yazmış: 'Kocam kapıyı çaldı. Kocam yanımda uyuyordu.' ...Hm. Devam edelim."
+    ],
+    "ch.podcast.3": [
+      "Taklit eden şey her şeyi bilmez. Sadece duyduğunu bilir. Telsizde söylediğin her şeyi bilir."
+    ],
+    "ch.podcast.4": [
+      "Nefes. Hep nefese bakın derler. Ama soğukta herkesin nefesi görünmez ki, değil mi? [Gülüş] İşte sorun da bu."
+    ],
+    "ch.podcast.5": [
+      "Bir sonraki bölümde: Liard kampındaki dört jeolog. Üç kişi gitti, dört kişi döndü. Bizi dinlemeye devam edin."
+    ],
+    "ch.scare": [
+      "...[cızırtı]...",
+      "...ope...ratör...",
+      "Kapıyı açtığın için teşekkür ederim.",
+      "Sıcak... burası çok sıcak.",
+      "[Kendi sesin, çok yakından:] Kim var orada?"
+    ]
+  }
+}

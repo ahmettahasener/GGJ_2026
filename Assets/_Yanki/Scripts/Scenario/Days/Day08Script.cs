@@ -16,19 +16,25 @@ namespace Yanki.Scenario.Days
         {
             PlaceResidents();
             yield return Wait(1f);
+            // The morning after someone was turned away: the technician and his axe (once a run).
+            yield return TechnicianAxeChaseIfDue();
+            // Down the corridor, the guest room door: someone bursts out of it at the player.
+            ArmQuietScare(QuietScare.OutOfTheGuestRoom);
 
             NpcRecord echo = World.Echo;
             if (echo != null && World.ResidentCount == 2)
             {
                 // The Echo works on the other one; the player overhears.
                 string other = Residents.FirstOrDefault(id => id != echo.id);
-                yield return NpcSay(echo.id, "echo.persuade", Name(other));
+                // Only if the player walks by: the Echo, quietly, working on the other one.
+                yield return Overheard(echo.id, "echo.persuade", other);
             }
             else if (World.ResidentCount != 1)
             {
                 yield return RadioCall(World.NextVisitor());
             }
 
+            yield return DoorVisitsDue();
             var companion = new Ref<string>();
             yield return CompanionChoice(companion);
             yield return WoodRun(companion.Value);
@@ -42,7 +48,7 @@ namespace Yanki.Scenario.Days
             }
 
             yield return DoTask("light_stove");
-            yield return ExpelChoice(false);
+            yield return EveningRound();
             yield return Think("bed.prompt");
         }
     }

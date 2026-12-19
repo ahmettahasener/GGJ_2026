@@ -29,13 +29,23 @@ namespace Yanki.Tasks
         /// <summary>Every enabled target (the task pointer searches these).</summary>
         public static System.Collections.Generic.IReadOnlyList<TaskTarget> All => all;
 
+        private bool hasMechanism;
+
+        private void Awake()
+        {
+            foreach (MonoBehaviour behaviour in GetComponents<MonoBehaviour>())
+                if (behaviour is IInteractable && !(behaviour is TaskTarget)) hasMechanism = true;
+        }
+
         private void OnEnable() { if (!all.Contains(this)) all.Add(this); }
 
         private void OnDisable() => all.Remove(this);
 
         public string Prompt => prompt;
 
-        public bool CanInteract => !usedOnce && (!onlyWhenTaskActive || (Game.Tasks != null && Game.Tasks.HasTaskForTarget(targetId)));
+        // A hand-done chore on the same object (World.Mechanism) takes the interaction; this stays
+        // as the task pointer's target.
+        public bool CanInteract => !hasMechanism && !usedOnce && (!onlyWhenTaskActive || (Game.Tasks != null && Game.Tasks.HasTaskForTarget(targetId)));
 
         public void Interact()
         {

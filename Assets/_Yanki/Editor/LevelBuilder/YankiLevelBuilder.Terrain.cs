@@ -237,13 +237,13 @@ namespace Yanki.EditorTools
             unityTerrain = go.GetComponent<Terrain>();
             unityTerrain.materialTemplate = matTerrain;
             unityTerrain.drawInstanced = false;           // custom shader reads real vertex normals
-            unityTerrain.heightmapPixelError = 7f;            // far slopes drop to coarse patches
+            unityTerrain.heightmapPixelError = 8f;            // far slopes drop to coarse patches
             unityTerrain.basemapDistance = 350f;
-            unityTerrain.shadowCastingMode = ShadowCastingMode.TwoSided;
-            unityTerrain.treeDistance = 2200f;
-            unityTerrain.treeBillboardDistance = 130f;        // beyond: billboards out to the far ridges
+            unityTerrain.shadowCastingMode = ShadowCastingMode.On;   // one-sided: half the shadow-map work
+            unityTerrain.treeDistance = 1300f;           // the fog has swallowed them well before this
+            unityTerrain.treeBillboardDistance = 110f;        // beyond: billboards out to the far ridges
             unityTerrain.treeCrossFadeLength = 30f;
-            unityTerrain.treeMaximumFullLODCount = 160;
+            unityTerrain.treeMaximumFullLODCount = 90;
             unityTerrain.detailObjectDistance = 0f;
             go.AddComponent<SnowSurface>();
             go.layer = 0;

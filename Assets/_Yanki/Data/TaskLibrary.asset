@@ -63,7 +63,7 @@ MonoBehaviour:
     outdoors: 0
     hint: "Telsiz odas\u0131ndaki masada duran telsize git ve E'ye bas."
   - id: answer_door
-    title: "Kap\u0131ya bak"
+    title: "Kap\u0131dakine camdan bak"
     completion: 0
     targetId: entrance
     requiredCount: 1
@@ -73,7 +73,7 @@ MonoBehaviour:
     hint: "Giri\u015F kap\u0131s\u0131, koridorun g\xFCney ucunda. Kap\u0131ya yakla\u015F\u0131p
       E'ye bas."
   - id: fix_generator
-    title: "Bodrumdaki jenerat\xF6r\xFC onar"
+    title: "Bodrumdaki jenerat\xF6r\xFC \xE7al\u0131\u015Ft\u0131r"
     completion: 0
     targetId: generator
     requiredCount: 1
@@ -114,7 +114,7 @@ MonoBehaviour:
       g\xF6zetleme kul\xFCbesine gir. Masadaki d\xFCrb\xFCn\xFC kullan, bat\u0131daki
       a\xE7\u0131kl\u0131\u011Fa bak."
   - id: collect_wood
-    title: Odunluktan odun getir
+    title: "K\xFCt\xFCkte odun yar, 3 par\xE7a topla"
     completion: 0
     targetId: woodpile
     requiredCount: 3
@@ -208,3 +208,45 @@ MonoBehaviour:
     outdoors: 1
     hint: "Avluda \xFC\xE7 iz var: odunlu\u011Fun yan\u0131ndaki eldiven, kardaki
       ayak izleri, tuvaletin yan\u0131ndaki t\u0131rmalanm\u0131\u015F tahta."
+  - id: inspect_woodshed
+    title: "Odunlu\u011Fu incele"
+    completion: 0
+    targetId: yard_woodshed
+    requiredCount: 1
+    timeCostMinutes: 7
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Odunluk kulenin g\xFCneydo\u011Fusunda, e\u011Fik \xE7at\u0131l\u0131
+      sundurma. Arka duvara, odun y\u0131\u011F\u0131n\u0131n\u0131n \xFCst\xFCne
+      bak (E)."
+  - id: inspect_outhouse
+    title: "D\u0131\u015F tuvaleti incele"
+    completion: 0
+    targetId: yard_outhouse
+    requiredCount: 1
+    timeCostMinutes: 7
+    asksCompanion: 0
+    outdoors: 1
+    hint: "D\u0131\u015F tuvalet avlunun bat\u0131s\u0131nda, k\xFC\xE7\xFCk ah\u015Fap
+      kul\xFCbe. Aral\u0131k duran kap\u0131s\u0131na yakla\u015F (E)."
+  - id: inspect_tracks
+    title: Kardaki izleri incele
+    completion: 0
+    targetId: yard_tracks
+    requiredCount: 1
+    timeCostMinutes: 7
+    asksCompanion: 0
+    outdoors: 1
+    hint: "Kuleden bat\u0131ya, tuvaletin \xF6n\xFCnden ge\xE7en kardaki ayak izleri.
+      \u0130zlerin yan\u0131na git (E)."
+  - id: inspect_basement
+    title: "Bodrumdaki sigorta ve jenerat\xF6r odalar\u0131na bak"
+    completion: 1
+    targetId: basement_rooms
+    requiredCount: 2
+    timeCostMinutes: 8
+    asksCompanion: 0
+    outdoors: 0
+    hint: "Merdiven hol\xFCndeki merdivenden bodruma in. Koridorun g\xFCneyindeki
+      ilk kap\u0131 sigorta odas\u0131, bat\u0131 ucundaki kap\u0131 jenerat\xF6r
+      odas\u0131."

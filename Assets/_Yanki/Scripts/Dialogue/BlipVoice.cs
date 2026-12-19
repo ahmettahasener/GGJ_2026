@@ -14,12 +14,15 @@ namespace Yanki.Dialogue
         [SerializeField] private AudioSource faceSource;
         [SerializeField] private AudioSource radioSource;
         [SerializeField] private AudioSource staticSource;
-        [SerializeField, Range(0f, 1f)] private float faceVolume = 0.55f;
-        [SerializeField, Range(0f, 1f)] private float radioVolume = 0.5f;
-        [SerializeField, Range(0f, 1f)] private float thoughtVolume = 0.12f;
-        [SerializeField, Range(0f, 1f)] private float barkVolume = 0.35f;
+        [SerializeField, Range(0f, 1f)] private float faceVolume = 0.9f;
+        [SerializeField, Range(0f, 1f)] private float radioVolume = 0.95f;
+        [SerializeField, Range(0f, 1f)] private float thoughtVolume = 0.32f;
+        [SerializeField, Range(0f, 1f)] private float barkVolume = 0.7f;
 
         private VoiceSynth synth;
+        private VoiceSynth radioSynth;
+        private AudioSource radioStatic;
+        private VoiceSynth lastSynth;
 
         private void Awake()
         {
@@ -38,25 +41,69 @@ namespace Yanki.Dialogue
             }
         }
 
+        /// <summary>
+        /// Radio voices come out of the set on the radio desk: heard across the room, dull from
+        /// the next floor (AudioOcclusion). Built once the scare anchors exist.
+        /// </summary>
+        private void Start()
+        {
+            var director = Yanki.Scenario.Scares.ScareDirector.Instance;
+            if (director == null || !director.TryAnchor("radio_desk", out Transform desk)) return;
+            var go = new GameObject("RadioVoiceSynth");
+            go.transform.SetParent(desk, false);
+            var source = go.AddComponent<AudioSource>();
+            source.priority = 5;
+            radioSynth = go.AddComponent<VoiceSynth>();
+            Yanki.Atmosphere.AudioOcclusion.Attach(source, 2.2f, 40f);
+            source.spread = 60f;
+
+            var staticGo = new GameObject("RadioStatic");
+            staticGo.transform.SetParent(desk, false);
+            radioStatic = staticGo.AddComponent<AudioSource>();
+            radioStatic.clip = staticSource != null && staticSource.clip != null ? staticSource.clip : CreateStatic();
+            radioStatic.loop = true;
+            radioStatic.playOnAwake = false;
+            radioStatic.volume = staticSource != null ? staticSource.volume : 0.6f;
+            Yanki.Atmosphere.AudioOcclusion.Attach(radioStatic, 2f, 30f);
+        }
+
         public void BeginLine(DialogueMode mode, float pitch)
         {
             if (synth == null) return;
+            VoiceSynth target = mode == DialogueMode.Radio && radioSynth != null ? radioSynth : synth;
+            if (lastSynth != null && lastSynth != target) lastSynth.EndLine();
+            lastSynth = target;
             float volume = mode == DialogueMode.Thought ? thoughtVolume
                          : mode == DialogueMode.Radio ? radioVolume
                          : mode == DialogueMode.Bark ? barkVolume
                          : faceVolume;
-            synth.BeginLine(pitch, volume, mode == DialogueMode.Radio, mode == DialogueMode.Thought);
+            target.BeginLine(pitch, volume, mode == DialogueMode.Radio, mode == DialogueMode.Thought);
         }
 
-        public void Character(char c) => synth?.Character(c);
+        public void Character(char c) => (lastSynth != null ? lastSynth : synth)?.Character(c);
 
-        public void EndLine() => synth?.EndLine();
+        /// <summary>A laugh after the line (stage directions like "[Güler.]"); a woman's laugh is pitched up.</summary>
+        public void Laugh(DialogueMode mode, bool female)
+        {
+            if (synth == null) return;
+            float volume = mode == DialogueMode.Radio ? radioVolume : mode == DialogueMode.Bark ? barkVolume : faceVolume;
+            VoiceSynth target = mode == DialogueMode.Radio && radioSynth != null ? radioSynth : synth;
+            target.Laugh(female ? 7 : 5, female, volume, mode == DialogueMode.Radio);
+        }
+
+        public void EndLine() => (lastSynth != null ? lastSynth : synth)?.EndLine();
 
         /// <summary>Old per-letter API; the murmur is driven by Character() now.</summary>
         public void Blip(DialogueMode mode, float basePitch) { }
 
         public void SetRadioStatic(bool on)
         {
+            if (radioStatic != null)
+            {
+                if (on && !radioStatic.isPlaying) radioStatic.Play();
+                else if (!on && radioStatic.isPlaying) radioStatic.Stop();
+                return;
+            }
             if (staticSource == null) return;
             if (on && !staticSource.isPlaying) staticSource.Play();
             else if (!on && staticSource.isPlaying) staticSource.Stop();

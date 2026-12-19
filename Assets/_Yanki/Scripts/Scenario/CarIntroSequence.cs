@@ -112,6 +112,7 @@ namespace Yanki.Scenario
             HoldRideWeather();
             if (engine != null)
             {
+                engine.SetOutside(false);
                 engine.SetRunning(true);
                 engine.SetDrive(speed, 0.3f);
             }
@@ -127,7 +128,10 @@ namespace Yanki.Scenario
             IsPrepared = true;
         }
 
-        /// <summary>Shows (or hides) the sheriff's car parked in the yard, engine off (later visits).</summary>
+        /// <summary>The car body (parked or driving); null if not built.</summary>
+        public Transform Car => car;
+
+        /// <summary>Shows (or hides) the sheriff's car parked in the yard, engine off, nobody at the wheel.</summary>
         public void ShowParked(bool visible)
         {
             if (car == null) return;
@@ -135,11 +139,244 @@ namespace Yanki.Scenario
             {
                 if (totalLength <= 0f) totalLength = PathLength();
                 speed = 0f;
+                facingOut = false;
                 PlaceCar(totalLength);
                 if (engine != null) engine.SetRunning(false);
             }
             car.gameObject.SetActive(visible);
+            if (visible) SetDriverVisible(false);
         }
+
+        /// <summary>The sheriff at the wheel (the driving model; the walking one is a cast member).</summary>
+        public void SetDriverVisible(bool visible)
+        {
+            if (car == null) return;
+            foreach (DriverPose driver in car.GetComponentsInChildren<DriverPose>(true)) driver.gameObject.SetActive(visible);
+            Transform placeholder = FindDeep(car, "Sheriff_Placeholder");
+            if (placeholder != null) placeholder.gameObject.SetActive(visible);
+        }
+
+        private static Transform FindDeep(Transform root, string childName)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == childName) return t;
+            return null;
+        }
+
+        /// <summary>
+        /// Later visits: the truck comes up the road out of the snow, headlights first, engine
+        /// heard from the tower, and parks in the yard. The sheriff is at the wheel.
+        /// </summary>
+        public IEnumerator DriveIn(float fromMetres = 140f)
+        {
+            if (car == null || path == null || path.Length < 2) yield break;
+            if (totalLength <= 0f) totalLength = PathLength();
+            facingOut = false;
+            distance = Mathf.Max(0f, totalLength - fromMetres);
+            speed = cruiseSpeed * 0.8f;
+            car.gameObject.SetActive(true);
+            SetDriverVisible(true);
+            PlaceCar(distance);
+            if (engine != null)
+            {
+                engine.SetOutside(true);
+                engine.SetRunning(true);
+            }
+            while (true)
+            {
+                float remaining = totalLength - distance;
+                float target = Mathf.Min(cruiseSpeed * 0.8f, Mathf.Sqrt(Mathf.Max(0f, remaining) * 2f * 1.4f) + 0.15f);
+                speed = Mathf.MoveTowards(speed, target, acceleration * Time.deltaTime);
+                float step = speed * Time.deltaTime;
+                distance = Mathf.Min(totalLength, distance + step);
+                PlaceCar(distance);
+                SpinWheels(step);
+                if (engine != null) engine.SetDrive(speed, 0.35f);
+                if (remaining <= 0.05f) break;
+                yield return null;
+            }
+            speed = 0f;
+            if (engine != null) engine.SetDrive(0f, 0f);
+            yield return new WaitForSeconds(1.2f);
+            if (engine != null) engine.SetRunning(false);
+            yield return new WaitForSeconds(1.4f);
+            SetDriverVisible(false);
+        }
+
+        /// <summary>
+        /// The sheriff gets in: the engine catches, the truck backs out in an arc, pulls forward
+        /// round onto the road and drives off down the mountain until it is gone in the snow.
+        /// </summary>
+        public IEnumerator DriveAway(System.Func<Vector3, bool> seen)
+        {
+            if (car == null || path == null || path.Length < 2) yield break;
+            if (totalLength <= 0f) totalLength = PathLength();
+            SetDriverVisible(true);
+            if (engine != null)
+            {
+                engine.SetOutside(true);
+                engine.Crank(1.1f);
+            }
+            yield return new WaitForSeconds(1.1f);
+            if (engine != null)
+            {
+                engine.SetRunning(true);
+                engine.SetDrive(0f, 0.6f);
+            }
+            yield return new WaitForSeconds(1.6f);
+
+            // Back down the way it came for a few metres (the road is known to be clear)...
+            facingOut = false;
+            distance = totalLength;
+            for (float backed = 0f; backed < 9f;)
+            {
+                float remaining = 9f - backed;
+                speed = Mathf.MoveTowards(speed, Mathf.Min(2.2f, Mathf.Sqrt(remaining * 3f) + 0.1f), 1.6f * Time.deltaTime);
+                float step = speed * Time.deltaTime;
+                backed += step;
+                distance -= step;
+                PlaceCar(distance);
+                SpinWheels(-step);
+                if (engine != null) engine.SetDrive(speed, 0.35f);
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.4f);
+
+            // ...then a K-turn on the road: reverse with the wheel hard over, forward the other way.
+            Vector3 pos = car.position;
+            float yaw = car.eulerAngles.y;
+            const float turnRadius = 5.2f;
+            float side = ClearerSide(pos, yaw, turnRadius);
+            float arc = turnRadius * Mathf.PI * 0.5f;
+            yield return FreeDrive(pos, yaw, -1f, side, arc, turnRadius, r => { pos = r.Item1; yaw = r.Item2; });
+            yield return new WaitForSeconds(0.5f);
+            yield return FreeDrive(pos, yaw, 1f, -side, arc * 0.8f, turnRadius, r => { pos = r.Item1; yaw = r.Item2; });
+            float join = Mathf.Max(0f, totalLength - 30f);
+            Vector3 joinPoint = Sample(join);
+            float joinYaw = Quaternion.LookRotation(Sample(join - 2f) - Sample(join + 2f)).eulerAngles.y;
+            yield return SteerTo(pos, yaw, joinPoint, joinYaw, r => { pos = r.Item1; yaw = r.Item2; });
+
+            // Down the road, facing out, until it is lost in the snow.
+            facingOut = true;
+            distance = join;
+            float unseenFor = 0f;
+            while (distance > 2f)
+            {
+                speed = Mathf.MoveTowards(speed, cruiseSpeed * 0.85f, acceleration * Time.deltaTime);
+                float step = speed * Time.deltaTime;
+                distance -= step;
+                PlaceCar(distance);
+                SpinWheels(step);
+                if (engine != null) engine.SetDrive(speed, 0.45f);
+                bool visible = seen != null && seen(car.position + Vector3.up);
+                unseenFor = visible ? 0f : unseenFor + Time.deltaTime;
+                if (totalLength - distance > 110f && unseenFor > 2f) break;
+                yield return null;
+            }
+            if (engine != null) engine.SetRunning(false);
+            yield return new WaitForSeconds(1.5f);
+            facingOut = false;
+            car.gameObject.SetActive(false);
+        }
+
+        private IEnumerator FreeDrive(Vector3 pos, float yaw, float direction, float steer, float metres, float radius,
+                                      System.Action<System.Tuple<Vector3, float>> done)
+        {
+            float travelled = 0f;
+            speed = 0f;
+            while (travelled < metres)
+            {
+                float remaining = metres - travelled;
+                float target = Mathf.Min(2.4f, Mathf.Sqrt(remaining * 2f * 1.5f) + 0.1f);
+                speed = Mathf.MoveTowards(speed, target, 1.8f * Time.deltaTime);
+                float step = speed * Time.deltaTime;
+                travelled += step;
+                yaw += direction * steer * step / radius * Mathf.Rad2Deg;
+                Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                pos += rot * Vector3.forward * step * direction;
+                PlaceFree(pos, rot);
+                SpinWheels(step * direction);
+                if (engine != null) engine.SetDrive(speed, 0.4f);
+                yield return null;
+            }
+            done(System.Tuple.Create(pos, yaw));
+        }
+
+        private IEnumerator SteerTo(Vector3 pos, float yaw, Vector3 goal, float goalYaw, System.Action<System.Tuple<Vector3, float>> done)
+        {
+            speed = 0f;
+            for (float t = 0f; t < 25f; t += Time.deltaTime)
+            {
+                Vector3 to = goal - pos;
+                to.y = 0f;
+                if (to.magnitude < 1.2f) break;
+                // Aim a little past the join point along the road so the truck lines up with it.
+                Vector3 aim = goal + Quaternion.Euler(0f, goalYaw, 0f) * Vector3.forward * Mathf.Min(6f, to.magnitude * 0.5f);
+                Vector3 toAim = aim - pos;
+                toAim.y = 0f;
+                float wanted = Quaternion.LookRotation(toAim).eulerAngles.y;
+                speed = Mathf.MoveTowards(speed, 3.2f, 1.8f * Time.deltaTime);
+                float step = speed * Time.deltaTime;
+                float maxTurn = step / 5.2f * Mathf.Rad2Deg;
+                yaw = Mathf.MoveTowardsAngle(yaw, wanted, maxTurn);
+                Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                pos += rot * Vector3.forward * step;
+                PlaceFree(pos, rot);
+                SpinWheels(step);
+                if (engine != null) engine.SetDrive(speed, 0.5f);
+                yield return null;
+            }
+            done(System.Tuple.Create(pos, yaw));
+        }
+
+        /// <summary>Which way to swing the K-turn: the side with fewer trunks and walls in the way.</summary>
+        private float ClearerSide(Vector3 pos, float yaw, float radius)
+        {
+            float best = 1f;
+            int bestHits = int.MaxValue;
+            foreach (float side in new[] { 1f, -1f })
+            {
+                int hits = 0;
+                float y = yaw;
+                Vector3 p = pos;
+                for (int i = 0; i < 12; i++)
+                {
+                    float step = radius * Mathf.PI * 0.5f / 12f;
+                    y += -side * step / radius * Mathf.Rad2Deg;
+                    Vector3 next = p - Quaternion.Euler(0f, y, 0f) * Vector3.forward * step;
+                    // The back of the truck sweeps 2.5 m behind its centre.
+                    Vector3 tail = next - Quaternion.Euler(0f, y, 0f) * Vector3.forward * 2.5f;
+                    foreach (Collider c in Physics.OverlapSphere(tail + Vector3.up * 1.1f, 1.1f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        if (c.transform.IsChildOf(car) || c.GetComponentInParent<SnowSurface>() != null || c is TerrainCollider) continue;
+                        hits++;
+                    }
+                    p = next;
+                }
+                if (hits < bestHits)
+                {
+                    bestHits = hits;
+                    best = side;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Places the truck at a free position and heading, wheels on the ground.</summary>
+        private void PlaceFree(Vector3 pos, Quaternion rot)
+        {
+            Vector3 front = pos + rot * Vector3.forward * (wheelBase * 0.5f);
+            Vector3 back = pos - rot * Vector3.forward * (wheelBase * 0.5f);
+            front.y = GroundHeight(front);
+            back.y = GroundHeight(back);
+            Vector3 forward = front - back;
+            car.SetPositionAndRotation((front + back) * 0.5f, Quaternion.LookRotation(forward.normalized, Vector3.up));
+        }
+
+        private bool facingOut;
+
+        /// <summary>True once the truck has stopped at the end of the road in the yard.</summary>
+        public bool IsParked => car != null && car.gameObject.activeSelf && !facingOut && totalLength > 0f && totalLength - distance < 0.1f && speed < 0.01f;
 
         /// <summary>Runs the ride. Yield on it from the day script. Holding Tab skips it.</summary>
         public IEnumerator Play()
@@ -207,9 +444,18 @@ namespace Yanki.Scenario
             rideDone = true;
         }
 
+        /// <summary>Test hook (automated play-throughs): skip the ride as if Tab were held.</summary>
+        public static bool AutoSkip { get; set; }
+
+        // Domain reload is off: reset the hook so it never carries into a real play session.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTestHooks() => AutoSkip = false;
+
         /// <summary>Tab held for skipHoldSeconds skips the ride. The hint is faint and brightens while held.</summary>
+
         private bool UpdateSkip(float shownSeconds)
         {
+            if (AutoSkip) return true;
             Keyboard keyboard = Keyboard.current;
             bool holding = keyboard != null && keyboard.tabKey.isPressed;
             skipHeld = holding ? skipHeld + Time.unscaledDeltaTime : Mathf.MoveTowards(skipHeld, 0f, Time.unscaledDeltaTime * 3f);
@@ -285,8 +531,9 @@ namespace Yanki.Scenario
 
         private void PlaceCar(float at)
         {
-            Vector3 front = Sample(at + wheelBase * 0.5f);
-            Vector3 back = Sample(at - wheelBase * 0.5f);
+            // Facing out: driving back down the road, the nose points to the far end.
+            Vector3 front = Sample(at + (facingOut ? -1f : 1f) * wheelBase * 0.5f);
+            Vector3 back = Sample(at - (facingOut ? -1f : 1f) * wheelBase * 0.5f);
             front.y = GroundHeight(front);
             back.y = GroundHeight(back);
             Vector3 center = (front + back) * 0.5f;

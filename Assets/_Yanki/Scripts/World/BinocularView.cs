@@ -20,12 +20,16 @@ namespace Yanki.World
         [SerializeField] private CanvasGroup overlay;
         [SerializeField] private Vector2 fovRange = new Vector2(5f, 16f);
         [SerializeField] private float startFov = 11f;
-        [SerializeField] private float seenSeconds = 0.8f;
+        [SerializeField] private float seenSeconds = 0.45f;
+        [Tooltip("Walking further than this from the stand puts the binoculars back.")]
+        [SerializeField] private float carryRange = 9f;
 
         private Camera viewCamera;
         private float previousFov;
         private float fov;
         private int enteredFrame;
+        [Tooltip("The pair lying on the table: hidden while they are in the player's hands.")]
+        [SerializeField] private GameObject heldProp;
 
         /// <summary>True while the player is looking through the binoculars.</summary>
         public static bool Active { get; private set; }
@@ -56,11 +60,9 @@ namespace Yanki.World
             previousFov = viewCamera.fieldOfView;
             fov = startFov;
             viewCamera.fieldOfView = fov;
-            if (Game.Player != null)
-            {
-                Game.Player.AddLock(this, PlayerLock.Move);
-                Game.Player.LookScale = fov / previousFov;
-            }
+            // In the hands now: the pair on the table goes, and the player can walk along the parapet.
+            if (heldProp != null) heldProp.SetActive(false);
+            if (Game.Player != null) Game.Player.LookScale = fov / previousFov;
             if (overlay != null)
             {
                 overlay.gameObject.SetActive(true);
@@ -91,29 +93,45 @@ namespace Yanki.World
                         ((keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))
                          || (mouse != null && mouse.rightButton.wasPressedThisFrame));
             bool interrupted = Game.Flow != null && Game.Flow.Phase == GamePhase.Ending;
+            if (Game.Player != null && Vector3.Distance(Game.Player.transform.position, transform.position) > carryRange) interrupted = true;
             if (exit || interrupted) Exit();
         }
 
+        /// <summary>
+        /// Anything inside the binocular frame counts, not just the dead centre. A target keeps
+        /// reporting while it is in view, so seeing it before the task asked for it does not lock
+        /// the task later (the old bug: seen once, never reported again).
+        /// </summary>
         private void DetectTargets()
         {
-            Transform eye = viewCamera.transform;
-            float tolerance = viewCamera.fieldOfView * 0.22f;
             IReadOnlyList<BinocularTarget> targets = BinocularTarget.All;
             for (int i = 0; i < targets.Count; i++)
             {
                 BinocularTarget target = targets[i];
-                if (target.IsSeen) continue;
-                Vector3 to = target.transform.position - eye.position;
-                bool inView = to.magnitude < target.MaxDistance && Vector3.Angle(eye.forward, to) < tolerance + target.ExtraAngle;
-                target.Watch(inView ? Time.deltaTime : -Time.deltaTime);
-                if (target.WatchedSeconds >= seenSeconds)
+                bool inView = InFrame(target);
+                target.Watch(inView ? Time.deltaTime : -Time.deltaTime * 2f);
+                if (target.WatchedSeconds < seenSeconds) continue;
+                bool first = !target.IsSeen;
+                if (first || Time.time - target.LastReported > 1.5f)
                 {
                     target.MarkSeen();
                     if (Game.Tasks != null) Game.Tasks.Report(TaskCompletion.Interact, target.Id);
                     TaskTarget.RaiseInteracted(target.Id);
-                    TargetSeen?.Invoke(target.Id);
+                    if (first) TargetSeen?.Invoke(target.Id);
                 }
             }
+        }
+
+        /// <summary>Inside the two lenses (the overlay covers most of the screen) and in range.</summary>
+        private bool InFrame(BinocularTarget target)
+        {
+            Vector3 point = target.Centre;
+            Vector3 to = point - viewCamera.transform.position;
+            if (to.magnitude > target.MaxDistance) return false;
+            Vector3 v = viewCamera.WorldToViewportPoint(point);
+            if (v.z <= 0f) return false;
+            float x = (v.x - 0.5f) / 0.46f, y = (v.y - 0.5f) / 0.44f;
+            return x * x + y * y <= 1f + target.ExtraAngle * 0.05f;
         }
 
         public void Exit()
@@ -131,12 +149,17 @@ namespace Yanki.World
                 overlay.alpha = 0f;
                 overlay.gameObject.SetActive(false);
             }
+            if (heldProp != null) heldProp.SetActive(true);
         }
 
         private void OnDisable() => Exit();
 
 #if UNITY_EDITOR
-        public void Configure(CanvasGroup overlayGroup) => overlay = overlayGroup;
+        public void Configure(CanvasGroup overlayGroup, GameObject prop = null)
+        {
+            overlay = overlayGroup;
+            heldProp = prop;
+        }
 #endif
     }
 }

@@ -13,7 +13,7 @@ namespace Yanki.Core
         private void Update()
         {
             GameFlowManager flow = Game.Flow;
-            if (flow == null || flow.Phase != GamePhase.Day)
+            if (flow == null || flow.Phase != GamePhase.Day || flow.IsStartingDay)
             {
                 idleTimer = 0f;
                 return;
