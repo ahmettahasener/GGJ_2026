@@ -45,11 +45,13 @@ namespace Yanki.Scenario.Days
             while (!rooms.IsFinished || !radio.IsFinished || !notes.IsFinished || !YardFinished(shed, outhouse, tracks)
                    || (basement != null && !basement.IsFinished) || !upstairsDone)
             {
-                // The first thing seen: someone standing still between the trees, watching the yard.
-                if (!watcherShown && PlayerOutdoors(9f))
+                // The first thing seen: out in the yard, looking out over the open ground, someone
+                // watches from behind a tree in that direction, and slips back behind it.
+                if (!watcherShown && Scares != null && PlayerOutdoors(9f) && LookingOutward())
                 {
-                    watcherShown = true;
-                    if (Scares != null) yield return Scares.TreeFigure(38f, false, "event.treeWatcher.hint", "event.treeWatcher");
+                    var placed = new Ref<bool>();
+                    yield return Scares.TreePeek("event.treeWatcher", placed);
+                    watcherShown = placed.Value;
                 }
 
                 if (YardFinished(shed, outhouse, tracks) && !yardReacted)
@@ -106,6 +108,18 @@ namespace Yanki.Scenario.Days
             yield return Wait(1.5f);
             yield return Think("day1.bed");
             yield return Think("bed.prompt");
+        }
+
+        /// <summary>The view points away from the tower, out over the yard and the trees.</summary>
+        private static bool LookingOutward()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || Game.Player == null) return false;
+            Vector3 from = Game.Player.transform.position;
+            from.y = 0f;
+            Vector3 look = cam.transform.forward;
+            look.y = 0f;
+            return from.sqrMagnitude > 1f && look.sqrMagnitude > 0.01f && Vector3.Dot(look.normalized, from.normalized) > 0.35f;
         }
 
         private static bool YardFinished(ActiveTask a, ActiveTask b, ActiveTask c)

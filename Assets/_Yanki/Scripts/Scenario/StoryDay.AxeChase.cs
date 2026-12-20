@@ -21,7 +21,7 @@ namespace Yanki.Scenario
     public abstract partial class StoryDay
     {
         private const string TechnicianId = "technician";
-        private const string AxeChaseDone = "axeChase.done";
+        protected const string AxeChaseDone = "axeChase.done";
 
         /// <summary>Remembers that someone real was turned away today (door or radio).</summary>
         protected void MarkTurnedAway(string id, bool isEcho)
@@ -78,8 +78,14 @@ namespace Yanki.Scenario
             var brain = body != null ? body.GetComponent<ResidentBrain>() : null;
             PlayerMotor player = Game.Player;
             if (body == null || brain == null || player == null) yield break;
-            Vector3 behind = player.transform.position - player.transform.forward * 2f;
-            if (UnityEngine.AI.NavMesh.SamplePosition(behind, out UnityEngine.AI.NavMeshHit spot, 2f, UnityEngine.AI.NavMesh.AllAreas)) behind = spot.position;
+            // Behind them, but where they can actually see him when they turn: never through a wall.
+            Vector3 eyes = Camera.main != null ? Camera.main.transform.position : player.transform.position + Vector3.up * 0.7f;
+            Vector3 behind;
+            if (!FindStandingSpot(eyes, player.transform.position.y - 0.95f, -player.transform.forward, 2f, 1.2f, out behind))
+            {
+                behind = player.transform.position - player.transform.forward * 2f;
+                if (UnityEngine.AI.NavMesh.SamplePosition(behind, out UnityEngine.AI.NavMeshHit spot, 2f, UnityEngine.AI.NavMesh.AllAreas)) behind = spot.position;
+            }
             Cast.Show(TechnicianId, "door");
             brain.Scripted = true;
             brain.KeepEntranceShut = true;
@@ -94,7 +100,7 @@ namespace Yanki.Scenario
             yield return Say(TechnicianId, "axe.behind");
             Vector3 face = body.transform.position + Vector3.up * 1.65f;
             for (float t = 0f; t < 5f && Scares != null && !Scares.IsSeen(face); t += Time.deltaTime) yield return null;
-            if (Scares != null && !Scares.IsSeen(face)) yield return Scares.TurnViewTo(face, 0.35f);
+            if (Scares != null) yield return Scares.Glimpse(face);
 
             // The jolt of seeing him there.
             if (Scares != null)
@@ -251,12 +257,15 @@ namespace Yanki.Scenario
             Door entrance = Door.Find(EntranceId);
             float repath = 0f;
             bool wasOpen = entrance != null && entrance.IsOpen;
+            float bangAt = 0f;
             for (float t = 0f; t < 150f; t += Time.deltaTime)
             {
                 Vector3 me = body.transform.position;
                 Vector3 target = player.transform.position;
                 float distance = Vector3.Distance(me, target);
-                bool playerInside = Yanki.Atmosphere.InteriorVolume.InsulationAt(target + Vector3.up) > 0.5f;
+                // Inside: indoors, or just over the threshold (the hall by the door is barely insulated).
+                bool playerInside = Yanki.Atmosphere.InteriorVolume.InsulationAt(target + Vector3.up) > 0.5f
+                                    || (entrance != null && entrance.SideOf(target) > 0.3f && Mathf.Abs(target.y - entrance.FramePosition.y) < 2f);
                 bool shut = entrance != null && !entrance.IsOpen;
                 if (shut && wasOpen)
                 {
@@ -274,6 +283,27 @@ namespace Yanki.Scenario
                     }
                 }
                 wasOpen = entrance != null && entrance.IsOpen;
+                // The NavMesh runs through the doorway whether the door is open or not: while it is
+                // shut and he is on the outside, he cannot cross the frame. He beats on the glass.
+                if (shut && entrance.SideOf(me) <= 0.05f)
+                {
+                    bool atFrame = Vector3.Distance(me, entrance.FramePosition) < 1.7f;
+                    if (atFrame && entrance.SideOf(me) > -0.55f)
+                    {
+                        Vector3 back = entrance.OutsidePoint(me, 0.75f);
+                        if (UnityEngine.AI.NavMesh.SamplePosition(back, out UnityEngine.AI.NavMeshHit held, 1f, UnityEngine.AI.NavMesh.AllAreas)) back = held.position;
+                        if (agent != null && agent.enabled && agent.isOnNavMesh) { agent.ResetPath(); agent.Warp(back); }
+                        else body.transform.position = back;
+                        me = body.transform.position;
+                        bangAt -= Time.deltaTime;
+                        if (bangAt <= 0f && Scares != null)
+                        {
+                            bangAt = 0.9f;
+                            Scares.SoundAt(ScareSound.Knock, entrance.FramePosition + Vector3.up, 1f, 25f);
+                            Scares.Cam.Shake(0.15f, 0.2f);
+                        }
+                    }
+                }
                 // In the building: over the threshold (the frame plane), and either well indoors or
                 // still in the doorway (where the interior volume has not taken him in yet).
                 bool techIndoors = Yanki.Atmosphere.InteriorVolume.InsulationAt(me + Vector3.up) > 0.5f;
@@ -286,7 +316,11 @@ namespace Yanki.Scenario
                     escaped.Value = true;
                     yield break;
                 }
-                if (distance < 1.35f && Mathf.Abs(me.y - target.y) < 1.5f)
+                // A shut door between them is a wall: no reaching through it from the doorstep.
+                bool doorBetween = entrance != null && !entrance.IsOpen
+                                   && Mathf.Sign(entrance.SideOf(me)) != Mathf.Sign(entrance.SideOf(target))
+                                   && Vector3.Distance(me, entrance.FramePosition) < 4f;
+                if (!doorBetween && distance < 1.35f && Mathf.Abs(me.y - target.y) < 1.5f)
                 {
                     caught.Value = true;
                     yield break;
@@ -322,6 +356,48 @@ namespace Yanki.Scenario
                 yield return null;
             }
             caught.Value = true;
+        }
+
+        /// <summary>
+        /// Debug check of the door rule: the player stands just inside, the technician charges from
+        /// the yard and the entrance is slammed when he is one metre short of it. Logs the outcome.
+        /// </summary>
+        protected IEnumerator AxeDoorTest()
+        {
+            Door entrance = Door.Find(EntranceId);
+            GameObject body = Cast != null ? Cast.Body(TechnicianId) : null;
+            PlayerMotor player = Game.Player;
+            if (entrance == null || body == null || player == null) yield break;
+            Vector3 frame = entrance.FramePosition;
+            Vector3 outward = (entrance.OutsidePoint(frame, 1f) - frame);
+            outward.y = 0f;
+            outward.Normalize();
+            entrance.SetOpenImmediate(true);
+            player.Teleport(frame - outward * 1.0f + Vector3.up * 0.95f, Quaternion.LookRotation(outward));
+            Cast.Show(TechnicianId, "door");
+            var brain = body.GetComponent<ResidentBrain>();
+            if (brain != null) { brain.Scripted = true; brain.KeepEntranceShut = true; }
+            var agent = body.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            Vector3 start = frame + outward * 5f;
+            if (UnityEngine.AI.NavMesh.SamplePosition(start, out UnityEngine.AI.NavMeshHit hit, 3f, UnityEngine.AI.NavMesh.AllAreas)) start = hit.position;
+            if (agent != null) { agent.enabled = true; agent.Warp(start); }
+            Cast.GiveAxe(TechnicianId, true);
+            yield return Wait(0.5f);
+            var escaped = new Ref<bool>();
+            var caught = new Ref<bool>();
+            Coroutine hunt = Director.StartCoroutine(AxeHunt(body, agent, escaped, caught));
+            bool closed = false;
+            float closedAt = 0f;
+            float deepest = -99f;
+            for (float t = 0f; t < 15f && !escaped.Value && !caught.Value; t += Time.deltaTime)
+            {
+                float side = entrance.SideOf(body.transform.position);
+                if (!closed && side > -1.0f) { entrance.SetOpen(false); closed = true; closedAt = side; }
+                if (closed) deepest = Mathf.Max(deepest, side);
+                yield return null;
+            }
+            Director.StopCoroutine(hunt);
+            Debug.Log($"[AxeDoorTest] closed at side {closedAt:F2}, deepest after close {deepest:F2}, escaped {escaped.Value}, caught {caught.Value}");
         }
 
         private static void OpenInnerDoorsAhead(Transform who)
@@ -399,7 +475,7 @@ namespace Yanki.Scenario
                     Scares.Cam.Dread = Mathf.Min(1f, 0.6f + blow * 0.1f);
                 }
                 blood.Hit(2 + blow, Mathf.Clamp01(0.3f + blow * 0.15f));
-                BloodSplatter.Splash(impact, (impact - body.transform.position) + Vector3.down * 0.5f, 10 + blow * 2);
+                // The lens takes the blood (ScreenBlood); no particle sprites flung into the camera.
 
                 if (blow == 0)
                 {

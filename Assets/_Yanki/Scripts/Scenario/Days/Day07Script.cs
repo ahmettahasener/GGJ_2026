@@ -21,6 +21,10 @@ namespace Yanki.Scenario.Days
             yield return Wait(1f);
             // The morning after someone was turned away: the technician and his axe (once a run).
             yield return TechnicianAxeChaseIfDue();
+            // Maybe a face at the radio-room window (once a run).
+            Director.StartCoroutine(TechnicianAtWindowIfDue());
+            // Walking through the tower: someone already standing just round the next corner.
+            ArmQuietScare(QuietScare.RoundTheCorner);
 
             NpcRecord echo = World.Echo;
             if (echo != null && DeathPolicy.IsEchoSettled(World) && World.ResidentCount > 1)
@@ -28,25 +32,18 @@ namespace Yanki.Scenario.Days
                 string victim = Residents.FirstOrDefault(id => id != echo.id);
                 bool twoOnly = World.ResidentCount == 2;
                 World.MarkDead(victim, false);
-                if (Cast != null)
-                {
-                    Cast.Hide(victim);
-                    Cast.Show(victim, "corridor_body");
-                }
 
                 if (twoOnly)
                 {
                     if (Cast != null) Cast.Hide(echo.id);
                     yield return Think("day7.empty");
-                    yield return DoTask("search_tower");
-                    if (Scares != null) yield return Scares.Hit(1f);
+                    yield return FindTheBody(victim);
                     yield return Think("day7.body");
                     yield return Chase(false, 10f, new Ref<bool>());
                     yield break;
                 }
 
-                yield return DoTask("search_tower");
-                if (Scares != null) yield return Scares.Hit(1f);
+                yield return FindTheBody(victim);
                 yield return Think("day7.body");
                 foreach (string id in Residents) yield return NpcSay(id, "react.body", Name(victim));
                 yield return EveningRound(true);

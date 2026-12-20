@@ -32,6 +32,26 @@ namespace Yanki.Scenario
             new Entry { id = "npc_expels_player", title = "Kandırılmış biri bizi dışarı atar (9. gün)", build = ExpelPlayer },
             new Entry { id = "npc_expels_npc", title = "Biri diğerini dışarı attırır (9. gün)", build = ExpelOther },
             new Entry { id = "axe_chase", title = "Teknisyenin baltalı kovalaması (6. gün)", build = AxeChase },
+            new Entry { id = "expel_now", title = "Test: kovulma sahnesi doğrudan (9. gün)", build = ExpelPlayer },
+            new Entry { id = "peek_pose", title = "Test: teknisyen kuzey penceresinde bekler", build = () => NewWorld(3) },
+            new Entry { id = "wake_face", title = "Test: kapı açık uyunca yatağın başında yüz (4. gün)", build = ThreeInside },
+            new Entry { id = "corner_scare", title = "Test: köşede bekleyen kişi (4. gün)", build = ThreeInside },
+            new Entry { id = "radio_knock", title = "Test: telsiz odası kapısı çalınır (4. gün)", build = ThreeInside },
+            new Entry { id = "chat_test", title = "Test: iki kişi konuşur, oyuncu yaklaşır (4. gün)", build = ThreeInside },
+            new Entry { id = "axe_door", title = "Test: kapı teknisyenin 1 m önünde kapanır", build = AxeChase },
+            new Entry { id = "evening_lineup", title = "Akşam sorgusu: kamera karşısında sıra (5. gün, 3 kişi)", build = ThreeInside },
+            new Entry { id = "morning_accusation", title = "Sabah suçlaması telsiz odası kapısında (5. gün)", build = ThreeInside },
+            new Entry { id = "ignored_demand", title = "Dinlenmeyen uyarının sonucu (6. gün)", build = IgnoredDemand },
+            new Entry { id = "full_tower", title = "Kule dolu: beşinci kişi kapıda (6. gün)", build = FullTower },
+            new Entry { id = "radio_aftermath", title = "Telsizden sonra biri koşarak gelir (5. gün)", build = ThreeInside },
+            new Entry { id = "tech_window", title = "Teknik servisçi telsiz odası penceresinde (6. gün)", build = TechInside },
+            new Entry { id = "tech_window_day3", title = "Uyanınca teknik servisçi pencerede (3. gün)", build = () => NewWorld(3) },
+            new Entry { id = "bed_window_day5", title = "Yatmadan önce arka camda Yankı (5. gün)", build = ThreeInside },
+            new Entry { id = "body_wardrobe", title = "Kayıp kişi gardıropta bulunur (7. gün)", build = EchoKillsResident },
+            new Entry { id = "roof_duty", title = "Çatıya giden çığlık atar, sonra kapıya gelir (9. gün)", build = ExpelOther },
+            new Entry { id = "bigman_door", title = "İri adam giriş kapısında, kapıyı zorlar (3. gün)", build = () => { WorldState w = NewWorld(3); Resident(w, Guest(w, 0), false, 2); return w; } },
+            new Entry { id = "alone_chore", title = "Sigortaya yalnız gitmek (3. gün)", build = AloneChore },
+            new Entry { id = "unease", title = "Boş anlarda tedirginlik olayları (4. gün)", build = ThreeInside },
         };
 
         public static void Start(Entry entry)
@@ -119,6 +139,48 @@ namespace Yanki.Scenario
             world.SetFlag("turnedAwayDay:5");
             world.SetFlag("lastTurnedAway:" + left);
             EchoOutside(world, Guest(world, 0));
+            return world;
+        }
+
+        private static WorldState ThreeInside()
+        {
+            WorldState world = NewWorld(5);
+            Resident(world, Guest(world, 0), true, 3);
+            Resident(world, Guest(world, 1), false, 3);
+            Resident(world, Guest(world, 2), false, 4);
+            return world;
+        }
+
+        private static WorldState IgnoredDemand()
+        {
+            WorldState world = ThreeInside();
+            world.day = 6;
+            world.SetFlag("demanded:" + Guest(world, 1) + ":" + Guest(world, 0) + ":5");
+            return world;
+        }
+
+        private static WorldState FullTower()
+        {
+            WorldState world = NewWorld(6);
+            Resident(world, Guest(world, 0), true, 2);
+            Resident(world, Guest(world, 1), false, 3);
+            Resident(world, Guest(world, 2), false, 4);
+            Resident(world, Guest(world, 3), false, 5);
+            return world;
+        }
+
+        private static WorldState TechInside()
+        {
+            WorldState world = NewWorld(6);
+            Resident(world, Guest(world, 0), true, 3);
+            if (world.Get("technician") == null || !world.Get("technician").IsResident) Resident(world, "technician", false, 4);
+            return world;
+        }
+
+        private static WorldState AloneChore()
+        {
+            WorldState world = NewWorld(3);
+            Resident(world, Guest(world, 0), false, 2);
             return world;
         }
 

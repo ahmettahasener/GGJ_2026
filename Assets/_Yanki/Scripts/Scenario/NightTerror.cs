@@ -27,6 +27,8 @@ namespace Yanki.Scenario
             EchoStalker monster = EchoStalker.Instance;
             if (Game.Fader != null) Game.Fader.SetBlack();
             if (Game.Flow != null) Game.Flow.SetPhase(GamePhase.Chase);
+            // Whatever was left on the list from the day no longer matters.
+            if (Game.Tasks != null) Game.Tasks.CancelAll();
             if (player != null) player.AddLock(typeof(NightTerror), PlayerLock.All);
 
             // Asleep: only the wind, a long moment of it.
@@ -56,6 +58,15 @@ namespace Yanki.Scenario
                 fwd.Normalize();
                 Vector3 at = player.transform.position + fwd * 1.5f;
                 at.y = player.transform.position.y - 0.95f;
+                // In clear view, not half inside the wall the bed stands against.
+                Vector3 eyes = Camera.main != null ? Camera.main.transform.position : player.transform.position + Vector3.up * 0.7f;
+                if (StoryDay.FindStandingSpot(eyes, at.y, fwd, 1.6f, 0.9f, out Vector3 clear))
+                {
+                    at = clear;
+                    fwd = player.transform.position - at;
+                    fwd.y = 0f;
+                    fwd = -fwd.normalized;
+                }
                 monster.transform.SetPositionAndRotation(at, Quaternion.LookRotation(-fwd));
                 monster.gameObject.SetActive(true);
                 if (Game.Fader != null) yield return Game.Fader.FadeIn(0.35f);

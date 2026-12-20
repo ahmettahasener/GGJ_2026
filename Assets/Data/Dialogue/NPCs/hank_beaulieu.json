@@ -140,6 +140,19 @@
     }
   ],
   "lines": {
+    "story.1.echo": [
+      "Babam Métis'ti. 'Ormanda adını yüksek sesle söyle, duysunlar' derdi.",
+      "Adını söylersen yalnız kalmazsın. [Gülümser.] Senin adın neydi, operatör?"
+    ],
+    "story.2.echo": [
+      "Pepper'ı yavruyken buldum. Tuzağa takılmıştı. On yıl benimle koştu.",
+      "Sonra bir sabah beni tanımadı. Hırladı, geri çekildi. Vurmak zorunda kaldım. [Omuz silker.] Köpekler bazen yanılır."
+    ],
+    "story.3.echo": [
+      "Dün gece köpeklerin havladığını duydum. Pepper'ın sesi.",
+      "Pepper hep böyle havlardı. Ben tanırım onu.",
+      "Kapıyı açsaydık içeri girerdi. Bu gece de gelecek. Açarsın, değil mi?"
+    ],
     "radio.call": [
       "Kule, Hank Beaulieu. Kahntah tuzak hattı. Kızağım devrildi, köpekler kaçtı. Yürüyorum.",
       "Yaralı değilim. Ama bu gece dışarıda kalırsam sabahı görmem. Bir kapı lazım, bir gece."

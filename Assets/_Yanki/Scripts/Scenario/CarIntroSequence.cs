@@ -270,7 +270,21 @@ namespace Yanki.Scenario
                 if (engine != null) engine.SetDrive(speed, 0.45f);
                 bool visible = seen != null && seen(car.position + Vector3.up);
                 unseenFor = visible ? 0f : unseenFor + Time.deltaTime;
-                if (totalLength - distance > 110f && unseenFor > 2f) break;
+                // A good way further than the eye follows it: well round the bends, out of sight.
+                if (totalLength - distance > 210f && unseenFor > 2f) break;
+                yield return null;
+            }
+            // Past the end of the road it knows: straight on the same way until nobody can see it.
+            Vector3 heading = car.forward;
+            heading.y = 0f;
+            heading = heading.sqrMagnitude > 0.01f ? heading.normalized : Vector3.back;
+            for (float t = 0f; t < 30f && unseenFor < 2f; t += Time.deltaTime)
+            {
+                float step = speed * Time.deltaTime;
+                car.position += heading * step;
+                SpinWheels(step);
+                bool visible = seen != null && seen(car.position + Vector3.up);
+                unseenFor = visible ? 0f : unseenFor + Time.deltaTime;
                 yield return null;
             }
             if (engine != null) engine.SetRunning(false);

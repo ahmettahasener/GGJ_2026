@@ -53,7 +53,14 @@ namespace Yanki.World
             }
         }
 
-        public bool CanInteract => hinge != null;
+        /// <summary>
+        /// Not while someone is talking to the player (the key that moves the conversation on must
+        /// not also rattle the door), and not the bolted entrance: someone is out there, the scene
+        /// keeps it shut, and there is nothing to do with it.
+        /// </summary>
+        public bool CanInteract => hinge != null
+                                   && !(isEntrance && EntranceBarred && !IsOpen)
+                                   && (Game.Dialogue == null || !Game.Dialogue.IsBusy);
 
         /// <summary>Where the door hangs (the hinge, in the frame; the component itself may sit elsewhere).</summary>
         public Vector3 FramePosition => hinge != null ? hinge.position : transform.position;
@@ -102,8 +109,35 @@ namespace Yanki.World
             if (hinge == null) hinge = transform;
             closedRotation = hinge.localRotation;
             openAmount = target = startOpen ? 1f : 0f;
+            if (isEntrance) MakeBlocker();
             Apply();
             if (!string.IsNullOrEmpty(doorId)) registry[doorId] = this;
+        }
+
+        private UnityEngine.AI.NavMeshObstacle blocker;
+
+        /// <summary>
+        /// The NavMesh runs through the doorway; while the entrance is shut a carving obstacle in the
+        /// frame cuts it, so nobody outside can path (or be pushed by an agent) through a closed door.
+        /// </summary>
+        private void MakeBlocker()
+        {
+            Renderer leaf = hinge.GetComponentInChildren<Renderer>();
+            if (leaf == null) return;
+            Bounds b = leaf.bounds;
+            var go = new GameObject("DoorwayBlocker");
+            go.transform.SetParent(transform, true);
+            go.transform.position = b.center;
+            go.transform.rotation = Quaternion.identity;
+            blocker = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            blocker.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            Vector3 size = b.size;
+            // The thin axis of the leaf becomes a slab half a metre deep through the frame.
+            if (size.x < size.z) size.x = 0.5f; else size.z = 0.5f;
+            size.y = Mathf.Max(size.y, 2f);
+            blocker.size = size;
+            blocker.carving = true;
+            blocker.carveOnlyStationary = false;
         }
 
         private void OnDestroy()
@@ -212,6 +246,39 @@ namespace Yanki.World
             return Vector3.Dot(player.position - frame, inside) > 0f;
         }
 
+        /// <summary>
+        /// Extra swing in degrees on top of the open amount: someone outside wrenching at a locked
+        /// door makes it knock back and forth in its frame. Zero when left alone.
+        /// </summary>
+        public float Jiggle
+        {
+            get => jiggle;
+            set
+            {
+                if (Mathf.Approximately(jiggle, value)) return;
+                jiggle = value;
+                Apply();
+            }
+        }
+
+        private float jiggle;
+
+        /// <summary>The handle tried against the lock (the latch rattling).</summary>
+        public void PlayLockedRattle(float volume = 1f) => Play(lockedClip, Random.Range(0.85f, 1.1f), volume);
+
+        /// <summary>The middle of the leaf's far edge from the hinge, at handle height (world space).</summary>
+        public Vector3 HandlePoint(float height = 1.0f)
+        {
+            if (hinge == null) return transform.position + Vector3.up * height;
+            Renderer leaf = hinge.GetComponentInChildren<Renderer>();
+            Vector3 centre = leaf != null ? leaf.bounds.center : hinge.position;
+            Vector3 across = centre - hinge.position;
+            across.y = 0f;
+            Vector3 p = hinge.position + across * 1.75f;
+            p.y = (leaf != null ? leaf.bounds.min.y : hinge.position.y) + height;
+            return p;
+        }
+
         private void Update()
         {
             if (Mathf.Approximately(openAmount, target)) return;
@@ -225,15 +292,27 @@ namespace Yanki.World
         {
             if (hinge == null) return;
             float eased = openAmount * openAmount * (3f - 2f * openAmount);
-            hinge.localRotation = closedRotation * Quaternion.Euler(0f, openAngle * eased, 0f);
+            hinge.localRotation = closedRotation * Quaternion.Euler(0f, openAngle * eased + jiggle, 0f);
+            if (blocker != null) blocker.enabled = target < 0.5f || openAmount < 0.2f;
         }
 
         /// <summary>Someone knocking on this door (from outside). False if the door has no knock sound.</summary>
         public bool PlayKnock(float volume = 1f)
         {
             if (knockClip == null || audioSource == null) return false;
-            Play(knockClip, Random.Range(0.95f, 1.05f), volume);
+            // Knuckles on wood: three raps (sometimes four), a little uneven, the last one hardest.
+            StartCoroutine(KnockPattern(Random.value < 0.3f ? 4 : 3, volume));
             return true;
+        }
+
+        private System.Collections.IEnumerator KnockPattern(int raps, float volume)
+        {
+            for (int i = 0; i < raps; i++)
+            {
+                bool last = i == raps - 1;
+                Play(knockClip, Random.Range(0.94f, 1.06f), volume * (last ? 1.15f : Random.Range(0.85f, 1f)));
+                yield return new WaitForSeconds(Random.Range(0.22f, 0.3f));
+            }
         }
 
         private System.Collections.IEnumerator CloseThud()

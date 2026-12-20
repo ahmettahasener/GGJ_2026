@@ -16,6 +16,19 @@ namespace Yanki.World
     {
         [SerializeField] private Transform cordHandle;
         [SerializeField] private AudioSource engineSource;
+        [Header("Moving parts")]
+        [SerializeField] private Transform fuelCap;
+        [SerializeField] private Transform fuelCan;
+        [Tooltip("Where the spout ends up while pouring (just above the filler); its rotation is the can held upright.")]
+        [SerializeField] private Transform canOverTank;
+        [Tooltip("The can's spout tip in the can's own space (its pivot is the middle of the base).")]
+        [SerializeField] private Vector3 spoutLocal = new Vector3(-0.13f, 0.46f, 0.04f);
+        [SerializeField] private Transform pourStream;
+        [SerializeField] private Transform valveLever;
+        [SerializeField] private Transform chokeKnob;
+
+        private Vector3 capRest, canRestPos, chokeRest;
+        private Quaternion capRestRot, canRestRot, valveRest;
 
         private int pulls;
         private int pullsNeeded = 3;
@@ -25,6 +38,11 @@ namespace Yanki.World
         private void Awake()
         {
             if (cordHandle != null) handleRest = cordHandle.localPosition;
+            if (fuelCap != null) { capRest = fuelCap.localPosition; capRestRot = fuelCap.localRotation; }
+            if (fuelCan != null) { canRestPos = fuelCan.position; canRestRot = fuelCan.rotation; }
+            if (valveLever != null) valveRest = valveLever.localRotation;
+            if (chokeKnob != null) chokeRest = chokeKnob.localPosition;
+            if (pourStream != null) pourStream.gameObject.SetActive(false);
             if (pullClip == null)
             {
                 pullClip = SynthClips.CordPull();
@@ -43,6 +61,10 @@ namespace Yanki.World
                     step = 0;
                     pulls = 0;
                     if (engineSource != null) engineSource.Stop();
+                    // Valve shut again, choke open, cap on.
+                    if (valveLever != null) valveLever.localRotation = valveRest;
+                    if (chokeKnob != null) chokeKnob.localPosition = chokeRest;
+                    if (fuelCap != null) fuelCap.SetLocalPositionAndRotation(capRest, capRestRot);
                 }
                 return base.CanInteract;
             }
@@ -98,39 +120,56 @@ namespace Yanki.World
         {
             if (index == 0)
             {
-                Play(SynthClips.Click(), 0.7f, 0.6f);
-                yield return new WaitForSeconds(0.4f);
+                // The tank cap: two turns off, lifted and laid aside on the tank.
+                Play(SynthClips.Click(), 0.8f, 0.6f);
+                if (fuelCap != null)
+                {
+                    yield return Spin(fuelCap, -340f, 0.7f);
+                    Play(SynthClips.Click(), 0.6f, 0.75f);
+                    yield return Move(fuelCap, capRest + fuelCap.parent.InverseTransformVector(Vector3.up * 0.05f), 0.2f);
+                    yield return Move(fuelCap, capRest + fuelCap.parent.InverseTransformVector(Vector3.up * 0.02f + Vector3.back * 0.1f), 0.25f);
+                }
+                else yield return new WaitForSeconds(0.4f);
                 Think("generator.fuel.low");
                 step = 1;
                 yield break;
             }
             if (index == 1)
             {
-                // Glugging from the can, a few seconds of it.
-                Play(SynthClips.Water(), 0.8f, 0.45f);
-                yield return new WaitForSeconds(1.4f);
-                Play(SynthClips.Water(), 0.7f, 0.4f);
-                yield return new WaitForSeconds(1.6f);
-                Play(SynthClips.Click(), 0.6f, 0.6f);
+                yield return Pour();
+                // Cap back on.
+                if (fuelCap != null)
+                {
+                    yield return Move(fuelCap, capRest, 0.25f);
+                    yield return Spin(fuelCap, 340f, 0.5f);
+                    fuelCap.localRotation = capRestRot;
+                }
+                Play(SynthClips.Click(), 0.8f, 0.6f);
                 step = 2;
                 yield break;
             }
             if (index == 2)
             {
-                Play(SynthClips.Click(), 0.7f, 0.8f);
+                // Fuel valve: a quarter turn, the lever in line with the pipe.
+                Play(SynthClips.Click(), 0.9f, 0.8f);
+                if (valveLever != null) yield return Rotate(valveLever, valveRest * Quaternion.Euler(0f, 0f, 90f), 0.3f);
+                Play(SynthClips.Water(), 0.25f, 1.6f);
                 step = 3;
                 yield break;
             }
             if (index == 3)
             {
-                Play(SynthClips.Click(), 0.7f, 1.2f);
+                // Choke closed: the knob pulled out.
+                Play(SynthClips.Click(), 0.9f, 1.2f);
+                if (chokeKnob != null) yield return Move(chokeKnob, chokeRest + chokeKnob.parent.InverseTransformVector(Vector3.right * 0.035f), 0.2f);
                 step = 4;
                 pullsNeeded = Random.value < 0.5f ? 3 : 4;
                 yield break;
             }
             if (index == 5)
             {
-                Play(SynthClips.Click(), 0.7f, 1.1f);
+                Play(SynthClips.Click(), 0.9f, 1.1f);
+                if (chokeKnob != null) StartCoroutine(Move(chokeKnob, chokeRest, 0.2f));
                 for (float t = 0f; t < 1.2f && engineSource != null; t += Time.deltaTime)
                 {
                     engineSource.pitch = Mathf.Lerp(engineSource.pitch, 1f, t / 1.2f);
@@ -169,7 +208,98 @@ namespace Yanki.World
             Think("generator.rough");
         }
 
+        /// <summary>
+        /// The can comes up off the floor, over the open tank, tips: a stream runs into the filler
+        /// while it glugs; then upright and back down where it stood.
+        /// </summary>
+        private IEnumerator Pour()
+        {
+            if (fuelCan == null || canOverTank == null)
+            {
+                Play(SynthClips.Water(), 0.9f, 0.45f);
+                yield return new WaitForSeconds(1.4f);
+                Play(SynthClips.Water(), 0.8f, 0.4f);
+                yield return new WaitForSeconds(1.6f);
+                yield break;
+            }
+            // Tipped about its thin side towards the spout, the spout tip over the filler; held upright
+            // first a little higher, beside it, so the body never passes through the tank.
+            Quaternion upright = canOverTank.rotation;
+            Quaternion tipped = upright * Quaternion.Euler(0f, 0f, spoutLocal.x < 0f ? 75f : -75f);
+            Vector3 tippedPos = canOverTank.position - tipped * spoutLocal;
+            Vector3 uprightPos = tippedPos + Vector3.up * 0.15f;
+            Vector3 lifted = canRestPos + Vector3.up * 0.45f;
+            yield return MoveWorld(fuelCan, canRestPos, canRestRot, lifted, canRestRot, 0.45f);
+            yield return MoveWorld(fuelCan, lifted, canRestRot, uprightPos, upright, 0.6f);
+            yield return MoveWorld(fuelCan, uprightPos, upright, tippedPos, tipped, 0.5f);
+            if (pourStream != null)
+            {
+                pourStream.gameObject.SetActive(true);
+                Vector3 full = pourStream.localScale;
+                for (float t = 0f; t < 0.15f; t += Time.deltaTime)
+                {
+                    pourStream.localScale = new Vector3(full.x, full.y * (t / 0.15f), full.z);
+                    yield return null;
+                }
+                pourStream.localScale = full;
+                for (int g = 0; g < 3; g++)
+                {
+                    Play(SynthClips.Water(), 0.95f, Random.Range(0.4f, 0.5f));
+                    for (float t = 0f; t < 0.95f; t += Time.deltaTime)
+                    {
+                        // The stream wavers as the can glugs.
+                        float wobble = 1f + Mathf.Sin(Time.time * 23f) * 0.12f;
+                        pourStream.localScale = new Vector3(full.x * wobble, full.y, full.z * wobble);
+                        yield return null;
+                    }
+                }
+                pourStream.localScale = full;
+                pourStream.gameObject.SetActive(false);
+            }
+            else yield return new WaitForSeconds(2.8f);
+            yield return MoveWorld(fuelCan, tippedPos, tipped, uprightPos, upright, 0.4f);
+            yield return MoveWorld(fuelCan, uprightPos, upright, lifted, canRestRot, 0.55f);
+            yield return MoveWorld(fuelCan, lifted, canRestRot, canRestPos, canRestRot, 0.4f);
+            Play(SynthClips.Click(), 0.5f, 0.45f);
+        }
+
+        /// <summary>Turns a part about its own axis (local up) by any number of degrees.</summary>
+        private static IEnumerator Spin(Transform t, float degrees, float seconds)
+        {
+            float done = 0f;
+            for (float k = 0f; k < 1f; k += Time.deltaTime / seconds)
+            {
+                float target = degrees * k;
+                t.Rotate(0f, target - done, 0f, Space.Self);
+                done = target;
+                yield return null;
+            }
+            t.Rotate(0f, degrees - done, 0f, Space.Self);
+        }
+
+        private static IEnumerator MoveWorld(Transform t, Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot, float seconds)
+        {
+            for (float k = 0f; k < 1f; k += Time.deltaTime / seconds)
+            {
+                float e = k * k * (3f - 2f * k);
+                t.SetPositionAndRotation(Vector3.Lerp(fromPos, toPos, e), Quaternion.Slerp(fromRot, toRot, e));
+                yield return null;
+            }
+            t.SetPositionAndRotation(toPos, toRot);
+        }
+
 #if UNITY_EDITOR
+        public void ConfigureParts(Transform cap, Transform can, Transform canPose, Vector3 spout, Transform stream, Transform valve, Transform choke)
+        {
+            spoutLocal = spout;
+            fuelCap = cap;
+            fuelCan = can;
+            canOverTank = canPose;
+            pourStream = stream;
+            valveLever = valve;
+            chokeKnob = choke;
+        }
+
         public void Configure(string id, AudioSource source, AudioSource engine, Transform handle)
         {
             targetId = id;

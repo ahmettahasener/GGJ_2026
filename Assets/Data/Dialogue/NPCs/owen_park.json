@@ -149,6 +149,17 @@
     }
   ],
   "lines": {
+    "story.1.echo": [
+      "Annem Busan'dan geldi. Kar görmemişti. İlk karda balkonda bütün gece durdu."
+    ],
+    "story.2.echo": [
+      "Mei kampta hep şarkı söylerdi. Bir gece çadırın dışından aynı şarkıyı duydum.",
+      "Mei dışarıdaydı. Yani... içerideydi. Ben dışarıdaydım. [Kaşlarını çatar.] Hangisi önemli ki?"
+    ],
+    "story.3.echo": [
+      "Haas'ın sesini telsizde duydum. Kanal on dokuz. 'Owen, kampa dön.'",
+      "Ben de döndüm. Kamp boştu. Haas çadırdaydı. İki tane."
+    ],
     "radio.call": [
       "Kule? Kule, bu kanal açık mı? Owen Park, UBC jeoloji ekibi. Ekibimden ayrı düştüm. Liard'ın yukarısındayım.",
       "Yürüyebilirim. Yönüm yok. Lütfen bir yön."

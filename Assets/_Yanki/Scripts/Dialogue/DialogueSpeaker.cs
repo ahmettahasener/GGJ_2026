@@ -25,6 +25,11 @@ namespace Yanki.Dialogue
         /// <summary>Questions the player can ask over the radio before deciding.</summary>
         public List<GuestQuestion> RadioQuestions { get; } = new List<GuestQuestion>();
 
+        /// <summary>What they do for a living, as the operator would write it down (guests only).</summary>
+        public string Occupation { get; set; }
+
+        public int Age { get; set; }
+
         /// <summary>Things this person carries in hand when they come to the door ("axe").</summary>
         public List<string> Props { get; } = new List<string>();
 

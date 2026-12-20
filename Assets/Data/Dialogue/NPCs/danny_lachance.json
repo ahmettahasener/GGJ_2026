@@ -12,6 +12,25 @@
     "truth": "Muskwa Nehri'nin kuzey kolu, kırk iki tuzak."
   },
   "lines": {
+    "vote.against_player.direct": [
+      "Kapıyı kim açıyor, kim kapatıyor? Sen. Kimin öleceğine kim karar veriyor? Hep sen.",
+      "Önceki operatör kaybolmadı belki. Belki şu an karşımda duruyor ve bana bakıyor."
+    ],
+    "story.1.echo": [
+      "Babam iz okumayı öğretti. Bir lafı vardı: 'İz yalan söylemez.'",
+      "Sadece bu. 'İz yalan söylemez.' Başka bir şey demezdi.",
+      "Dün gece pencerenin altında izler vardı. Senin botlarının izleri, operatör. Orada ne arıyordun?"
+    ],
+    "story.2.echo": [
+      "Gitmeden önceki akşam kavga ettik. Vancouver'a gideceğimi söyledim. Gitar çalıyorum.",
+      "Bana yaşlı bir aptal dedi. Yaşlı, yalnız bir aptal. Ben ona değil, o bana.",
+      "Ertesi sabah gitmişti. Şapkasını unutmuş. Mavi olanı."
+    ],
+    "story.3.echo": [
+      "Babam ölmüş olsa bilirdim. Burada bilirdim.",
+      "Geceleri pencereye gidiyorum. Bir kere daha 'Danny' derse kapıyı açacağım. Adını sormadan.",
+      "Sen de açardın. Baban seslense açardın. Herkes açar."
+    ],
     "radio.call": [
       "Alo? Alo, bu şey çalışıyor mu? Kule, burası... ben Danny. Danny Lachance.",
       "Babam dört gün önce tuzaklara gitti ve dönmedi. Kar motoruyla peşinden çıktım, motor öldü. Şimdi bir kayanın dibindeyim ve... kahretsin, nerede olduğumu bile tam bilmiyorum.",

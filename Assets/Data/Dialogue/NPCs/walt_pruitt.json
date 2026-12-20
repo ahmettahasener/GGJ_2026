@@ -12,6 +12,25 @@
     "truth": "Peace River Gaz'ın Sikanni kampına, ustabaşı Kowalski'nin yanına."
   },
   "lines": {
+    "vote.against_player.direct": [
+      "Önceki operatör kaybolduğunda kulede tek başınaydı. Sen de tek başınaydın. Kimin yerini aldığını bilmiyoruz.",
+      "Telsize sen konuşuyorsun. Yerimizi, isimlerimizi, korkularımızı. Kime anlatıyorsun?"
+    ],
+    "story.1.echo": [
+      "Altmışlarda Liard'ın kenarında kestiğimiz ladinler üç yüz yaşındaydı.",
+      "Ustam derdi ki: 'Orman seni unutmaz, Walter. Sadece affeder.'",
+      "Haklıymış. Orman affediyor. Ben de affedildim."
+    ],
+    "story.2.echo": [
+      "Saunders kardeşleri ben işe aldım. Kamyon devrildiğinde ikisi de arkadaydı. Ben öndeydim.",
+      "Rollie gülerken hıçkırırdı. Bazı geceler telsizden onun gülüşünü duyuyorum.",
+      "[Hıçkırarak güler. Tıpkı anlattığı gibi.]"
+    ],
+    "story.3.echo": [
+      "Bu kuleyi bilirim. Jeneratörünü ben taşıdım, kızakla.",
+      "Sigorta odasında gece kalan bir bekçi vardı. Bir sabah gitmişti.",
+      "Sana korku hikâyesi anlatmıyorum, evlat. Sigortalar atarsa aşağı yalnız in. Kalabalık onu ürkütür. Yalnız gidersen bir şey olmaz."
+    ],
     "radio.call": [
       "Röle kulesi. Pruitt konuşuyor. Kamyonum orman yolunda, kilometre otuz dört civarında hendekte.",
       "Yaralı değilim. Yiyeceğim yarım gün yeter. Benzinim yok. Kibritim ıslak.",

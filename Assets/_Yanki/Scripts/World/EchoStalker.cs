@@ -482,8 +482,12 @@ namespace Yanki.World
             Transform cam = Camera.main != null ? Camera.main.transform : null;
             if (cam == null) return;
             if (spine != null) spine.rotation = Quaternion.AngleAxis(22f, transform.right) * spine.rotation;
-            AimAt(leftArm, leftFore, cam.position + cam.right * -armSpread + cam.up * 0.35f);
-            AimAt(rightArm, rightFore, cam.position + cam.right * armSpread + cam.up * 0.3f);
+            // Arms thrown wide and forward: elbows out to the sides, the hands clawing in at the
+            // edges of the view, never across its own face (which must stay what is seen).
+            float reach = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.3f));
+            float claw = Mathf.Sin(t * 14f) * 0.03f;
+            ReachFor(leftArm, leftFore, -1f, cam, reach, claw);
+            ReachFor(rightArm, rightFore, 1f, cam, reach, -claw);
             if (neck != null) neck.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 41f) * 9f, transform.forward) * neck.rotation;
             // The jaw drops far past where a jaw should go and the chin draws out: the mouth fills
             // the view.
@@ -503,10 +507,29 @@ namespace Yanki.World
             if (head != null)
             {
                 float jerk = Mathf.PerlinNoise(t * 22f, 0.3f) - 0.5f;
-                head.rotation = Quaternion.AngleAxis(jerk * 70f, transform.forward)
+                head.rotation = Quaternion.AngleAxis(jerk * 30f, transform.forward)
                                 * Quaternion.AngleAxis(Mathf.Sin(t * 33f) * 12f, transform.up)
                                 * Quaternion.AngleAxis(-15f, transform.right) * head.rotation;
             }
+        }
+
+        /// <summary>
+        /// One arm of the lunge. side: -1 its left, +1 its right. Its left is the camera's right
+        /// (it faces the lens), so the hand comes in from that edge of the frame.
+        /// </summary>
+        private void ReachFor(Transform upper, Transform fore, float side, Transform cam, float reach, float claw)
+        {
+            if (upper == null || fore == null) return;
+            Transform hand = fore.childCount > 0 ? fore.GetChild(0) : null;
+            Vector3 outward = transform.right * side;
+            float spread = Mathf.Clamp(armSpread * 0.8f, 0.3f, 0.4f);
+            // Elbow: out to the side, level with the shoulder, a little towards the camera.
+            Vector3 elbow = upper.position + outward * 0.26f + transform.forward * 0.3f - Vector3.up * 0.1f;
+            // Hand: beside the lens at the edge of the view, fingers reaching in.
+            Vector3 handAt = cam.position + cam.forward * 0.5f - cam.right * side * spread + cam.up * (0.1f + claw);
+            Vector3 elbowNow = Vector3.Lerp(fore.position, elbow, reach);
+            AimAt(upper, fore, elbowNow);
+            if (hand != null) AimAt(fore, hand, Vector3.Lerp(hand.position, handAt, reach));
         }
 
         private static void AimAt(Transform bone, Transform child, Vector3 point)

@@ -133,14 +133,21 @@ namespace Yanki.Core
             SetPhase(GamePhase.Sleeping);
             if (Game.Player != null) Game.Player.AddLock(this, PlayerLock.All);
             // A different thought each night as the operator lies down.
+            // Down onto the pillow (the camera lies down with the operator), then the thought.
+            if (Game.Player != null) yield return Yanki.Player.BedCamera.LieDown(Game.Player);
             if (Game.Dialogue != null) yield return Game.Dialogue.Think("bed.enter." + World.day);
+            Yanki.Scenario.Scares.WakeFace.NoteNight(World);
             if (Game.Fader != null) yield return Game.Fader.FadeOut(balance.SleepFadeSeconds);
 
             // Rule 2: falling asleep with only a settled Echo in the tower is fatal.
             if (DeathPolicy.DiesOnSleep(World))
             {
                 // Rule 2 kept: something wakes the player in the dark, and it is already there.
-                if (Game.Player != null) Game.Player.RemoveLock(this);
+                if (Game.Player != null)
+                {
+                    Yanki.Player.BedCamera.Restore(Game.Player);
+                    Game.Player.RemoveLock(this);
+                }
                 yield return Yanki.Scenario.NightTerror.WakeToIt();
                 yield break;
             }
@@ -175,6 +182,11 @@ namespace Yanki.Core
             IsStartingDay = true;
             SetPhase(GamePhase.Day);
             if (Game.Clock != null) Game.Clock.ResetForNewDay();
+            // Mornings start in bed, looking at the ceiling.
+            if (!firstDay && Game.Player != null) Yanki.Player.BedCamera.SetLying(Game.Player);
+            // The radio-room door was left open in the night: someone may be bent over the bed.
+            bool face = !firstDay && Yanki.Scenario.Scares.WakeFace.Due(World);
+            if (face) yield return Yanki.Scenario.Scares.WakeFace.Play(World);
             if (Game.Fader != null)
             {
                 if (firstDay) Game.Fader.SetBlack();
@@ -187,7 +199,9 @@ namespace Yanki.Core
             if (!IsDebugRun && World.day > 1) SaveSystem.Save(DayStartSnapshot);
             DayStarted?.Invoke(World.day);
             // Getting up: the alarm rings (AlarmClock listens to DayStarted), a morning thought.
-            if (!firstDay && Game.Dialogue != null) yield return Game.Dialogue.Think("bed.exit." + World.day);
+            if (!firstDay && Game.Dialogue != null) yield return Game.Dialogue.Think(Yanki.Scenario.Scares.WakeFace.JustHappened ? "wakeface.after" : "bed.exit." + World.day);
+            // Up onto the edge of the bed, then standing.
+            if (!firstDay && Game.Player != null) yield return Yanki.Player.BedCamera.GetUp(Game.Player);
             IsStartingDay = false;
             if (Game.Scenario != null) Game.Scenario.RunDay(World.day);
         }

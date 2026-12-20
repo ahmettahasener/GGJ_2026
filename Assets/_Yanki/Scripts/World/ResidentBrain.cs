@@ -51,6 +51,9 @@ namespace Yanki.World
         /// </summary>
         public bool KeepEntranceShut { get; set; }
 
+        /// <summary>A door they must not open themselves (they knock on it and wait instead).</summary>
+        public Door KeepShut { get; set; }
+
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
@@ -58,6 +61,13 @@ namespace Yanki.World
             renderers = GetComponentsInChildren<Renderer>();
             block = new MaterialPropertyBlock();
             if (animator != null && animator.isHuman) head = animator.GetBoneTransform(HumanBodyBones.Head);
+            look = GetComponent<LookAtPlayer>();
+            if (look != null)
+            {
+                // They look at the player only once they know the player is there, and only near.
+                look.SightGate = () => Scripted || noticed;
+                look.SetReach(SightRange, 100f);
+            }
             agent.updateRotation = true;
             agent.speed = WalkSpeed;
             agent.angularSpeed = 240f;
@@ -90,12 +100,29 @@ namespace Yanki.World
             SetShadow(false);
             Yanki.Dialogue.DialogueRunner.FaceLineStarted -= OnFaceLine;
             talkFacing = false;
+            if (chatPartner != null) EndChat(chatPartner);
+            openedByMe.Clear();
+            var mine = new System.Collections.Generic.List<Transform>();
+            foreach (var pair in reserved) if (pair.Value == this || pair.Key == null) mine.Add(pair.Key);
+            foreach (Transform seat in mine) reserved.Remove(seat);
         }
 
         /// <summary>Puts the person at a spot instantly (they come in from outside, a new day).</summary>
         public void Warp(Transform spot, bool seated)
         {
             StopMoving();
+            if (seated)
+            {
+                // Straight into the seat.
+                if (agent.enabled) agent.enabled = false;
+                transform.SetPositionAndRotation(spot.position, spot.rotation);
+                home = spot;
+                homeSeated = true;
+                SetSpeed(0f);
+                Settle(true);
+                return;
+            }
+            sittingNow = false;
             Vector3 at = StandPoint(spot, seated);
             // Off the tower's NavMesh (the porch, the yard) the agent stays off instead of complaining.
             bool onMesh = NavMesh.SamplePosition(at, out NavMeshHit hit, 0.6f, NavMesh.AllAreas);
@@ -108,8 +135,8 @@ namespace Yanki.World
         }
 
         /// <summary>
-        /// Nobody sits: the seated clips never matched the props. A seat spot means "stand beside
-        /// it", half a metre in front, facing the same way.
+        /// Where to stand before sitting down (and after getting up): half a metre in front of the
+        /// seat, facing the same way. The seat spot itself is where the body goes when seated.
         /// </summary>
         private static Vector3 StandPoint(Transform spot, bool seated)
         {
@@ -146,7 +173,6 @@ namespace Yanki.World
         private IEnumerator Walk(Transform spot, bool seated)
         {
             Vector3 goal = StandPoint(spot, seated);
-            SetAnim(SeatedHash, false);
             yield return Go(goal, WalkSpeed, 0.12f, 60f);
             for (float t = 0f; t < 0.4f; t += Time.deltaTime)
             {
@@ -154,8 +180,93 @@ namespace Yanki.World
                 yield return null;
             }
             transform.rotation = spot.rotation;
-            Settle();
+            if (seated) yield return SitDown(spot);
+            else Settle();
             walk = null;
+        }
+
+        private bool sittingNow;
+        private Vector3 seatStand;
+
+        // The sitting clips are made for a tall kitchen chair (the men's most of all): on a sofa the
+        // hips would hover over the cushion. While seated the body is let down onto it and moved
+        // back a little, the feet held where the clip puts them, so the knees just bend more.
+        private const float SeatedHipHeight = 0.56f;
+        private const float SeatedPushBack = 0.05f;
+        private float seatDrop, seatDropTarget, seatBlend;
+
+        private void OnAnimatorIK(int layerIndex)
+        {
+            if (animator == null || !animator.isHuman) return;
+            seatBlend = Mathf.MoveTowards(seatBlend, sittingNow ? 1f : 0f, Time.deltaTime * 2.5f);
+            if (seatBlend <= 0.001f) return;
+            // The clip's own hip height (the bones here are this frame's pose before the IK pass).
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            if (hips != null)
+            {
+                float clipHips = hips.position.y - transform.position.y;
+                seatDropTarget = Mathf.Clamp(clipHips - SeatedHipHeight, 0f, 0.2f);
+            }
+            seatDrop = Mathf.MoveTowards(seatDrop, seatDropTarget, Time.deltaTime * 0.5f);
+            float w = Mathf.SmoothStep(0f, 1f, seatBlend);
+            Vector3 leftFoot = animator.GetIKPosition(AvatarIKGoal.LeftFoot);
+            Vector3 rightFoot = animator.GetIKPosition(AvatarIKGoal.RightFoot);
+            Quaternion leftRot = animator.GetIKRotation(AvatarIKGoal.LeftFoot);
+            Quaternion rightRot = animator.GetIKRotation(AvatarIKGoal.RightFoot);
+            animator.bodyPosition += (Vector3.down * seatDrop - transform.forward * SeatedPushBack) * w;
+            animator.SetIKPositionWeight(AvatarIKGoal.LeftFoot, w);
+            animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, w);
+            animator.SetIKRotationWeight(AvatarIKGoal.LeftFoot, w);
+            animator.SetIKRotationWeight(AvatarIKGoal.RightFoot, w);
+            animator.SetIKPosition(AvatarIKGoal.LeftFoot, leftFoot);
+            animator.SetIKPosition(AvatarIKGoal.RightFoot, rightFoot);
+            animator.SetIKRotation(AvatarIKGoal.LeftFoot, leftRot);
+            animator.SetIKRotation(AvatarIKGoal.RightFoot, rightRot);
+        }
+
+        /// <summary>True while sitting in a chair (the agent is off; Go stands up first).</summary>
+        public bool IsSitting => sittingNow;
+
+        /// <summary>Out of the seat at once, no walk (for a scene that moves the body somewhere else).</summary>
+        public void ForceStand()
+        {
+            StopMoving();
+            Settle(false);
+        }
+
+        /// <summary>Lowers into the seat: off the NavMesh, slid back onto the seat as the pose bends.</summary>
+        private IEnumerator SitDown(Transform seat)
+        {
+            seatStand = transform.position;
+            if (agent.enabled) agent.enabled = false;
+            Settle(true);
+            Vector3 from = transform.position;
+            for (float t = 0f; t < 0.7f; t += Time.deltaTime)
+            {
+                transform.position = Vector3.Lerp(from, seat.position, Mathf.SmoothStep(0f, 1f, t / 0.7f));
+                yield return null;
+            }
+            transform.SetPositionAndRotation(seat.position, seat.rotation);
+        }
+
+        /// <summary>Gets up and steps forward out of the seat, back onto the NavMesh.</summary>
+        private IEnumerator StandUp()
+        {
+            if (!sittingNow) yield break;
+            sittingNow = false;
+            SetAnim(SeatedHash, false);
+            Vector3 from = transform.position;
+            Vector3 to = seatStand != Vector3.zero && (seatStand - from).sqrMagnitude < 1.5f ? seatStand : from + transform.forward * 0.6f;
+            if (NavMesh.SamplePosition(to, out NavMeshHit hit, 1.2f, NavMesh.AllAreas)) to = hit.position;
+            yield return new WaitForSeconds(0.25f);
+            for (float t = 0f; t < 0.55f; t += Time.deltaTime)
+            {
+                transform.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / 0.55f));
+                yield return null;
+            }
+            transform.position = to;
+            seatStand = Vector3.zero;
+            EnsureOnMesh();
         }
 
         /// <summary>Puts the agent back on the NavMesh if it is near it (came in from a scripted spot).</summary>
@@ -176,6 +287,7 @@ namespace Yanki.World
         /// </summary>
         public IEnumerator Go(Vector3 goal, float speed, float stopAt, float timeout, System.Func<bool> abort = null)
         {
+            if (sittingNow) yield return StandUp();
             bool goalOnMesh = NavMesh.SamplePosition(goal, out NavMeshHit target, 4f, NavMesh.AllAreas);
             if (!goalOnMesh || !EnsureOnMesh())
             {
@@ -186,6 +298,18 @@ namespace Yanki.World
             agent.stoppingDistance = stopAt;
             agent.isStopped = false;
             agent.SetDestination(target.position);
+            // Inside to inside never goes out: the shortest NavMesh route between two rooms can run
+            // out of the entrance and round the yard. Then they are moved there unseen instead.
+            if (Indoors(transform.position) && Indoors(target.position))
+            {
+                for (float w = 0f; agent.pathPending && w < 1f; w += Time.deltaTime) yield return null;
+                if (RouteLeavesTower())
+                {
+                    agent.ResetPath();
+                    yield return MoveUnseen(target.position, timeout);
+                    yield break;
+                }
+            }
             float stuck = 0f, ghostUntil = 0f;
             for (float t = 0f; t < timeout; t += Time.deltaTime)
             {
@@ -220,9 +344,44 @@ namespace Yanki.World
             SetSpeed(0f);
         }
 
-        private void Settle()
+        private static bool Indoors(Vector3 feet) => Yanki.Atmosphere.InteriorVolume.InsulationAt(feet + Vector3.up) > 0.3f;
+
+        private bool RouteLeavesTower()
         {
-            SetAnim(SeatedHash, false);
+            if (!agent.hasPath) return false;
+            Vector3[] corners = agent.path.corners;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                // Corners and the midpoints between them: a doorway out and back in is two corners.
+                if (!Indoors(corners[i]) || !Indoors((corners[i] + corners[i - 1]) * 0.5f)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Goes to a point the moment neither where they stand nor where they go is in view.</summary>
+        private IEnumerator MoveUnseen(Vector3 point, float timeout)
+        {
+            SetSpeed(0f);
+            for (float t = 0f; t < Mathf.Max(timeout, 20f); t += Time.deltaTime)
+            {
+                ScareDirector scares = ScareDirector.Instance;
+                bool seen = scares != null && (scares.BodyInView(gameObject) || scares.InView(point + Vector3.up * 1.6f)
+                                               || scares.InView(point + Vector3.up * 0.3f));
+                if (!seen)
+                {
+                    if (agent.enabled && agent.isOnNavMesh) agent.Warp(point);
+                    else transform.position = point;
+                    break;
+                }
+                yield return null;
+            }
+            SetSpeed(0f);
+        }
+
+        private void Settle(bool seated = false)
+        {
+            sittingNow = seated;
+            SetAnim(SeatedHash, seated);
             if (animator != null && animator.runtimeAnimatorController != null) animator.SetFloat(SpeedHash, 0f);
         }
 
@@ -231,6 +390,7 @@ namespace Yanki.World
         /// <summary>Walks off the NavMesh (snow, porch, steps): straight line, feet kept on the ground.</summary>
         public IEnumerator Stroll(Vector3 goal, float speed, float stopAt = 0.15f, float timeout = 45f)
         {
+            if (sittingNow) yield return StandUp();
             if (agent.enabled) agent.enabled = false;
             for (float t = 0f; t < timeout; t += Time.deltaTime)
             {
@@ -269,8 +429,7 @@ namespace Yanki.World
             {
                 if (Game.Player == null) return true;
                 float distance = Vector3.Distance(Game.Player.transform.position, transform.position);
-                Vector3 eyes = head != null ? head.position : transform.position + Vector3.up * 1.6f;
-                bool seen = ScareDirector.Instance != null && ScareDirector.Instance.IsSeen(eyes);
+                bool seen = ScareDirector.Instance != null && ScareDirector.Instance.BodyInView(gameObject);
                 // Only among the trees, past the yard: never out of nothing on the porch.
                 Vector3 fromCentre = transform.position - new Vector3(0f, transform.position.y, -2f);
                 bool inTrees = fromCentre.magnitude > 38f;
@@ -387,8 +546,12 @@ namespace Yanki.World
                 animator.SetFloat(SpeedHash, agent.velocity.magnitude);
             WatchForSighting();
             UpdateShadow();
+            CloseDoorsBehind();
             MakeWay();
             FaceWhileTalking();
+            ScanForPlayer();
+            UpdateGaze();
+            MaybeMutter();
         }
 
         private bool talkFacing;
@@ -416,7 +579,7 @@ namespace Yanki.World
                 talkFacing = false;
                 return;
             }
-            if (walk != null || following != null) return;
+            if (walk != null || following != null || sittingNow) return;
             if (CanWalk && agent.velocity.sqrMagnitude > 0.04f) return;
             var corpse = GetComponent<CorpsePose>();
             if (corpse != null && corpse.IsApplied) return;
@@ -473,25 +636,613 @@ namespace Yanki.World
             yield return new WaitForSeconds(Random.Range(10f, 25f));
             while (true)
             {
-                yield return new WaitForSeconds(Random.Range(routinePause.x, routinePause.y));
-                if (Scripted || walk != null || GuestCast.Instance == null || home == null) continue;
+                // Left somewhere by a scene (found in the basement, back from a look round, out of
+                // the radio room): after a while they make their own way back to where they stay.
+                for (float t = 0f, wait = Random.Range(routinePause.x, routinePause.y); t < wait; t += 1f)
+                {
+                    yield return new WaitForSeconds(1f);
+                    // A home a scene left them with out in a corridor (by a door, at the stairs) is
+                    // no place to stay: they go back to the guest room and take a free seat there.
+                    if (!Scripted && walk == null && following == null && !IsRoomHome(home) && CanGoHomeNow())
+                    {
+                        string seat = FreeSeat();
+                        Transform s = seat != null ? GuestCast.Instance.SpotPoint(seat) : null;
+                        if (s != null)
+                        {
+                            WalkTo(s, true);
+                            while (walk != null) yield return null;
+                            continue;
+                        }
+                    }
+                    if (!Scripted && walk == null && following == null && home != null && AwayFromHome())
+                    {
+                        strayedFor += 1f;
+                        if (strayedFor > 18f && CanGoHomeNow())
+                        {
+                            strayedFor = 0f;
+                            WalkTo(home, homeSeated);
+                            while (walk != null) yield return null;
+                        }
+                    }
+                    else strayedFor = 0f;
+                }
+                if (Scripted || chatPartner != null || walk != null || GuestCast.Instance == null || home == null) continue;
                 if (Game.Dialogue != null && Game.Dialogue.IsBusy) continue;
                 if (Game.Player != null && Vector3.Distance(Game.Player.transform.position, transform.position) < 2.5f) continue;
 
+                // Change seats (a table chair, the rocking chair, a free armchair), look out of a
+                // window, wander into the radio room if its door was left open, or go do the thing
+                // they do. Never stand about in the middle of the room.
                 float roll = Random.value;
-                string errand = roll < 0.3f ? "stove_stand" : roll < 0.5f ? "guest_window" : roll < 0.75f ? HabitSpot() : null;
+                // Worn down (late days, some of them): now and then something not right.
+                if (Unravel > 0 && Random.value < 0.18f + 0.12f * Unravel)
+                {
+                    yield return OddBehaviour();
+                    if (Scripted || home == null) continue;
+                    WalkTo(home, homeSeated);
+                    while (walk != null) yield return null;
+                    continue;
+                }
+                if (roll > 0.82f && CanChat())
+                {
+                    // Have a word with someone: walk over, stand facing them, talk with the hands.
+                    yield return ChatWithSomeone();
+                    if (Scripted || home == null) continue;
+                    WalkTo(home, homeSeated);
+                    while (walk != null) yield return null;
+                    continue;
+                }
+                bool sit = roll < 0.4f;
+                string errand = sit ? FreeSeat() : roll < 0.62f ? WindowSpot() : roll < 0.74f ? RadioRoomSpot() : roll < 0.9f ? HabitSpot() : null;
                 if (errand == null) continue;
                 Transform spot = GuestCast.Instance.SpotPoint(errand);
                 if (spot == null) continue;
 
-                WalkTo(spot, false, false);
+                Reserve(spot);
+                WalkTo(spot, sit, false);
                 while (walk != null) yield return null;
-                yield return new WaitForSeconds(Random.Range(12f, 28f));
-                if (Scripted || home == null) continue;
+                yield return new WaitForSeconds(sit ? Random.Range(30f, 70f) : Random.Range(12f, 28f));
+                Release(spot);
                 if (Scripted || home == null) continue;
                 WalkTo(home, homeSeated);
                 while (walk != null) yield return null;
             }
+        }
+
+        private float strayedFor;
+
+        /// <summary>Seats and windows of the guest room (and the small room's window): where they live by day.</summary>
+        private static bool IsRoomHome(Transform spot)
+        {
+            if (spot == null || GuestCast.Instance == null) return true;
+            foreach (string n in DaySeats) if (GuestCast.Instance.SpotPoint(n) == spot) return true;
+            foreach (string n in WindowSpots) if (GuestCast.Instance.SpotPoint(n) == spot) return true;
+            for (int i = 0; i < 8; i++) if (GuestCast.Instance.SpotPoint("guest" + i) == spot) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ talking to each other
+
+        private ResidentBrain chatPartner;
+        private float lastChat = -999f;
+
+        /// <summary>True while standing with someone else, talking.</summary>
+        public bool InChat => chatPartner != null;
+
+        private bool CanChat() => Time.time - lastChat > 90f && GuestCast.Instance != null;
+
+        private IEnumerator ChatWithSomeone()
+        {
+            lastChat = Time.time;
+            ResidentBrain partner = null;
+            float best = 12f;
+            foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+            {
+                if (other == this || other.Scripted || other.walk != null || other.following != null || other.chatPartner != null) continue;
+                if (Time.time - other.lastChat < 40f) continue;
+                float d = Vector3.Distance(other.transform.position, transform.position);
+                if (d < best) { best = d; partner = other; }
+            }
+            if (partner == null) yield break;
+            partner.lastChat = Time.time;
+            chatPartner = partner;
+            partner.chatPartner = this;
+
+            // Seated partner: stand in front of their seat. Standing partner: both meet half way,
+            // a little over a metre apart, facing each other.
+            Vector3 them = partner.transform.position;
+            Vector3 meet;
+            if (partner.sittingNow) meet = them + partner.transform.forward * 1.05f;
+            else
+            {
+                Vector3 dir = transform.position - them;
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
+                meet = them + dir.normalized * 1.1f;
+            }
+            if (NavMesh.SamplePosition(meet, out NavMeshHit hit, 0.8f, NavMesh.AllAreas)) meet = hit.position;
+            yield return Go(meet, WalkSpeed, 0.1f, 25f, () => Scripted || partner == null || partner.Scripted || partner.walk != null);
+            if (Scripted || partner == null || partner.Scripted || (partner.transform.position - transform.position).sqrMagnitude > 2.6f)
+            {
+                EndChat(partner);
+                yield break;
+            }
+
+            // Turn to each other.
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+            {
+                FaceTowards(partner.transform.position, 300f);
+                if (!partner.sittingNow) partner.FaceTowards(transform.position, 300f);
+                yield return null;
+            }
+
+            // Within earshot of the player, they actually say something (about the player, or
+            // between themselves); otherwise it is just two people talking with their hands.
+            ChatScript script = Game.Player != null && Vector3.Distance(Game.Player.transform.position, transform.position) < 12f && ChatWriter != null
+                ? ChatWriter(residentId, partner.residentId) : null;
+            if (script != null && script.lines != null && script.lines.Length > 0)
+            {
+                yield return SpeakChat(partner, script);
+                EndChat(partner);
+                yield break;
+            }
+
+            // Take turns talking (one gestures while the other listens).
+            float length = Random.Range(14f, 26f);
+            bool mine = Random.value < 0.5f;
+            float turn = 0f;
+            for (float t = 0f; t < length; t += Time.deltaTime)
+            {
+                if (Scripted || partner == null || partner.Scripted || partner.walk != null || partner.chatPartner != this) break;
+                if (Game.Dialogue != null && Game.Dialogue.IsBusy && Game.Player != null && Vector3.Distance(Game.Player.transform.position, transform.position) < 4f) break;
+                FaceTowards(partner.transform.position, 220f);
+                if (!partner.sittingNow) partner.FaceTowards(transform.position, 220f);
+                turn -= Time.deltaTime;
+                if (turn <= 0f)
+                {
+                    mine = !mine;
+                    turn = Random.Range(2.5f, 5.5f);
+                    GuestCast.Instance.SetTalking(residentId, mine);
+                    GuestCast.Instance.SetTalking(partner.residentId, !mine);
+                }
+                yield return null;
+            }
+            EndChat(partner);
+        }
+
+        /// <summary>What two residents say to each other (written by the day's story).</summary>
+        public class ChatScript
+        {
+            public string[] lines;
+            /// <summary>Per line: true when the second of the two says it.</summary>
+            public bool[] bySecond;
+            /// <summary>Talk about the player: it stops once the player is noticed.</summary>
+            public bool aboutPlayer;
+            public string firstName, secondName;
+        }
+
+        /// <summary>Set by the story: lines for a chat between two residents (ids), or null for none.</summary>
+        public static System.Func<string, string, ChatScript> ChatWriter;
+
+        /// <summary>
+        /// Line by line, taking turns. Talk about the player stops as soon as either of them notices
+        /// the player (the line being said is finished, nothing after it); then they look round at
+        /// the player. Anything else goes on, with a glance at the player now and then.
+        /// </summary>
+        private IEnumerator SpeakChat(ResidentBrain partner, ChatScript script)
+        {
+            bool caught = false;
+            for (int i = 0; i < script.lines.Length; i++)
+            {
+                if (Scripted || partner == null || partner.Scripted || partner.chatPartner != this) break;
+                if (script.aboutPlayer && (noticed || partner.noticed))
+                {
+                    caught = true;
+#if UNITY_EDITOR
+                    Debug.Log("[Chat] " + residentId + "/" + partner.residentId + " fell silent after line " + i + " of " + script.lines.Length);
+#endif
+                    break;
+                }
+                ResidentBrain speaker = script.bySecond != null && i < script.bySecond.Length && script.bySecond[i] ? partner : this;
+                ResidentBrain listener = speaker == this ? partner : this;
+                if (GuestCast.Instance != null)
+                {
+                    GuestCast.Instance.SetTalking(speaker.residentId, true);
+                    GuestCast.Instance.SetTalking(listener.residentId, false);
+                }
+                if (Game.Dialogue != null)
+                    yield return Game.Dialogue.Gossip(speaker.residentId, new[] { script.lines[i] }, speaker == this ? script.secondName : script.firstName, null);
+                yield return new WaitForSeconds(Random.Range(0.4f, 1.1f));
+            }
+            if (caught || (script.aboutPlayer && (noticed || partner.noticed)))
+            {
+                // Caught at it: silence, and both look at the player for a long moment.
+                if (GuestCast.Instance != null)
+                {
+                    GuestCast.Instance.SetTalking(residentId, false);
+                    GuestCast.Instance.SetTalking(partner.residentId, false);
+                }
+                if (look != null) look.ClearLook();
+                if (partner.look != null) partner.look.ClearLook();
+                chatPartner = null;
+                partner.chatPartner = null;
+                for (float t = 0f; t < 2.5f && Game.Player != null; t += Time.deltaTime)
+                {
+                    FaceTowards(Game.Player.transform.position, 120f);
+                    if (!partner.sittingNow) partner.FaceTowards(Game.Player.transform.position, 120f);
+                    yield return null;
+                }
+            }
+        }
+
+        private void EndChat(ResidentBrain partner)
+        {
+            if (GuestCast.Instance != null)
+            {
+                GuestCast.Instance.SetTalking(residentId, false);
+                if (partner != null) GuestCast.Instance.SetTalking(partner.residentId, false);
+            }
+            if (partner != null && partner.chatPartner == this) partner.chatPartner = null;
+            chatPartner = null;
+            if (look != null && !Scripted) look.ClearLook();
+            if (partner != null && partner.look != null && !partner.Scripted) partner.look.ClearLook();
+        }
+
+        // ------------------------------------------------------------------ eyes and glances
+
+        private const float SightRange = 4f;
+        private const float SightHalfAngle = 62f;
+        private const float NoticeRange = 2f;
+        private const float GlanceRange = 3f;
+
+        private LookAtPlayer look;
+        private float scanRadius;
+        private bool seesPlayer, noticed;
+        private float glanceTimer = 5f, glanceEnd, chatGlanceTimer = 3f;
+        private bool glancing;
+
+        /// <summary>The eyes have the player: in front, within 4 m, nothing (wall, glass) in the way.</summary>
+        public bool SeesPlayer => seesPlayer;
+
+        /// <summary>Knows the player is there: sees them, or the player is within 2 m in the same space.</summary>
+        public bool NoticesPlayer => noticed;
+
+        private Vector3 Eyes => head != null ? head.position : transform.position + Vector3.up * 1.6f;
+
+        /// <summary>
+        /// The eyes sweep outwards from the face to 4 m and start again (a few times a second):
+        /// the player is seen when the sweep reaches them inside the field of view and a ray from
+        /// the eyes reaches their head, chest or waist without hitting anything. Walls, doors and
+        /// window glass stop it. Once seen, they stay seen while the line stays clear.
+        /// </summary>
+        private void ScanForPlayer()
+        {
+            bool was = seesPlayer;
+            seesPlayer = false;
+            noticed = false;
+            if (Game.Player == null || !isActiveAndEnabled) return;
+            scanRadius += Time.deltaTime * 9f;
+            if (scanRadius > SightRange) scanRadius = 0.25f;
+            Vector3 eye = Eyes;
+            Vector3 pivot = Game.Player.transform.position;
+            Vector3 forward = head != null ? Vector3.Slerp(transform.forward, head.forward, 0.5f) : transform.forward;
+            forward.y = 0f;
+            Vector3[] points = { pivot + Vector3.up * 0.7f, pivot + Vector3.up * 0.2f, pivot - Vector3.up * 0.35f };
+            foreach (Vector3 point in points)
+            {
+                Vector3 to = point - eye;
+                float d = to.magnitude;
+                if (d > SightRange) continue;
+                Vector3 flat = new Vector3(to.x, 0f, to.z);
+                if (flat.sqrMagnitude > 0.01f && Vector3.Angle(forward, flat) > SightHalfAngle) continue;
+                if (!was && d > scanRadius) continue;
+                if (!LineClear(eye, point)) continue;
+                seesPlayer = true;
+                break;
+            }
+            Vector3 feet = pivot - Vector3.up * 0.95f;
+            float near = Vector3.Distance(new Vector3(feet.x, 0f, feet.z), new Vector3(transform.position.x, 0f, transform.position.z));
+            noticed = seesPlayer || (near < NoticeRange && Mathf.Abs(feet.y - transform.position.y) < 1.2f && LineClear(eye, pivot + Vector3.up * 0.2f));
+        }
+
+        /// <summary>Nothing but the player (or this body, or another resident) between the two points.</summary>
+        private bool LineClear(Vector3 from, Vector3 to)
+        {
+            Vector3 dir = to - from;
+            float length = dir.magnitude;
+            if (length < 0.01f) return true;
+            RaycastHit[] hits = Physics.RaycastAll(from, dir / length, length, ~0, QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit hit in hits)
+            {
+                Transform t = hit.collider.transform;
+                if (t.IsChildOf(transform)) continue;
+                if (Game.Player != null && t.IsChildOf(Game.Player.transform)) continue;
+                if (hit.collider.GetComponentInParent<ResidentBrain>() != null) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Where the eyes go when nothing scripted owns them. The player, if noticed within 4 m
+        /// (LookAtPlayer does that); within 2 m a turn of the body if the player is behind (just
+        /// the head if to the side). Talking with someone: at them, with a look round at a
+        /// noticed player now and then. Otherwise, now and then, a glance at anyone within 3 m.
+        /// </summary>
+        private void UpdateGaze()
+        {
+            if (look == null || Scripted || Game.Player == null)
+            {
+                if (glancing && look != null) look.ClearLook();
+                glancing = false;
+                return;
+            }
+            Vector3 player = Game.Player.transform.position;
+            Vector3 toPlayer = player - transform.position;
+            toPlayer.y = 0f;
+            float playerDistance = toPlayer.magnitude;
+
+            // Behind them and close: they turn round. To the side: the head alone (LookAtPlayer).
+            if (noticed && playerDistance < NoticeRange && walk == null && !sittingNow && following == null && chatPartner == null)
+            {
+                float angle = Vector3.Angle(transform.forward, toPlayer);
+                if (angle > 105f || turningToPlayer)
+                {
+                    turningToPlayer = angle > 25f;
+                    FaceTowards(player, 170f);
+                }
+            }
+            else turningToPlayer = false;
+
+            if (chatPartner != null)
+            {
+                // At the one they are talking to; a noticed player draws a look now and then.
+                chatGlanceTimer -= Time.deltaTime;
+                bool atPlayer = noticed && playerDistance < SightRange && chatGlanceTimer < 1.6f;
+                if (chatGlanceTimer <= 0f) chatGlanceTimer = Random.Range(3.5f, 7f);
+                if (atPlayer) look.ClearLook();
+                else look.LookAt(chatPartner.Eyes, 0.1f);
+                glancing = false;
+                return;
+            }
+
+            if (glancing && Time.time > glanceEnd)
+            {
+                glancing = false;
+                look.ClearLook();
+            }
+            if (noticed && playerDistance < SightRange)
+            {
+                if (glancing)
+                {
+                    glancing = false;
+                    look.ClearLook();
+                }
+                return;
+            }
+            glanceTimer -= Time.deltaTime;
+            if (glanceTimer > 0f || glancing) return;
+            glanceTimer = Random.Range(6f, 15f);
+            ResidentBrain nearest = null;
+            float best = GlanceRange;
+            foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+            {
+                if (other == this || !other.isActiveAndEnabled) continue;
+                float d = Vector3.Distance(other.transform.position, transform.position);
+                if (d < best && LineClear(Eyes, other.Eyes)) { best = d; nearest = other; }
+            }
+            if (nearest == null) return;
+            look.LookAt(nearest.Eyes, 0.05f);
+            glancing = true;
+            glanceEnd = Time.time + Random.Range(1.4f, 3f);
+        }
+
+        private bool turningToPlayer;
+
+        // ------------------------------------------------------------------ alone, and worn down
+
+        /// <summary>Set by the story: a line said to nobody (id, worn-down level), or null.</summary>
+        public static System.Func<string, int, string> MutterWriter;
+
+        /// <summary>0 = fine; 1-2 = fraying (late days): odd things in the routine, darker muttering.</summary>
+        public int Unravel { get; set; }
+
+        private float mutterTimer = 30f;
+
+        /// <summary>
+        /// Alone (nobody within 4 m) and unaware of the player, who is close enough to hear (6 m,
+        /// even through a wall): now and then a line to themselves. Never when noticed.
+        /// </summary>
+        private void MaybeMutter()
+        {
+            if (MutterWriter == null || Scripted || chatPartner != null || Game.Player == null || Game.Dialogue == null) return;
+            mutterTimer -= Time.deltaTime;
+            if (mutterTimer > 0f) return;
+            mutterTimer = Random.Range(40f, 90f) / (1f + Unravel * 0.5f);
+            if (noticed || Game.Dialogue.IsBusy) return;
+            if (Vector3.Distance(Game.Player.transform.position, transform.position) > 6f) return;
+            foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+                if (other != this && Vector3.Distance(other.transform.position, transform.position) < 4f) return;
+            string line = MutterWriter(residentId, Unravel);
+            if (!string.IsNullOrEmpty(line)) StartCoroutine(Game.Dialogue.Gossip(residentId, new[] { line }, null, () => noticed));
+        }
+
+        /// <summary>One of the things a fraying mind does: face a wall, stare, pace, or freeze.</summary>
+        private IEnumerator OddBehaviour()
+        {
+            int kind = Random.Range(0, 4);
+            StartCoroutine(NoteOddIfSeen(kind));
+            if (sittingNow) { walk = StartCoroutine(StandAndStay()); while (walk != null) yield return null; }
+            if (!CanWalk && !EnsureOnMesh()) yield break;
+            switch (kind)
+            {
+                case 0:
+                {
+                    // Into a corner of the room, face to the wall, a long while.
+                    Vector3 from = transform.position + Vector3.up * 1.4f;
+                    Vector3 best = Vector3.zero, normal = Vector3.zero;
+                    float bestD = 4f;
+                    for (int i = 0; i < 12; i++)
+                    {
+                        Vector3 dir = Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward;
+                        if (Physics.Raycast(from, dir, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore) && hit.distance < bestD
+                            && hit.collider.GetComponentInParent<ResidentBrain>() == null && Mathf.Abs(hit.normal.y) < 0.3f)
+                        { bestD = hit.distance; best = hit.point; normal = hit.normal; }
+                    }
+                    if (normal == Vector3.zero) yield break;
+                    Vector3 stand = best + normal * 0.4f;
+                    stand.y = transform.position.y;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(stand, out UnityEngine.AI.NavMeshHit nh, 0.5f, UnityEngine.AI.NavMesh.AllAreas)) stand = nh.position;
+                    yield return Go(stand, WalkSpeed * 0.8f, 0.08f, 20f, () => Scripted);
+                    for (float t = 0f, hold = Random.Range(15f, 28f); t < hold && !Scripted; t += Time.deltaTime)
+                    {
+                        FaceTowards(transform.position - normal, 90f);
+                        yield return null;
+                    }
+                    break;
+                }
+                case 1:
+                {
+                    // A long, unblinking stare at the player, wherever they are in the room.
+                    if (Game.Player == null || Vector3.Distance(Game.Player.transform.position, transform.position) > 10f) yield break;
+                    if (look != null) look.FixedStare = true;
+                    for (float t = 0f; t < 10f && !Scripted && Game.Player != null; t += Time.deltaTime)
+                    {
+                        FaceTowards(Game.Player.transform.position, 60f);
+                        yield return null;
+                    }
+                    if (look != null) look.FixedStare = false;
+                    break;
+                }
+                case 2:
+                {
+                    // Pacing: back and forth along a short line, too fast, several times.
+                    Vector3 a = transform.position;
+                    Vector3 b = a + transform.forward * 2.2f;
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(b, out UnityEngine.AI.NavMeshHit bh, 0.6f, UnityEngine.AI.NavMesh.AllAreas)) yield break;
+                    b = bh.position;
+                    for (int i = 0; i < 6 && !Scripted; i++) yield return Go(i % 2 == 0 ? b : a, 1.7f, 0.1f, 6f, () => Scripted);
+                    break;
+                }
+                default:
+                {
+                    // Stopped dead, head down, utterly still.
+                    if (look != null) look.LookAt(transform.position + transform.forward * 0.6f, 0.25f);
+                    for (float t = 0f, hold = Random.Range(8f, 14f); t < hold && !Scripted; t += Time.deltaTime) yield return null;
+                    if (look != null) look.ClearLook();
+                    break;
+                }
+            }
+        }
+
+        /// <summary>If the player sees it within a few seconds, it goes in the notebook.</summary>
+        private IEnumerator NoteOddIfSeen(int kind)
+        {
+            for (float t = 0f; t < 12f; t += 0.5f)
+            {
+                yield return new WaitForSeconds(0.5f);
+                Vector3 eyes = head != null ? head.position : transform.position + Vector3.up * 1.6f;
+                if (ScareDirector.Instance == null || Game.Player == null) yield break;
+                if (Vector3.Distance(Game.Player.transform.position, transform.position) > 12f || !ScareDirector.Instance.IsSeen(eyes)) continue;
+                string[] notes =
+                {
+                    "Bir köşede yüzü duvara dönük, kıpırdamadan duruyordu.",
+                    "Uzun süre gözünü kırpmadan bana baktı.",
+                    "Aynı iki adımı bir ileri bir geri, hızlı hızlı yürüyordu.",
+                    "Odanın ortasında başı önünde, donmuş gibi duruyordu."
+                };
+                Yanki.UI.Journal.Add(residentId, "odd", notes[Mathf.Clamp(kind, 0, 3)]);
+                yield break;
+            }
+        }
+
+        private IEnumerator StandAndStay()
+        {
+            yield return StandUp();
+            walk = null;
+        }
+
+        private void FaceTowards(Vector3 point, float degreesPerSecond)
+        {
+            Vector3 to = point - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), degreesPerSecond * Time.deltaTime);
+        }
+        private static readonly string[] WindowSpots = { "guest_window", "guest_window_west", "small_window" };
+        private static readonly string[] RadioSpots = { "radio_window_west", "radio_window_east", "radio_watch" };
+
+        private bool AwayFromHome() => home != null && (transform.position - home.position).sqrMagnitude > 2.25f && !sittingNow;
+
+        /// <summary>Not while the player is right beside them or something is being said to them.</summary>
+        private bool CanGoHomeNow()
+        {
+            if (Game.Dialogue != null && Game.Dialogue.IsBusy) return false;
+            return Game.Player == null || Vector3.Distance(Game.Player.transform.position, transform.position) > 2f;
+        }
+
+        private string WindowSpot()
+        {
+            var cast = GuestCast.Instance;
+            int start = Random.Range(0, WindowSpots.Length);
+            for (int i = 0; i < WindowSpots.Length; i++)
+            {
+                string name = WindowSpots[(start + i) % WindowSpots.Length];
+                Transform spot = cast.SpotPoint(name);
+                if (spot != null && !SpotTaken(spot)) return name;
+            }
+            return null;
+        }
+
+        /// <summary>The operator's room is off limits, unless the door was left standing open.</summary>
+        private string RadioRoomSpot()
+        {
+            Door door = Door.Find("radio");
+            if (door == null || door.OpenAmount < 0.5f) return null;
+            string name = RadioSpots[Random.Range(0, RadioSpots.Length)];
+            Transform spot = GuestCast.Instance.SpotPoint(name);
+            return spot != null && !SpotTaken(spot) ? name : null;
+        }
+
+        private bool SpotTaken(Transform spot)
+        {
+            if (reserved.TryGetValue(spot, out ResidentBrain owner) && owner != null && owner != this) return true;
+            foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+                if (other != this && (other.transform.position - spot.position).sqrMagnitude < 0.5f) return true;
+            return false;
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<Transform, ResidentBrain> reserved =
+            new System.Collections.Generic.Dictionary<Transform, ResidentBrain>();
+        private static readonly string[] DaySeats = { "seat_sofa0", "seat_sofa1", "seat_sofa2", "seat_rocking", "guest0", "guest1", "guest5" };
+
+        private void Reserve(Transform spot) => reserved[spot] = this;
+
+        private void Release(Transform spot)
+        {
+            if (spot != null && reserved.TryGetValue(spot, out ResidentBrain owner) && owner == this) reserved.Remove(spot);
+        }
+
+        /// <summary>A seat nobody sits in, is walking to, or calls home.</summary>
+        private string FreeSeat()
+        {
+            var cast = GuestCast.Instance;
+            int start = Random.Range(0, DaySeats.Length);
+            for (int i = 0; i < DaySeats.Length; i++)
+            {
+                string name = DaySeats[(start + i) % DaySeats.Length];
+                Transform seat = cast.SpotPoint(name);
+                if (seat == null || seat == home) continue;
+                if (reserved.TryGetValue(seat, out ResidentBrain owner) && owner != null && owner != this) continue;
+                bool taken = false;
+                foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+                {
+                    if (other == this) continue;
+                    if (other.home == seat || (other.transform.position - seat.position).sqrMagnitude < 0.5f) taken = true;
+                }
+                if (!taken) return name;
+            }
+            return null;
         }
 
         private string HabitSpot()
@@ -569,9 +1320,35 @@ namespace Yanki.World
             foreach (Collider c in Physics.OverlapSphere(ahead, 0.7f, ~0, QueryTriggerInteraction.Collide))
             {
                 Door door = c.GetComponentInParent<Door>();
-                if (door == null || door.IsOpen) continue;
-                if (KeepEntranceShut && door.DoorId == "entrance") continue;
+                if (door == null || door.IsOpen || door == KeepShut) continue;
+                // Residents never go out on their own: only a scene (or following the player out) opens the entrance.
+                if (door.DoorId == "entrance" && (KeepEntranceShut || (!Scripted && following == null))) continue;
                 door.SetOpen(true);
+                // Room doors they open on their own they close again behind them (not the
+                // entrance, and not while following the player or in a scene).
+                if (door.DoorId != "entrance" && !Scripted && following == null && !openedByMe.Contains(door)) openedByMe.Add(door);
+            }
+        }
+
+        private readonly System.Collections.Generic.List<Door> openedByMe = new System.Collections.Generic.List<Door>();
+
+        /// <summary>Once through and a couple of steps on, the door they opened is pulled shut, if nobody is in it.</summary>
+        private void CloseDoorsBehind()
+        {
+            for (int i = openedByMe.Count - 1; i >= 0; i--)
+            {
+                Door door = openedByMe[i];
+                if (door == null || !door.IsOpen || Scripted) { openedByMe.RemoveAt(i); continue; }
+                Vector3 frame = door.FramePosition;
+                Vector3 me = transform.position;
+                if (Mathf.Abs(me.y - frame.y) > 1.5f || new Vector2(me.x - frame.x, me.z - frame.z).magnitude < 1.7f) continue;
+                if (new Vector2(me.x - frame.x, me.z - frame.z).magnitude > 6f) { openedByMe.RemoveAt(i); continue; }
+                bool blocked = Game.Player != null && Vector3.Distance(Game.Player.transform.position, frame) < 1.8f;
+                foreach (ResidentBrain other in FindObjectsByType<ResidentBrain>(FindObjectsSortMode.None))
+                    if (other != this && Vector3.Distance(other.transform.position, frame) < 1.5f) blocked = true;
+                if (blocked) continue;
+                door.SetOpen(false);
+                openedByMe.RemoveAt(i);
             }
         }
 

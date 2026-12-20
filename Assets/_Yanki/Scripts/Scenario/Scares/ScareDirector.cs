@@ -97,6 +97,46 @@ namespace Yanki.Scenario.Scares
             return !needClearLine || !Blocked(cam.transform.position, point);
         }
 
+        /// <summary>
+        /// True if the point is anywhere on screen (with a margin) and not behind a wall: the test
+        /// for moving or hiding someone. IsSeen is "looked at"; this is "could be noticed at all".
+        /// </summary>
+        public bool InView(Vector3 point, bool needClearLine = true, float margin = 0.08f)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 v = cam.WorldToViewportPoint(point);
+            if (v.z <= 0.05f) return false;
+            if (v.x < -margin || v.x > 1f + margin || v.y < -margin || v.y > 1f + margin) return false;
+            return !needClearLine || !Blocked(cam.transform.position, point);
+        }
+
+        /// <summary>
+        /// Whether any part of a person (head, chest, hips, feet) could be noticed on screen. A
+        /// seated body half hidden by an armchair still counts as seen.
+        /// </summary>
+        public bool BodyInView(GameObject body)
+        {
+            if (body == null || !body.activeInHierarchy) return false;
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 feet = body.transform.position;
+            // Far beyond the fog nobody can make anyone out.
+            if (Vector3.Distance(cam.transform.position, feet) > 70f) return false;
+            var animator = body.GetComponent<Animator>();
+            if (animator != null && animator.isHuman)
+            {
+                HumanBodyBones[] bones = { HumanBodyBones.Head, HumanBodyBones.Chest, HumanBodyBones.Hips, HumanBodyBones.LeftFoot, HumanBodyBones.RightHand };
+                foreach (HumanBodyBones b in bones)
+                {
+                    Transform t = animator.GetBoneTransform(b);
+                    if (t != null && InView(t.position)) return true;
+                }
+                return false;
+            }
+            return InView(feet + Vector3.up * 1.6f) || InView(feet + Vector3.up * 0.9f) || InView(feet + Vector3.up * 0.2f);
+        }
+
         private static int npcLayer = -2;
         private static int NpcLayer => npcLayer != -2 ? npcLayer : (npcLayer = LayerMask.NameToLayer("NPC"));
 
@@ -246,6 +286,18 @@ namespace Yanki.Scenario.Scares
         public IEnumerator LockOn(Vector3 point, float turnSeconds, float holdSeconds, float zoom = 8f)
             => LockOn(() => point, turnSeconds, holdSeconds, zoom);
 
+        // How hard a scare takes the view (camera policy):
+        //   LockOn  - held for the whole moment: only deaths (the player killed) and finding a body.
+        //   Glimpse - about one second, then the view is the player's again: the Echo or the
+        //             technician at a window, the Echo in the trees (watching, peeking, running,
+        //             through the binoculars), the technician behind the woodpile, the big man.
+        //   none    - residents jumping out, and everything the player does not need to see.
+
+        /// <summary>Turns the view onto the point and holds it for about a second, then lets go.</summary>
+        public IEnumerator Glimpse(Func<Vector3> point, float zoom = 6f) => LockOn(point, 0.3f, 0.7f, zoom);
+
+        public IEnumerator Glimpse(Vector3 point, float zoom = 6f) => Glimpse(() => point, zoom);
+
         private IEnumerator CalmHeart(float seconds)
         {
             yield return new WaitForSeconds(seconds);
@@ -300,13 +352,32 @@ namespace Yanki.Scenario.Scares
                 yield break;
             }
 
+            StartCoroutine(Glimpse(() => figure.HeadPosition));
             // A beat of it simply standing there, looking back.
             yield return new WaitForSeconds(runs ? 0.6f : 1.6f);
             StartCoroutine(Hit(runs ? 0.8f : 0.6f));
             if (runs)
             {
-                Vector3 across = Vector3.Cross(Vector3.up, (spot - player).normalized) * (UnityEngine.Random.value < 0.5f ? 1f : -1f);
-                yield return figure.RunAndVanish(spot + across * 11f + (spot - player).normalized * 5f, 7.5f);
+                // Off into the thickest trees nearby, flat out, and gone only once it is lost
+                // among the trunks (never blinking out while still in plain view).
+                Vector3 away = spot - player;
+                away.y = 0f;
+                away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
+                Vector3 bestDir = away;
+                float bestGap = float.MaxValue;
+                for (int i = -3; i <= 3; i++)
+                {
+                    Vector3 dir = Quaternion.Euler(0f, i * 22f, 0f) * away;
+                    float gap = 0f;
+                    for (int k = 1; k <= 3; k++)
+                        gap += TreeTrunks.Nearest(spot + dir * (5f * k), 0f, out Vector3 trunk) ? Vector3.Distance(trunk, spot + dir * (5f * k)) : 10f;
+                    if (gap < bestGap)
+                    {
+                        bestGap = gap;
+                        bestDir = dir;
+                    }
+                }
+                yield return figure.RetreatIntoTrees(spot - bestDir, 7.5f, () => IsSeen(figure.transform.position + Vector3.up * 1.4f), 120f);
             }
             else
             {
@@ -319,6 +390,109 @@ namespace Yanki.Scenario.Scares
             if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
         }
 
+        private readonly List<Vector3> coneTrunks = new List<Vector3>();
+        private readonly List<float> coneRadii = new List<float>();
+
+        /// <summary>
+        /// Outdoors, looking out over the open ground: the Echo watches from behind one of the trees
+        /// in the direction the player is looking, half its body out from the trunk. Seen, it holds
+        /// the look for a second, then slips back behind the trunk and is gone. placed is false (and
+        /// nothing happens) when no tree fits the view yet; call again later.
+        /// </summary>
+        public IEnumerator TreePeek(string afterKey, Ref<bool> placed)
+        {
+            placed.Value = false;
+            Camera cam = Camera.main;
+            if (figure == null || Game.Player == null || cam == null) yield break;
+            Vector3 eye = cam.transform.position;
+            Vector3 look = cam.transform.forward;
+            // A trunk at the edge of the view, not dead centre (it is there before it is noticed),
+            // close enough to make out a shape through the snow.
+            TreeTrunks.InCone(eye, look, 13f, 30f, 8f, 24f, coneTrunks, coneRadii);
+            int pick = -1;
+            float bestScore = float.MaxValue;
+            Vector3 peek = Vector3.zero, behind = Vector3.zero, toEye = Vector3.zero;
+            for (int i = 0; i < coneTrunks.Count; i++)
+            {
+                Vector3 trunk = coneTrunks[i];
+                trunk.y = GroundAt(trunk, trunk.y);
+                Vector3 back = eye - trunk;
+                back.y = 0f;
+                float distance = back.magnitude;
+                back /= distance;
+                // Lean out on the side towards the centre of the view.
+                Vector3 side = Vector3.Cross(Vector3.up, back);
+                Vector3 flatLook = new Vector3(look.x, 0f, look.z).normalized;
+                if (Vector3.Dot(eye + flatLook * distance - trunk, side) < 0f) side = -side;
+                float r = coneRadii[i];
+                Vector3 hiddenAt = trunk - back * (r + 0.5f);
+                Vector3 peekAt = hiddenAt + side * (r + 0.32f);
+                peekAt.y = GroundAt(peekAt, trunk.y);
+                Vector3 head = peekAt + Vector3.up * 1.7f;
+                if (Blocked(eye, head) || Blocked(eye, peekAt + Vector3.up * 0.9f)) continue;
+                // Out in the trees, past the yard fence; nearest the middle distance.
+                if (new Vector2(trunk.x, trunk.z).magnitude < 22f) continue;
+                float score = Mathf.Abs(distance - 20f);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    pick = i;
+                    peek = peekAt;
+                    behind = hiddenAt;
+                    toEye = back;
+                }
+            }
+            if (pick < 0) yield break;
+            placed.Value = true;
+
+            figure.Place(peek, toEye);
+            figure.TiltHead(10f);
+            Vector3 headPoint = peek + Vector3.up * 1.6f;
+            // Seen the moment the eyes find it; a branch snaps there if they do not.
+            var seen = new Ref<bool>();
+            float snapAt = 4f;
+            for (float t = 0f; t < 16f; t += Time.deltaTime)
+            {
+                if (IsSeen(headPoint, false))
+                {
+                    seen.Value = true;
+                    break;
+                }
+                if (t >= snapAt && scareAudio != null)
+                {
+                    scareAudio.PlayAt(ScareSound.BranchSnap, peek, 0.9f);
+                    snapAt = float.MaxValue;
+                }
+                yield return null;
+            }
+            if (!seen.Value)
+            {
+                // Never looked at: it was never there.
+                yield return SlideBehind(peek, behind, 0.6f);
+                figure.Hide();
+                yield break;
+            }
+
+            StartCoroutine(Hit(0.55f));
+            StartCoroutine(Glimpse(headPoint));
+            if (scareAudio != null) scareAudio.Heart = 0.6f;
+            yield return new WaitForSeconds(1f);
+            yield return SlideBehind(peek, behind, 0.4f);
+            figure.Hide();
+            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        private IEnumerator SlideBehind(Vector3 from, Vector3 to, float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                Vector3 p = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds));
+                p.y = GroundAt(p, from.y);
+                figure.transform.position = p;
+                yield return null;
+            }
+        }
+
         /// <summary>
         /// A face at a window of the room the player is in, from the side they are not facing.
         /// A tap on the glass; seen: the head tilts slowly, then it drops out of sight.
@@ -326,24 +500,39 @@ namespace Yanki.Scenario.Scares
         public IEnumerator WindowFace(string hintKey, string afterKey)
         {
             if (figure == null || Game.Player == null) yield break;
-            Transform window = BestWindow();
-            if (window == null) yield break;
-
-            figure.PlaceHeadAt(window.position, -window.forward);
+            // It waits for its moment: the first time the player is near a window without looking
+            // at it, the face is put there. Not seen in time, it tries another window, and another.
             var seen = new Ref<bool>();
-            // Through glass: the angle is enough (window frames and panes would block a ray).
-            yield return WaitUntilSeen(window.position, ScareSound.GlassTap, hintKey, seen, 30f, false);
-            if (!seen.Value)
+            Transform window = null;
+            for (int attempt = 0; attempt < 4 && !seen.Value; attempt++)
             {
-                figure.Hide();
-                yield break;
+                window = null;
+                for (float t = 0f; t < 120f && window == null; t += 0.25f)
+                {
+                    if (Game.Dialogue == null || !Game.Dialogue.IsBusy) window = BestWindow();
+                    if (window == null) yield return new WaitForSeconds(0.25f);
+                }
+                if (window == null) yield break;
+                figure.PlaceHeadAt(window.position, -window.forward);
+                // Through glass: the angle is enough (window frames and panes would block a ray).
+                yield return WaitUntilSeen(window.position, ScareSound.GlassTap, attempt == 0 ? hintKey : null, seen, 30f, false);
+                if (!seen.Value) figure.Hide();
             }
+            if (!seen.Value) yield break;
 
             StartCoroutine(Hit(1f));
+            StartCoroutine(Glimpse(window.position));
             figure.TiltHead(-34f);
             yield return new WaitForSeconds(1.4f);
             yield return figure.Duck(1.3f, 0.35f);
             if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>All the tower's lights off (true) or back on (false), with no flicker.</summary>
+        public void LightsOut(bool off)
+        {
+            CollectLights();
+            SetLights(!off);
         }
 
         /// <summary>The lights stutter with a buzz (power trouble) and settle again.</summary>
@@ -384,7 +573,7 @@ namespace Yanki.Scenario.Scares
                 figure.Place(spot, cam - spot);
                 Vector3 head = spot + Vector3.up * Mathf.Min(1.75f, figure.EyeHeight);
                 SetLights(true);
-                Coroutine hold = StartCoroutine(LockOn(head, 0.35f, 3.2f, 10f));
+                StartCoroutine(Glimpse(head, 9f));
                 if (scareAudio != null) scareAudio.Stinger(StingerKind.Big, 1f);
                 scareCamera.Pulse(0.8f, 4f, 150f);
                 if (scareAudio != null) scareAudio.Heart = 1f;
@@ -452,6 +641,7 @@ namespace Yanki.Scenario.Scares
                 figure.Hide();
                 yield break;
             }
+            StartCoroutine(Glimpse(spot + Vector3.up * 1.5f, 0f));
             // It stands there and stares back into the lens, dead still (not a breath), for a long
             // moment...
             if (scareAudio != null) scareAudio.Stinger(StingerKind.Soft, 0.8f);
@@ -480,13 +670,89 @@ namespace Yanki.Scenario.Scares
         }
 
         /// <summary>
+        /// Looking at the deer through the lens: behind a tree inside the same frame, a black shape
+        /// leans out and looks straight back. The moment it is on screen the corridor-shadow hit
+        /// lands (the stinger, the pulse, the heart); a second and a half later it slides back
+        /// behind the trunk. It pulls the eye out there, away from what is behind the player.
+        /// </summary>
+        public IEnumerator BinocularTreeShadow(Vector3 near, Ref<bool> shown, float giveUp = 120f)
+        {
+            if (shown != null) shown.Value = false;
+            if (figure == null || Game.Player == null) yield break;
+            // Waits until the lens is up and on the deer.
+            float waited = 0f;
+            while (waited < giveUp && !(BinocularView.Active && InView(near + Vector3.up * 0.5f, false, -0.1f)))
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            if (waited >= giveUp) yield break;
+            yield return new WaitForSeconds(0.8f);
+            if (!BinocularView.Active) yield break;
+
+            Camera cam = Camera.main;
+            Vector3 eye = cam.transform.position;
+            // A trunk near the deer that is inside the frame right now.
+            Vector3 trunk = Vector3.zero;
+            bool found = false;
+            for (int i = 0; i < 24 && !found; i++)
+            {
+                Vector3 guess = near + Quaternion.Euler(0f, i * 37f, 0f) * Vector3.forward * (4f + (i % 4) * 2.5f);
+                if (!TreeTrunks.Nearest(guess, 0f, out Vector3 t)) continue;
+                if ((t - near).sqrMagnitude > 18f * 18f) continue;
+                t.y = GroundAt(t, near.y);
+                if (!InView(t + Vector3.up * 1.5f, false, -0.12f)) continue;
+                trunk = t;
+                found = true;
+            }
+            if (!found) yield break;
+            Vector3 toEye = eye - trunk;
+            toEye.y = 0f;
+            toEye.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, toEye);
+            if (Vector3.Dot(side, near - trunk) > 0f) side = -side;   // leans out on the side away from the deer
+            Vector3 hidden = trunk - toEye * 0.9f;
+            Vector3 peek = trunk + side * 0.5f - toEye * 0.3f;
+            figure.Place(hidden, toEye);
+            figure.TiltHead(10f);
+            // Out from behind the trunk, slowly, while the lens is on the deer.
+            for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+            {
+                figure.transform.position = Vector3.Lerp(hidden, peek, Mathf.SmoothStep(0f, 1f, t / 0.9f));
+                yield return null;
+            }
+            figure.transform.position = peek;
+
+            // On screen in the lens: the corridor hit.
+            for (float t = 0f; t < 20f && !(BinocularView.Active && InView(peek + Vector3.up * 1.5f, false)); t += Time.deltaTime) yield return null;
+            if (shown != null) shown.Value = true;
+            StartCoroutine(Glimpse(peek + Vector3.up * 1.5f, 0f));
+            if (scareAudio != null)
+            {
+                scareAudio.Stinger(StingerKind.Big, 1f);
+                scareAudio.Heart = 1f;
+            }
+            scareCamera.Pulse(0.8f, 4f, 150f);
+            scareCamera.Dread = 0.75f;
+            yield return new WaitForSeconds(1.5f);
+            for (float t = 0f; t < 0.45f; t += Time.deltaTime)
+            {
+                figure.transform.position = Vector3.Lerp(peek, hidden, t / 0.45f);
+                yield return null;
+            }
+            figure.Hide();
+            scareCamera.Dread = 0.3f;
+            StartCoroutine(CalmHeart(8f));
+        }
+
+        /// <summary>
         /// Through the binoculars, in the trees: a dark, human-shaped someone half behind a trunk,
         /// looking straight into the lens. A second after the player finds it, it steps behind the
         /// tree and is gone. Waits while the player is not looking through the binoculars.
         /// </summary>
         public IEnumerator BinocularPeek(string afterKey, float giveUp = 120f)
         {
-            if (figure == null || Game.Player == null || ForestRenderer.Instance == null) yield break;
+            if (figure == null || Game.Player == null) yield break;
             float waited = 0f;
             while (!BinocularView.Active && waited < giveUp)
             {
@@ -502,7 +768,7 @@ namespace Yanki.Scenario.Scares
             look.Normalize();
             // A tree off to the side of where the lens points, 35-60 m out: it has to be searched for.
             Vector3 guess = eye + Quaternion.Euler(0f, UnityEngine.Random.Range(-25f, 25f), 0f) * look * UnityEngine.Random.Range(35f, 60f);
-            if (!ForestRenderer.Instance.NearestTree(guess, 0f, out Vector3 trunk)) yield break;
+            if (!TreeTrunks.Nearest(guess, 0f, out Vector3 trunk)) yield break;
             trunk.y = GroundAt(trunk, trunk.y);
             Vector3 toEye = eye - trunk;
             toEye.y = 0f;
@@ -529,6 +795,7 @@ namespace Yanki.Scenario.Scares
             }
 
             StartCoroutine(Hit(0.7f));
+            StartCoroutine(Glimpse(peek + Vector3.up * 1.5f, 0f));
             // Steps behind the tree.
             Vector3 behind = trunk - toEye * 0.9f;
             for (float t = 0f; t < 0.7f; t += Time.deltaTime)
@@ -668,7 +935,10 @@ namespace Yanki.Scenario.Scares
             if (music != null) music.Panic = 0f;
         }
 
-        /// <summary>Waits until the player is within <paramref name="radius"/> of a point and on its floor.</summary>
+        /// <summary>
+        /// Waits until the player is within <paramref name="radius"/> of a point (horizontally) and their
+        /// feet are within <paramref name="floorTolerance"/> of the point's height (so on its floor).
+        /// </summary>
         public IEnumerator WaitUntilNear(Vector3 point, float radius, float floorTolerance, float giveUp)
         {
             for (float t = 0f; t < giveUp; t += Time.deltaTime)
@@ -676,7 +946,8 @@ namespace Yanki.Scenario.Scares
                 Transform player = Game.Player != null ? Game.Player.transform : null;
                 if (player == null) yield break;
                 Vector3 d = player.position - point;
-                if (Mathf.Abs(d.y + 1.2f) < floorTolerance && new Vector2(d.x, d.z).magnitude < radius) yield break;
+                float feet = player.position.y - 0.95f;
+                if (Mathf.Abs(feet - point.y) < floorTolerance && new Vector2(d.x, d.z).magnitude < radius) yield break;
                 yield return null;
             }
         }

@@ -43,7 +43,8 @@ namespace Yanki.EditorTools
             var importer = (ModelImporter)assetImporter;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importBlendShapes = false;
+            // The "_facial" exports carry the face blendshapes (smile, frown...); keep those.
+            importer.importBlendShapes = assetPath.Contains("_facial");
             importer.importVisibility = false;
             importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;

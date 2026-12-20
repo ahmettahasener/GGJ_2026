@@ -126,6 +126,8 @@ namespace Yanki.Dialogue
             if (root["lines"] is JObject lines) ReadLines(speaker, lines);
             if (root["props"] is JArray props) speaker.Props.AddRange(ToStrings(props));
             speaker.DoorIdle = (string)root["doorIdle"];
+            speaker.Occupation = (string)root["occupation"];
+            speaker.Age = root["age"] != null ? (int)root["age"] : 0;
             ReadQuestions(root["doorQuestions"] as JArray, speaker.DoorQuestions);
             ReadQuestions(root["radioQuestions"] as JArray, speaker.RadioQuestions);
             if (root["asks"] is JArray asks)

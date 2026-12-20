@@ -16,6 +16,8 @@ namespace Yanki.Scenario.Scares
         public AudioClip[] hits;
         [Tooltip("Shrill hits: strings and screeches layered on top.")]
         public AudioClip[] highHits;
+        [Tooltip("Dissonant string and detuned piano stings, laid under the big scares.")]
+        public AudioClip[] stringStings;
 
         [Header("World")]
         public AudioClip[] glassBreak;
@@ -25,6 +27,9 @@ namespace Yanki.Scenario.Scares
         public AudioClip[] swish;
         public AudioClip[] heartSlow;
         public AudioClip[] heartFast;
+        [Tooltip("Recorded boards and hinges: a floor giving under a weight, a door swinging.")]
+        public AudioClip[] floorCreaks;
+        public AudioClip[] doorCreaks;
 
         [Header("Voices")]
         public AudioClip[] creatureScream;

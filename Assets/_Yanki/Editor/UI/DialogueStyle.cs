@@ -191,6 +191,14 @@ namespace Yanki.EditorTools
 
             SerializedProperty buttons = so.FindProperty("choiceButtons");
             SerializedProperty labels = so.FindProperty("choiceLabels");
+            // Room between options, so a two-line option never runs into the next.
+            var root = so.FindProperty("choiceRoot").objectReferenceValue as CanvasGroup;
+            var list = root != null ? root.GetComponent<VerticalLayoutGroup>() : null;
+            if (list != null)
+            {
+                list.spacing = 18f;
+                EditorUtility.SetDirty(list);
+            }
             for (int i = 0; i < buttons.arraySize; i++)
             {
                 var button = buttons.GetArrayElementAtIndex(i).objectReferenceValue as Button;
@@ -211,11 +219,25 @@ namespace Yanki.EditorTools
                 button.colors = colors;
                 EditorUtility.SetDirty(button);
 
+                // Each option is as tall as its text (plus padding): long lines wrap and push the
+                // ones below down instead of spilling over them.
+                var fit = button.GetComponent<HorizontalLayoutGroup>();
+                if (fit == null) fit = button.gameObject.AddComponent<HorizontalLayoutGroup>();
+                fit.padding = new RectOffset(22, 22, 12, 12);
+                fit.childControlWidth = true;
+                fit.childControlHeight = true;
+                fit.childForceExpandWidth = true;
+                fit.childForceExpandHeight = true;
+                fit.childAlignment = TextAnchor.MiddleLeft;
+                EditorUtility.SetDirty(fit);
+
                 if (i < labels.arraySize && labels.GetArrayElementAtIndex(i).objectReferenceValue is TMP_Text label)
                 {
                     label.font = regular;
                     label.fontSharedMaterial = shadow;
                     label.fontSize = 26f;
+                    label.textWrappingMode = TextWrappingModes.Normal;
+                    label.lineSpacing = 6f;
                     label.color = BodyColor;
                     EditorUtility.SetDirty(label);
                 }

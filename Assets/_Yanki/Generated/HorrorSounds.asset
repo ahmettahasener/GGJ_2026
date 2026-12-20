@@ -72,6 +72,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 73d660304949a8d4dae72817aab99c14, type: 3}
   - {fileID: 8300000, guid: e2cd2d33df375224ba1902f4676b449a, type: 3}
   - {fileID: 8300000, guid: fbda3d90ceeeed14e85795b58997079e, type: 3}
+  stringStings:
+  - {fileID: 8300000, guid: d4e674d5ab732ba499fdc88e6b9d8577, type: 3}
   glassBreak:
   - {fileID: 8300000, guid: eaff482b642cc7b489d1a5c42e176b4e, type: 3}
   - {fileID: 8300000, guid: cf65502d8f620114aa8b96a0c4c59a0d, type: 3}
@@ -117,6 +119,12 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 3d9cc879883610840b63ee029d13b723, type: 3}
   heartFast:
   - {fileID: 8300000, guid: 120ced2828670f3448fe0a28befd6e7f, type: 3}
+  floorCreaks:
+  - {fileID: 8300000, guid: 186c58e83aa56344da523261fcec71cf, type: 3}
+  - {fileID: 8300000, guid: c4ce6e4416e798648a29c49fc86e43a5, type: 3}
+  - {fileID: 8300000, guid: ac5ae37789d80984da58e79ab5970355, type: 3}
+  doorCreaks:
+  - {fileID: 8300000, guid: 57cfe1e97f0f2434bb0c55f5510a76f3, type: 3}
   creatureScream:
   - {fileID: 8300000, guid: db1351eee05352d4d9ecae9077b3f98a, type: 3}
   - {fileID: 8300000, guid: 7c37daa7e8b592349a657631911f2624, type: 3}

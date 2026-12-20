@@ -54,6 +54,10 @@ namespace Yanki.UI
             if (k == null) return;
             if (!IsPaused)
             {
+                // The notebook (J) has the keyboard while it is open; Escape closes it, not pauses.
+                bool bookWasOpen = JournalBook.IsOpen;
+                JournalBook.Tick();
+                if (bookWasOpen || JournalBook.IsOpen) { lastBlockedFrame = Time.frameCount; return; }
                 // Escape also closes the binoculars and the inspected object: not the same press.
                 if (!CanPause()) lastBlockedFrame = Time.frameCount;
                 bool free = Time.frameCount - lastBlockedFrame > 1;

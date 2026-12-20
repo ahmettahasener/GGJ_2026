@@ -12,6 +12,25 @@
     "truth": "Whitehorse'tan, üstünde dans eden bir ayı olan bir müzik kutusu. Kamyonda kaldı."
   },
   "lines": {
+    "vote.against_player.direct": [
+      "Bak, ben herkesi severim. Seni de. Ama sen her gece telsizin başındasın. CB'de ne oldu biliyorsun. Söylediğin her şeyi bir şey duyuyor.",
+      "Belki sen bile bilmiyorsun kendine ne olduğunu. Belki sen de bir zamanlar sadece bir operatördün."
+    ],
+    "story.1.echo": [
+      "Ilona doğduğunda Yukon'daydım. CB'den bir kamyoncu haber verdi: 'Kartal İki, bir oğlun oldu!'",
+      "[Duraksar.] Kızın. Kızın oldu, dedi. Kırk kamyon korna çaldı.",
+      "CB'yi severim. Herkes her şeyini anlatır. Adını, evini, kızının doğum gününü. Dinlemesi güzel."
+    ],
+    "story.2.echo": [
+      "Agi 'sen kamyonla evlisin' derdi. Haklıydı.",
+      "Ilona her doğum gününde sorar: 'Baba, bu sefer kalacak mısın?' Ben de 'kalacağım' derim.",
+      "Bu sefer kalacağım. Burada. Bu kulede. Uzun süre. [Gülümser.] İyi olmaz mı?"
+    ],
+    "story.3.echo": [
+      "Ben artık CB'de konuşmuyorum. Ama sen konuşuyorsun, operatör. Her gece.",
+      "Kim dinliyor sence? Söyleyeyim: içeriden biri. Gece biri telsizin başına iniyor. Ayak seslerini duydum.",
+      "Ilona'nın kapısını biri çalsa ve 'ayı baba geldi' dese açar. Çocuklar açar. Sen açar mısın?"
+    ],
     "radio.call": [
       "Break, break, röle kulesi, burası Benny Szabo! Benny Szabo, Kartal İki, kuzey kırk yedinci kilometre... yani eskiden kırk yedinci kilometreydi, şimdi bir hendek.",
       "Tır makas attı, dorse yattı, ben iyiyim. Kafamda bir şişlik var, bir de gururumda. Kabinde kalırsam donacağım, kabinden çıkarsam kaybolacağım.",

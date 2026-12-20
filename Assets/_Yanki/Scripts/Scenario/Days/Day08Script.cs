@@ -18,6 +18,8 @@ namespace Yanki.Scenario.Days
             yield return Wait(1f);
             // The morning after someone was turned away: the technician and his axe (once a run).
             yield return TechnicianAxeChaseIfDue();
+            // Whoever is waiting at the radio-room door this morning, and what they have to say.
+            yield return MorningEvent();
             // Down the corridor, the guest room door: someone bursts out of it at the player.
             ArmQuietScare(QuietScare.OutOfTheGuestRoom);
 

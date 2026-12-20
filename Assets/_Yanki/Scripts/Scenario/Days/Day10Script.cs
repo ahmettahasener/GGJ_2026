@@ -37,8 +37,16 @@ namespace Yanki.Scenario.Days
                 yield return Think("day10.bad.sirens");
                 if (Cast != null)
                 {
-                    Director.StartCoroutine(WalkUpToDoor("officerB", "door2"));
-                    yield return WalkUpToDoor("officerA", "door");
+                    // Together, shoulder to shoulder, up the same path: one start, a step apart.
+                    Vector3 door = Cast.SpotPosition("door");
+                    Vector3 start = ApproachPoint(door);
+                    Vector3 toDoor = door - start;
+                    toDoor.y = 0f;
+                    Vector3 side = Vector3.Cross(Vector3.up, toDoor.sqrMagnitude > 0.01f ? toDoor.normalized : Vector3.forward);
+                    Vector3 startB = start + side * 0.9f;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(startB, out UnityEngine.AI.NavMeshHit hitB, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) startB = hitB.position;
+                    Director.StartCoroutine(WalkUpToDoor("officerB", "door2", startB));
+                    yield return WalkUpToDoor("officerA", "door", start);
                 }
                 yield return AnswerDoor();
                 yield return Say("endings.badEnding.officers", "door");

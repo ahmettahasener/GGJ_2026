@@ -29,8 +29,11 @@ namespace Yanki.Scenario.Days
             // Somewhere in the day, at work inside, someone will be standing right behind the player.
             ArmQuietScare(QuietScare.BehindWhileWorking);
             // Waking: a face at the window, from the side the player is not facing.
-            if (Scares != null) yield return Scares.WindowFace("event.windowFace.hint", "event.windowShadow");
+            // It waits (in the background) until the player is near a window and looking away.
+            if (Scares != null) Director.StartCoroutine(Scares.WindowFace("event.windowFace.hint", "event.windowShadow"));
 
+            // Whoever is waiting at the radio-room door this morning, and what they have to say.
+            yield return MorningEvent();
             yield return DoorVisitsDue();
             // The morning after someone was turned away: the technician and his axe (once a run).
             yield return TechnicianAxeChaseIfDue();
@@ -45,6 +48,8 @@ namespace Yanki.Scenario.Days
             yield return RejectedCallsBack();
             yield return RadioCall(World.NextVisitor());
             yield return EveningRound();
+            // Lying down does not bring sleep tonight.
+            yield return RestlessNight();
             yield return Think("bed.prompt");
         }
 

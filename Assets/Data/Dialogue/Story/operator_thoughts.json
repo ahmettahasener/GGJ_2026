@@ -3,15 +3,50 @@
   "name": "Operatör (iç ses)",
   "notes": "Oyuncu karakteri sesli konuşmaz. Bu satırlar alt yazı olarak gösterilen iç sesidir.",
   "lines": {
+    "wakeface.after": [
+      "Yatağın başındaydı. Yüzü yüzümün üstündeydi... Rüya mıydı?",
+      "Kapıyı açık bırakmıştım. Bir daha bırakmayacağım."
+    ],
+    "day2.technician.named": [
+      "Yankı. Şerif adını ağzına almamıştı. Teknisyen söyledi. Söylerken... hoşuna gidiyor gibiydi.",
+      "Şakaydı, dedi. Peki neden hâlâ ellerim titriyor?"
+    ],
+    "day2.technician.doubt": [
+      "Kapıyı ona açtım. Bir şey sormadan. Bir dahakine soracağım. Herkese."
+    ],
+    "day2.technician.glass": [
+      "Camın ardından anlattığı şey... Yankı. Bir adı var demek.",
+      "Ya o anlatırken kendinden bahsediyorduysa?"
+    ],
+    "legend.named.player": [
+      "Adını söyledim. Şerif söyleme demişti. Ya duyduysa?"
+    ],
+    "note.diary2": [
+      "Thomas biri gelmiş, demiyor. Biri içeri girmiş, diyor. Kendisi mi açtı?",
+      "Nefes almıyordu, diyor. Nasıl fark etti? Neden o gece bir şey yapmadı?"
+    ],
+    "note.diary3": [
+      "Margaret... ölmüş karısı. Camın dışında.",
+      "Saçları yanlış taraftan ayrılmış. Teknisyen de aynısını anlatmıştı. Thomas ona mı anlattı, yoksa teknisyen bunu nereden biliyor?"
+    ],
+    "note.diary4": [
+      "El yazısı aynı. Ama Thomas'ın değil, diyor. Kendi el yazısına bakıp 'ben yazmadım' diyor.",
+      "Yirmi üçüncü gün. Odunluktaki çentikler de yirmi üçte bitiyordu. Ormana gitmiş. Kendi isteğiyle mi?"
+    ],
+    "claire.warning.after": [
+      "Sinyal. Yetmiş dokuzdan beri. Ve bu kule, onun en iyi öğretmeni.",
+      "Her konuştuğumda bir şey öğreniyor. Bunu bilmek, bilmemekten daha kötü."
+    ],
     "day1.wake": [
       "Kule. On gün. Sadece on gün."
     ],
     "day1.radioRoom": [
       "Thomas'ın kahve fincanı hâlâ masada. Dibinde kurumuş bir halka.",
-      "Kimse bu masayı toplamamış."
+      "Kimse bu masayı toplamamış. Thomas bu kadar aceleyle nereye gitti?"
     ],
     "day1.note.found": [
-      "Thomas'ın el yazısı. Her satırın sonunda bir tarih ve bir saat. Hepsi 23:47."
+      "Thomas'ın el yazısı. Her satırın sonunda bir tarih ve bir saat. Hepsi 23:47.",
+      "Neden hep aynı saat? O saatte ne oluyordu?"
     ],
     "day1.radio.noAnswer": [
       "Cevap verdim. Duymuş olmalı. Ama kanal tamamen sessiz.",
@@ -108,7 +143,7 @@
       "Bahçeye de bakmalıyım. Thomas bir iz bırakmış olabilir."
     ],
     "day1.clue.woodshed": [
-      "Arka tahtaya çentik atılmış. Beşerli gruplar... Gün saymış.",
+      "Arka tahtaya çentik atılmış. Beşerli gruplar... Gün mü saymış? Neyi bekliyordu?",
       "Yirmi üç. Son çizgi yarıda kalmış. Thomas'ın buradaki yirmi üçüncü günü."
     ],
     "day1.clue.tracks": [
@@ -117,14 +152,14 @@
     ],
     "day1.clue.outhouse": [
       "Kapıda dört derin yarık. Dışarıdan. Tahta lif lif kalkmış.",
-      "Biri içeride saklanmış... ve bir şey kapıyı açmaya çalışmış."
+      "Biri içeride mi saklandı? Peki kapıyı dışarıdan zorlayan neydi?"
     ],
     "day1.upstairs.steps": [
       "...Yukarıda biri yürüyor.",
       "Kulede benden başka kimse yok. Olmaması lazım."
     ],
     "day1.yard.done": [
-      "Thomas tuvalete saklanmış. Bir şey peşindeymiş. Sonra... ormana yürümüş. Çıplak ayakla mı? Yoksa o izler onun değil mi?"
+      "Thomas tuvalete mi saklanmış? Bir şeyden mi kaçıyordu? Sonra ormana mı yürüdü... çıplak ayakla mı? Yoksa o izler onun değil mi?"
     ],
     "generator.fuel.low": [
       "Depo neredeyse kuru. Köşedeki bidonda biraz mazot olmalı."
@@ -243,7 +278,7 @@
     "day1.binoculars.after": [
       "...Bir ağacın arkasında biri vardı. Yarım beden. Bana bakıyordu.",
       "Baktığımı gördüğü an geri çekildi. Bir saniye bile sürmedi.",
-      "Bir geyikti. Ayakta duran bir geyik. Öyle olmalı."
+      "Bir geyik miydi? Geyikler arka ayakları üstünde böyle durur mu?"
     ],
     "day2.technician.gone": [
       "Gitti. Kamyonet sesi gelmedi. Kardaki izleri saydım; geldiği yönde değil, ormana doğru gidiyor.",

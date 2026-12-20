@@ -32,16 +32,96 @@ namespace Yanki.Dialogue
         [SerializeField] private float fadeSeconds = 0.22f;
         [SerializeField] private float hintPulseSpeed = 2.2f;
 
+        [Header("History")]
+        [SerializeField] private float historyRise = 62f;
+        [SerializeField] private float historySlideSeconds = 0.3f;
+        [SerializeField] private float historyHoldSeconds = 5f;
+
         private float rootTarget, choiceTarget;
         private TMP_Text continueText;
+        private string currentName;
+        private DialogueMode currentMode;
+
+        // The line before, moved up above the box when someone else starts talking.
+        private TMP_Text history;
+        private CanvasGroup historyGroup;
+        private Vector2 historyHome;
+        private float historyAge = -1f;
+        private float currentRise;
 
         public TMP_Text Body => body;
+
+        /// <summary>True while the subtitle box is (or is becoming) visible.</summary>
+        public bool IsShowing => rootTarget > 0.5f;
 
         private void Awake()
         {
             SetGroup(root, false, true);
             SetGroup(choiceRoot, false, true);
             if (continueMarker != null) continueText = continueMarker.GetComponent<TMP_Text>();
+            BuildHistory();
+        }
+
+        private void BuildHistory()
+        {
+            if (body == null) return;
+            GameObject copy = Instantiate(body.gameObject, body.transform.parent);
+            copy.name = "HistoryLine";
+            foreach (Transform child in copy.transform) Destroy(child.gameObject);
+            history = copy.GetComponent<TMP_Text>();
+            history.text = string.Empty;
+            history.raycastTarget = false;
+            historyGroup = copy.AddComponent<CanvasGroup>();
+            historyGroup.alpha = 0f;
+            historyGroup.interactable = false;
+            historyGroup.blocksRaycasts = false;
+            var rect = (RectTransform)copy.transform;
+            historyHome = rect.anchoredPosition;
+            // Behind the live line, so the slide never covers it.
+            copy.transform.SetSiblingIndex(body.transform.GetSiblingIndex());
+        }
+
+        /// <summary>
+        /// The line on screen slides up and dims (with who said it), making room for the next one
+        /// below it; it fades after a few seconds. Nothing on screen is simply wiped away.
+        /// </summary>
+        public void PushHistory()
+        {
+            if (history == null || body == null || !IsShowing || root == null || root.alpha < 0.3f) return;
+            string text = body.text;
+            if (string.IsNullOrEmpty(text) || body.maxVisibleCharacters <= 0) return;
+            string who = currentMode == DialogueMode.Thought || string.IsNullOrEmpty(currentName) ? null : currentName;
+            history.text = who != null ? "<size=80%><color=#c9b48a>" + who + ":</color></size> " + text : text;
+            history.fontStyle = body.fontStyle;
+            history.color = body.color;
+            history.maxVisibleCharacters = 99999;
+            // Rise by the old line's own height (two lines need twice the room) plus a clear gap.
+            float width = ((RectTransform)history.transform).rect.width;
+            float tall = history.GetPreferredValues(history.text, width > 1f ? width : 1200f, 0f).y;
+            currentRise = Mathf.Max(historyRise, tall + 22f);
+            historyAge = 0f;
+        }
+
+        public void ClearHistory()
+        {
+            historyAge = -1f;
+            if (historyGroup != null) historyGroup.alpha = 0f;
+        }
+
+        private void UpdateHistory()
+        {
+            if (history == null || historyAge < 0f) return;
+            historyAge += Time.unscaledDeltaTime;
+            var rect = (RectTransform)history.transform;
+            float slide = Mathf.SmoothStep(0f, 1f, historyAge / Mathf.Max(0.01f, historySlideSeconds));
+            rect.anchoredPosition = historyHome + Vector2.up * currentRise * slide;
+            float fadeOut = 1f - Mathf.Clamp01((historyAge - historyHoldSeconds) / 0.8f);
+            historyGroup.alpha = Mathf.Lerp(0.95f, 0.5f, slide) * fadeOut;
+            if (fadeOut <= 0f)
+            {
+                historyAge = -1f;
+                historyGroup.alpha = 0f;
+            }
         }
 
         private void Update()
@@ -49,6 +129,7 @@ namespace Yanki.Dialogue
             float step = Time.unscaledDeltaTime / Mathf.Max(0.01f, fadeSeconds);
             if (root != null) root.alpha = Mathf.MoveTowards(root.alpha, rootTarget, step);
             if (choiceRoot != null) choiceRoot.alpha = Mathf.MoveTowards(choiceRoot.alpha, choiceTarget, step);
+            UpdateHistory();
 
             // The "continue" hint breathes slowly instead of blinking.
             if (continueText != null && continueMarker.activeSelf)
@@ -61,6 +142,8 @@ namespace Yanki.Dialogue
         public void Show(DialogueMode mode, string displayName)
         {
             SetGroup(root, true);
+            currentName = displayName;
+            currentMode = mode;
             bool hasName = !string.IsNullOrEmpty(displayName) && mode != DialogueMode.Thought;
 
             if (speakerName != null)
@@ -86,7 +169,11 @@ namespace Yanki.Dialogue
             SetContinue(false);
         }
 
-        public void Hide() => SetGroup(root, false);
+        public void Hide()
+        {
+            SetGroup(root, false);
+            ClearHistory();
+        }
 
         public void SetContinue(bool visible)
         {

@@ -7,3 +7,6 @@
 - HauntingPiano.mp3 — "Haunting piano" by Emma_MA — opengameart.org/content/haunting-piano
 - VicegripOfPursuit.mp3 — "Pursuit" — opengameart.org/content/pursuit
 - dark_cavern_ambient_001/002.ogg — "Dark Cavern Ambient" by Paul Wortmann — opengameart.org/content/dark-cavern-ambient
+- StringAbyss.ogg (the pack's PianoSting was a QuickTime file Unity cannot import, so it was removed): "String and piano horror stings" — opengameart.org/content/string-and-piano-horror-stings (CC0)
+- DetunedPiano.mp3: "A Detuned Memory" — opengameart.org/content/a-detuned-memory (CC0)
+- AmbientHorror01.ogg: "Ambient Horror Track 01" — opengameart.org/content/ambient-horror-track-01 (CC0)

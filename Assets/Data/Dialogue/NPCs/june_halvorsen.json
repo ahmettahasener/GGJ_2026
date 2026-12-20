@@ -12,6 +12,25 @@
     "truth": "İnsülin, yedi yaşındaki Mireille Gauthier için."
   },
   "lines": {
+    "vote.against_player.direct": [
+      "Biz gelmeden önce burada yalnızdın. Kaç gecedir o şeyle konuşuyordun, söyle bana.",
+      "Önceki operatör de böyle başlamış. Önce telsiz, sonra camdaki yüzler. Sen hangi aşamadasın?"
+    ],
+    "story.1.echo": [
+      "Erik'le altmış bir yazında tanıştık. Uçağın şamandırası delikti, yarı batarak uçtuk.",
+      "Evlendikten sonra her akşam sekizde beni uçaktan arardı. Ben mutfakta telsizi açardım.",
+      "Frekans bizim oturma odamızdı. Hâlâ öyle. Hâlâ arıyor."
+    ],
+    "story.2.echo": [
+      "Erik'in öksürüğünü ilk duyduğumda anladım. Ona hemen söyledim. Hemşireler yalan söylemez.",
+      "Son haftalarda konuşamıyordu. Bir akşam kanaldan bir ses geldi: 'June.' Ben de cevap verdim. 'Buradayım, Erik' dedim.",
+      "O gece Erik yan odada çok rahat uyudu. Sabah da uyumaya devam etti."
+    ],
+    "story.3.echo": [
+      "Yaşlılar der ki ölülerin sesi telsizde dolaşır.",
+      "Bence güzel bir şey bu. Kimse tamamen gitmiyor.",
+      "Bu kanalda June'u soran bir adam duyarsan cevap ver. Benim için. Erik olabilir."
+    ],
     "radio.call": [
       "...Röle kulesi, beni duyan var mı? Adım June Halvorsen. Fort Nelson sağlık ocağında hemşireyim.",
       "Arabam Prophet River yolunda hendeğe girdi. Ben iyiyim, sanırım. Ama yanımda bir çocuğun ilacı var. O soğuğa dayanmaz, ben de fazla dayanamam.",

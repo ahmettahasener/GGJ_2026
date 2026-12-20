@@ -35,7 +35,11 @@ namespace Yanki.Scenario.Scares
     {
         Soft,
         Mid,
-        Big
+        Big,
+        /// <summary>Someone suddenly right in front of the player: a shrill bowed screech, very short.</summary>
+        Jolt,
+        /// <summary>The creature itself, seen: a long sour string swell under a deep hit.</summary>
+        Dread
     }
 
     /// <summary>
@@ -97,8 +101,8 @@ namespace Yanki.Scenario.Scares
                 case ScareSound.LightsBuzz: return lightsBuzz;
                 case ScareSound.Footsteps: return footsteps;
                 case ScareSound.Breath: return breath;
-                case ScareSound.DoorCreak: return doorCreak;
-                case ScareSound.FloorCreak: return floorCreak;
+                case ScareSound.DoorCreak: return Lib(l => l.doorCreaks) ?? doorCreak;
+                case ScareSound.FloorCreak: return Lib(l => l.floorCreaks) ?? floorCreak;
                 case ScareSound.HeavyStep: return heavyStep;
                 case ScareSound.RadioCall: return radioCall;
                 case ScareSound.GlassBreak: return Lib(l => l.glassBreak) ?? glass;
@@ -205,6 +209,18 @@ namespace Yanki.Scenario.Scares
                 case StingerKind.Big:
                     Play2D(HorrorSounds.Pick(library.bigHits), volume);
                     Play2D(HorrorSounds.Pick(library.highHits), volume * 0.75f);
+                    // Under it, out-of-tune strings that keep ringing after the hit is over.
+                    Play2D(HorrorSounds.Pick(library.stringStings), volume * 0.7f, Random.Range(0.9f, 1.02f));
+                    break;
+                case StingerKind.Jolt:
+                    Play2D(StringStab(), volume);
+                    Play2D(HorrorSounds.Pick(library.highHits), volume * 0.55f, 1.05f);
+                    Play2D(HorrorSounds.Pick(library.swish), volume * 0.35f, 0.8f);
+                    break;
+                case StingerKind.Dread:
+                    Play2D(HorrorSounds.Pick(library.bigHits), volume * 0.85f, 0.85f);
+                    Play2D(HorrorSounds.Pick(library.stringStings), volume * 0.9f, Random.Range(0.82f, 0.9f));
+                    Play2D(StringStab(), volume * 0.5f, 0.6f);
                     break;
                 case StingerKind.Mid:
                     Play2D(HorrorSounds.Pick(library.hits), volume * 0.95f);
@@ -215,6 +231,53 @@ namespace Yanki.Scenario.Scares
                     Play2D(HorrorSounds.Pick(library.hits), volume * 0.55f, 0.9f);
                     break;
             }
+        }
+
+        private static AudioClip stringStab;
+
+        /// <summary>
+        /// A bowed screech: a dissonant cluster of strings high up, attacked hard with the bow's
+        /// scrape in it, a nervous vibrato, sliding down a little as it dies. Under a second.
+        /// </summary>
+        public static AudioClip StringStab()
+        {
+            if (stringStab != null) return stringStab;
+            const int rate = 44100;
+            const float length = 0.95f;
+            int count = (int)(rate * length);
+            var data = new float[count];
+            float[] notes = { 1318.5f, 1396.9f, 1479.98f, 659.25f, 698.46f };
+            float[] gains = { 0.32f, 0.3f, 0.2f, 0.22f, 0.18f };
+            var phases = new float[notes.Length];
+            var random = new System.Random(311);
+            float low = 0f, high = 0f, prev = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float attack = Mathf.Clamp01(t / 0.018f);
+                float env = attack * Mathf.Exp(-t * 2.6f) * (0.75f + 0.25f * Mathf.Exp(-t * 14f));
+                float slide = 1f - 0.06f * Mathf.SmoothStep(0f, 1f, (t - 0.25f) / 0.7f);
+                float sample = 0f;
+                for (int n = 0; n < notes.Length; n++)
+                {
+                    float vibrato = 1f + 0.007f * Mathf.Sin(2f * Mathf.PI * (6.3f + n * 0.4f) * t + n);
+                    phases[n] += notes[n] * slide * vibrato / rate;
+                    phases[n] -= Mathf.Floor(phases[n]);
+                    float saw = 2f * phases[n] - 1f;
+                    sample += saw * gains[n];
+                }
+                // The bow: a rasp of noise strongest at the attack.
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                sample += noise * (0.25f * Mathf.Exp(-t * 18f) + 0.04f);
+                // Body of the instrument: soften the top, take away the mud.
+                low += (sample - low) * 0.35f;
+                high = 0.97f * (high + low - prev);
+                prev = low;
+                data[i] = Mathf.Clamp(high * env * 1.6f, -1f, 1f);
+            }
+            stringStab = AudioClip.Create("StringStab", count, 1, rate, false);
+            stringStab.SetData(data, 0);
+            return stringStab;
         }
 
         /// <summary>A sound in the player's own head (not placed): stingers, their own breath and screams.</summary>

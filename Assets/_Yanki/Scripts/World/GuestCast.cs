@@ -47,6 +47,12 @@ namespace Yanki.World
             {
                 if (member.body != null) member.body.SetActive(false);
             }
+            // Barks and overheard talk are voiced from the speaker's body when it is in the scene.
+            Yanki.Dialogue.DialogueRunner.SpeakerLocator = id =>
+            {
+                GameObject body = Body(id);
+                return body != null && body.activeInHierarchy ? body.transform : null;
+            };
         }
 
         private void OnDestroy()
@@ -77,10 +83,16 @@ namespace Yanki.World
 
             // Residents walk between spots inside the tower; anyone else (or a body) is just placed.
             var brain = body.GetComponent<ResidentBrain>();
+            // A body is a body: no routine, no walking about in the corpse pose.
+            if (brain != null)
+            {
+                brain.enabled = !spot.lying;
+                if (spot.lying) brain.Scripted = true;
+            }
             // Anyone already standing in the scene walks there (inside on the NavMesh, outside on foot)
-            // unless it is too far to be a believable walk.
+            // unless it is too far to be a believable walk. Never blinked away in front of the player.
             bool walk = brain != null && body.activeSelf && !spot.lying
-                        && Vector3.Distance(body.transform.position, spot.point.position) < 40f;
+                        && Vector3.Distance(body.transform.position, spot.point.position) < 90f;
             if (!walk) body.transform.SetPositionAndRotation(spot.point.position, spot.point.rotation);
             body.SetActive(true);
             placedAt[id] = spotName;
@@ -113,7 +125,7 @@ namespace Yanki.World
             var animator = body.GetComponent<Animator>();
             if (!walk && animator != null && animator.runtimeAnimatorController != null && animator.isActiveAndEnabled)
             {
-                animator.SetBool(SeatedHash, false);
+                animator.SetBool(SeatedHash, spot.seated && !spot.lying && brain != null);
                 animator.SetBool(TalkingHash, false);
                 animator.speed = 1f;
             }
@@ -142,6 +154,20 @@ namespace Yanki.World
             GameObject body = Body(id);
             if (body != null) body.SetActive(false);
             placedAt.Remove(id);
+        }
+
+        /// <summary>
+        /// A new day: only the people who live in the tower are in it. Anyone else left in the
+        /// scene from yesterday (a body, someone sent away, a visitor) is gone.
+        /// </summary>
+        public void HideAllExcept(ICollection<string> keep)
+        {
+            foreach (Member member in members)
+            {
+                if (member.body == null || keep.Contains(member.id)) continue;
+                if (member.body.activeSelf) member.body.SetActive(false);
+                placedAt.Remove(member.id);
+            }
         }
 
         public void HideAll()

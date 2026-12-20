@@ -260,8 +260,9 @@ namespace Yanki.EditorTools
             for (int i = 0; i < 5; i++)
                 Cylinder("Log", stove, new Vector3(-7.8f, GroundFloor + 0.37f + (i % 2) * 0.11f, -1.8f + i * 0.13f), 0.06f, 0.55f, 6, matLog, Quaternion.Euler(0f, 0f, -90f));
 
-            Armchair(root, new Vector3(-5.8f, GroundFloor, -1.0f), -110f, matFabricGreen);
-            Armchair(root, new Vector3(-6.3f, GroundFloor, -2.5f), -60f, matFabricRed);
+            // Both turned in towards the stove (and a little towards each other).
+            Armchair(root, new Vector3(-5.8f, GroundFloor, -1.0f), -52f, matFabricGreen);
+            Armchair(root, new Vector3(-6.3f, GroundFloor, -2.5f), -12f, matFabricRed);
             Box("Rug", root, new Vector3(-6.6f, GroundFloor, -2.9f), new Vector3(-4.4f, GroundFloor + 0.01f, -0.5f), matRug, false);
 
             Table(root, new Vector3(-2.6f, GroundFloor, -3.4f), new Vector3(-0.6f, GroundFloor + 0.76f, -2.1f));
@@ -276,6 +277,9 @@ namespace Yanki.EditorTools
             // Sofa under the south-west window (guests sleep here later), an armchair by the east window.
             Prop("Sofa_01", root, new Vector3(-6.35f, GroundFloor, -5.35f), 0f, 1.25f).name = "Sofa";
             Prop("Rockingchair_01", root, new Vector3(-4.3f, GroundFloor, -4.5f), 25f);
+            // Two more sofas against the south wall, in the plain stretches between the windows.
+            Prop("Sofa_01", root, new Vector3(-3.0f, GroundFloor, -5.4f), 0f, 1.1f).name = "SofaMiddle";
+            Prop("Sofa_01", root, new Vector3(0.5f, GroundFloor, -5.4f), 0f, 1.1f).name = "SofaEast";
             Armchair(root, new Vector3(3.6f, GroundFloor, -4.8f), 200f, matFabricGreen);
 
             // Bookshelf and the wall clock on the hall wall, well away from every door.
@@ -292,6 +296,7 @@ namespace Yanki.EditorTools
             Prop("drawer_cabinet", root, new Vector3(-7.55f, GroundFloor, 1.35f), 90f);
             Prop("rubber_boots", root, new Vector3(-6.4f, GroundFloor, 3.3f), -70f, 0.9f);
             Box("Rug", root, new Vector3(-6.2f, GroundFloor, 2.4f), new Vector3(-4.3f, GroundFloor + 0.01f, 4.4f), matRug, false);
+            Wardrobe(root);
         }
 
         private static void BuildStairHall(Transform root)
@@ -315,8 +320,9 @@ namespace Yanki.EditorTools
             hallArrival.SetPositionAndRotation(new Vector3(3.9f, GroundFloor + 1.05f, 4.8f), Quaternion.Euler(0f, 180f, 0f));
             ladderUse.AddComponent<LadderTeleporter>().Configure("Çatıya tırman", roofArrival, true);
 
-            Prop("old_military_crate", root, new Vector3(-1.6f, GroundFloor, 1.25f), 90f, 0.8f);
-            Prop("wooden_crate_01", root, new Vector3(-1.7f, GroundFloor + 0.24f, 1.2f), 80f);
+            // The luggage sits in the small room beside the bed (not in the doorway).
+            Prop("old_military_crate", root, new Vector3(-6.2f, GroundFloor, 4.35f), 2f, 0.8f);
+            Prop("wooden_crate_01", root, new Vector3(-6.22f, GroundFloor + 0.24f, 4.3f), -6f);
             Box("CoatShelf", root, new Vector3(4.6f, GroundFloor + 1.6f, 0.68f), new Vector3(5.1f, GroundFloor + 1.65f, 0.75f), matWoodDark, false);
         }
 
@@ -387,17 +393,14 @@ namespace Yanki.EditorTools
             var torch = new GameObject("Flashlight");
             torch.transform.SetParent(radio, false);
             torch.transform.position = new Vector3(4.25f, top + 0.025f, 10.62f);
-            torch.transform.rotation = Quaternion.Euler(0f, 62f, 0f);
-            GameObject body = Cylinder("Body", torch.transform, Vector3.zero, 0.022f, 0.2f, 10, matRubber, Quaternion.identity);
-            body.transform.localPosition = new Vector3(-0.1f, 0f, 0f);
-            body.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
-            GameObject head = Cylinder("Head", torch.transform, Vector3.zero, 0.032f, 0.06f, 10, matChrome, Quaternion.identity);
-            head.transform.localPosition = new Vector3(0.1f, 0f, 0f);
-            head.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            torch.transform.rotation = Quaternion.Euler(0f, -28f, 0f);
+            // Old metal torch (Poly Haven "vintage_flashlight", CC0); its length runs along local z.
+            GameObject model = Prop("vintage_flashlight", torch.transform, torch.transform.position - Vector3.up * 0.025f, 0f, 0.85f, false);
+            model.transform.localRotation = Quaternion.identity;
             foreach (Collider c in torch.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
             var torchBox = torch.AddComponent<BoxCollider>();
-            torchBox.center = new Vector3(0.03f, 0f, 0f);
-            torchBox.size = new Vector3(0.32f, 0.08f, 0.08f);
+            torchBox.center = new Vector3(0f, 0.04f, 0f);
+            torchBox.size = new Vector3(0.12f, 0.14f, 0.3f);
             torch.AddComponent<FlashlightPickup>();
 
             // Work desk on the east wall with the previous operator's notes
@@ -583,10 +586,37 @@ namespace Yanki.EditorTools
 
         // ------------------------------------------------------------------ furniture
 
+        /// <summary>
+        /// A table filling the box from min (floor, one corner) to topMax (top surface, the other):
+        /// the scanned rustic dining table (cloth on it), turned so its long side runs along the
+        /// box's and fitted to it. Plain boards if the model is missing.
+        /// </summary>
         private static GameObject Table(Transform parent, Vector3 min, Vector3 topMax)
         {
             Transform t = Group("Table", parent);
             float top = topMax.y;
+            Vector3 size = new Vector3(topMax.x - min.x, top - min.y, topMax.z - min.z);
+            Vector3 centre = new Vector3((min.x + topMax.x) * 0.5f, min.y, (min.z + topMax.z) * 0.5f);
+            GameObject model = Prop("dining_table", t, centre, 0f, 1f, false);
+            if (model.GetComponentInChildren<Renderer>() != null)
+            {
+                Bounds b = PolyHavenImport.BoundsOf(model);
+                bool turn = (b.size.x >= b.size.z) != (size.x >= size.z);
+                model.transform.rotation = Quaternion.Euler(0f, turn ? 90f : 0f, 0f);
+                // Local x ends up along world z when turned.
+                model.transform.localScale = turn
+                    ? new Vector3(size.z / b.size.x, size.y / b.size.y, size.x / b.size.z)
+                    : new Vector3(size.x / b.size.x, size.y / b.size.y, size.z / b.size.z);
+                // Centred on the box, standing on its floor.
+                Bounds fitted = PolyHavenImport.BoundsOf(model);
+                model.transform.position += new Vector3(centre.x - fitted.center.x, min.y - fitted.min.y, centre.z - fitted.center.z);
+                model.name = "DiningTable";
+                var whole = t.gameObject.AddComponent<BoxCollider>();
+                whole.center = t.InverseTransformPoint(new Vector3(centre.x, (min.y + top) * 0.5f, centre.z));
+                whole.size = size;
+                return t.gameObject;
+            }
+            Object.DestroyImmediate(model);
             GameObject board = Box("Top", t, new Vector3(min.x, top - 0.05f, min.z), new Vector3(topMax.x, top, topMax.z), matWoodDark);
             foreach (Vector2 c in new[] { new Vector2(min.x + 0.05f, min.z + 0.05f), new Vector2(topMax.x - 0.05f, min.z + 0.05f), new Vector2(min.x + 0.05f, topMax.z - 0.05f), new Vector2(topMax.x - 0.05f, topMax.z - 0.05f) })
                 Box("Leg", t, new Vector3(c.x - 0.03f, min.y, c.y - 0.03f), new Vector3(c.x + 0.03f, top - 0.05f, c.y + 0.03f), matWoodDark, false);
@@ -602,6 +632,19 @@ namespace Yanki.EditorTools
         {
             Transform c = Group("Chair", parent);
             c.SetPositionAndRotation(floorPoint, Quaternion.Euler(0f, yaw, 0f));
+            // Scanned painted farmhouse chair, real size; its front is +z like the plain one below.
+            GameObject model = Prop("painted_wooden_chair_01", c, floorPoint, yaw, 1f, false);
+            if (model.GetComponentInChildren<Renderer>() != null)
+            {
+                Bounds b = PolyHavenImport.BoundsOf(model);
+                model.name = "PaintedChair";
+                var seat = c.gameObject.AddComponent<BoxCollider>();
+                // Just the seat's footprint: a chair should not fence off half a room.
+                seat.center = c.InverseTransformPoint(new Vector3(b.center.x, b.min.y + b.size.y * 0.25f, b.center.z));
+                seat.size = new Vector3(Mathf.Min(b.size.x, b.size.z) * 0.85f, b.size.y * 0.5f, Mathf.Min(b.size.x, b.size.z) * 0.85f);
+                return c;
+            }
+            Object.DestroyImmediate(model);
             LBox("Seat", c, new Vector3(-0.22f, 0.43f, -0.22f), new Vector3(0.22f, 0.47f, 0.22f), matWoodDark);
             LBox("Back", c, new Vector3(-0.22f, 0.47f, -0.24f), new Vector3(0.22f, 0.95f, -0.2f), matWoodDark);
             foreach (Vector2 l in new[] { new Vector2(-0.19f, -0.19f), new Vector2(0.19f, -0.19f), new Vector2(-0.19f, 0.19f), new Vector2(0.19f, 0.19f) })

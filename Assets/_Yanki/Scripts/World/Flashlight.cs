@@ -17,6 +17,8 @@ namespace Yanki.World
         [SerializeField] private AudioSource clickSource;
         [SerializeField] private AudioClip clickClip;
         [SerializeField] private float lag = 12f;
+        [Tooltip("The torch in the operator's hand, low in the bottom right of the view; shown while it is on.")]
+        [SerializeField] private GameObject heldModel;
 
         private bool on;
         private Quaternion smoothed;
@@ -30,6 +32,7 @@ namespace Yanki.World
         {
             Instance = this;
             if (beam != null) beam.enabled = false;
+            if (heldModel != null) heldModel.SetActive(false);
             smoothed = transform.rotation;
         }
 
@@ -49,6 +52,7 @@ namespace Yanki.World
         {
             on = value && Owned;
             if (beam != null) beam.enabled = on;
+            if (heldModel != null) heldModel.SetActive(on);
             if (clickSource != null && clickClip != null) clickSource.PlayOneShot(clickClip, 0.5f);
         }
 
@@ -57,6 +61,7 @@ namespace Yanki.World
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.lKey.wasPressedThisFrame && Owned) SetOn(!on);
             if (!on && beam != null && beam.enabled) beam.enabled = false;
+            if (heldModel != null && heldModel.activeSelf != on) heldModel.SetActive(on);
             if (beam == null || !on) return;
 
             // The hand lags the head a touch.
@@ -81,6 +86,8 @@ namespace Yanki.World
         [SerializeField] private float beamIntensity = 6f;
 
 #if UNITY_EDITOR
+        public void SetHeldModel(GameObject model) => heldModel = model;
+
         public void Configure(Light light, AudioSource source, AudioClip click, float intensity)
         {
             beam = light;

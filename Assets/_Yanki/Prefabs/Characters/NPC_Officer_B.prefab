@@ -2523,6 +2523,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   motor: {fileID: 0}
   woodStep: {fileID: 8300000, guid: ad1736ebfce3ebb48ab664c122aa3a72, type: 3}
+  woodSteps:
+  - {fileID: 8300000, guid: d5db8f0f94d4313429aec0b505b4e30a, type: 3}
+  - {fileID: 8300000, guid: 9ea52fa690716bb4e8d94fb3164b57e7, type: 3}
+  - {fileID: 8300000, guid: b37c83972f6941942b5e02dff1212d0a, type: 3}
+  - {fileID: 8300000, guid: 2f3fb6d0b7267944ab1b33cd9963f6f7, type: 3}
+  - {fileID: 8300000, guid: beb0591743cc6d546a31fa519b474270, type: 3}
+  - {fileID: 8300000, guid: 6e96916a9bff91848a8fc2ca900a16eb, type: 3}
+  - {fileID: 8300000, guid: 4cf5248b8714fbe40bb75bad34410b1b, type: 3}
+  woodCreaks:
+  - {fileID: 8300000, guid: 186c58e83aa56344da523261fcec71cf, type: 3}
+  - {fileID: 8300000, guid: c4ce6e4416e798648a29c49fc86e43a5, type: 3}
+  - {fileID: 8300000, guid: ac5ae37789d80984da58e79ab5970355, type: 3}
+  - {fileID: 8300000, guid: b67a876670a128046abbc3cd92389e6f, type: 3}
   volume: 0.85
   walkStride: 0.75
   runStride: 1.15

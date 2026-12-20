@@ -301,14 +301,15 @@ namespace Yanki.EditorTools
             Texture2D result = SaveTexture("T_WallAged", size, (x, y) =>
             {
                 float u = x / (float)size, v = y / (float)size;
-                float photo = plaster.GetPixelBilinear(u, v).grayscale / mean * 0.84f;
+                // The photo's peeled patches read as tears everywhere: keep a third of their contrast.
+                float photo = (1f + (plaster.GetPixelBilinear(u, v).grayscale / mean - 1f) * 0.33f) * 0.84f;
                 // Soot / damp blooms and their tide lines.
                 float bloom = Fbm(x, y, size, 5, 5);
-                float stain = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.72f, bloom));
-                float rim = Mathf.Exp(-Mathf.Pow((bloom - 0.585f) / 0.012f, 2f));
+                float stain = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 0.76f, bloom));
+                float rim = Mathf.Exp(-Mathf.Pow((bloom - 0.625f) / 0.012f, 2f));
                 // Drips: thin columns that fade as they run down from somewhere above (v grows upward).
                 int column = x / 6;
-                float dripOn = Hash(column, 91) > 0.82f ? 1f : 0f;
+                float dripOn = Hash(column, 91) > 0.93f ? 1f : 0f;
                 float dripStart = Hash(column, 93);
                 float runDown = Mathf.Repeat(dripStart - v, 1f);
                 float drip = dripOn * Mathf.Clamp01(1f - runDown / (0.25f + Hash(column, 97) * 0.5f)) * (0.6f + 0.4f * Fbm(x, y, size, 32, 2));

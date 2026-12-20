@@ -237,7 +237,7 @@ namespace Yanki.EditorTools
             musicSource.spatialBlend = 0f;
             musicSource.priority = 20;
             musicGo.AddComponent<TensionMusic>().ConfigureTracks(
-                MusicTracks("MysteryAmbient.mp3", "Creep.ogg", "HauntingPiano.mp3", "PostApocalypticWastelands.ogg",
+                MusicTracks("DetunedPiano.mp3", "AmbientHorror01.ogg", "MysteryAmbient.mp3", "Creep.ogg", "HauntingPiano.mp3", "PostApocalypticWastelands.ogg",
                     "dark_cavern_ambient_001.ogg", "dark_cavern_ambient_002.ogg", "HorrorCliche.mp3"),
                 MusicTracks("VicegripOfPursuit.mp3", "Insistent.ogg"));
             // The dark-ambient bed under everything (never a silent tower).
@@ -540,13 +540,17 @@ namespace Yanki.EditorTools
                 player.transform.SetPositionAndRotation(wakeSpot.position, wakeSpot.rotation);
                 if (controller != null) controller.enabled = true;
                 if (player.GetComponent<FootprintEmitter>() == null) player.AddComponent<FootprintEmitter>();
-                if (player.GetComponent<FootstepAudio>() == null)
+                FootstepAudio steps = player.GetComponent<FootstepAudio>();
+                if (steps == null)
                 {
                     var stepSource = player.AddComponent<AudioSource>();
                     stepSource.playOnAwake = false;
                     stepSource.spatialBlend = 0f;
-                    player.AddComponent<FootstepAudio>().Configure(WoodStepClip(), 1.15f);
+                    steps = player.AddComponent<FootstepAudio>();
                 }
+                // Always re-set, so a rebuild picks up new step recordings on an existing player.
+                steps.Configure(WoodStepClip(), 1.15f, WoodStepClips(), BoardCreakClips());
+                EditorUtility.SetDirty(steps);
                 Camera cam = player.GetComponentInChildren<Camera>();
                 if (cam != null)
                 {
@@ -574,6 +578,24 @@ namespace Yanki.EditorTools
                     click.spatialBlend = 0f;
                     torchGo.AddComponent<Flashlight>().Configure(beam, click,
                         AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/Sigorta Düğme sesi.wav"), 6f);
+                }
+                // The torch itself in the hand, held low on the right, its lens just behind the beam.
+                Flashlight held = cam != null ? cam.GetComponentInChildren<Flashlight>(true) : null;
+                GameObject torchPrefab = PolyHavenImport.Prefab("vintage_flashlight");
+                if (held != null && torchPrefab != null && held.transform.Find("HeldTorch") == null)
+                {
+                    // The beam leaves from the lamp head, which sits on top of the torch body.
+                    held.transform.localPosition = new Vector3(0.17f, -0.13f, 0.4f);
+                    var model = (GameObject)PrefabUtility.InstantiatePrefab(torchPrefab);
+                    model.name = "HeldTorch";
+                    model.transform.SetParent(held.transform, false);
+                    // Lens (on the lamp head at the model's +z end) forward, body back toward the hand.
+                    model.transform.localPosition = new Vector3(0f, -0.09f, -0.15f);
+                    model.transform.localRotation = Quaternion.Euler(2f, -6f, 0f);
+                    model.transform.localScale = Vector3.one * 0.85f;
+                    foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    held.SetHeldModel(model);
+                    model.SetActive(false);
                 }
             }
 

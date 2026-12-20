@@ -120,6 +120,35 @@ namespace Yanki.World
             }
         }
 
+        private Vector3 peekRight, peekLeft;
+
+        public bool IsPeeking => act == "peek";
+
+        /// <summary>
+        /// Holding on at a window from outside: the right hand flat on the glass, the left on the
+        /// wall beside the frame, eyes on the player. Held until EndPerform (the hands let go first).
+        /// </summary>
+        public void Peek(Vector3 rightHandAt, Vector3 leftHandAt)
+        {
+            peekRight = rightHandAt;
+            peekLeft = leftHandAt;
+            Perform("peek");
+            if (look != null) look.FixedStare = true;
+        }
+
+        /// <summary>The right hand on a door handle (outside), wrenching it; held until EndPerform.</summary>
+        public void GrabHandle(Vector3 handleAt)
+        {
+            grabAt = handleAt;
+            Perform("grab_handle");
+            if (look != null) look.FixedStare = true;
+        }
+
+        /// <summary>Moves the gripped handle (the door knocking in its frame drags the hand with it).</summary>
+        public void MoveHandle(Vector3 handleAt) => grabAt = handleAt;
+
+        private Vector3 grabAt;
+
         public void EndPerform()
         {
             if (act == "lean_in") leanTarget = Vector3.zero;
@@ -174,8 +203,8 @@ namespace Yanki.World
         private bool ArmAct(out bool right, out bool left)
         {
             string a = act ?? (idle == "clutch_arm" ? "clutch_arm" : null);
-            right = a == "show_hands" || a == "raise_axe" || a == "clutch_arm" || a == "lower_axe" || a == "swing";
-            left = a == "show_hands" || a == "clutch_arm";
+            right = a == "show_hands" || a == "raise_axe" || a == "clutch_arm" || a == "lower_axe" || a == "swing" || a == "peek" || a == "grab_handle";
+            left = a == "show_hands" || a == "clutch_arm" || a == "peek";
             return a != null;
         }
 
@@ -208,6 +237,13 @@ namespace Yanki.World
                     rightGoal = Vector3.Lerp(raised, landed, k);
                     break;
                 }
+                case "grab_handle":
+                    rightGoal = grabAt;
+                    break;
+                case "peek":
+                    rightGoal = peekRight;
+                    leftGoal = peekLeft;
+                    break;
                 case "clutch_arm":
                     // Right forearm held against the belly, the left hand cupped over it.
                     rightGoal = p + up * h * 0.55f + f * 0.24f + r * 0.02f;

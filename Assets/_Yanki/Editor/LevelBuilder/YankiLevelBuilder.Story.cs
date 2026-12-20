@@ -48,6 +48,7 @@ namespace Yanki.EditorTools
             Transform deer = Group("Deer", story);
             BuildDeer(deer);
             storyProps.Register(deer.gameObject, false);
+            BuildMurderSites(story, storyProps);
             // Not hidden: the fuse-room cupboard door, opened by day 3's script while nobody looks.
             if (fuseCabinetDoor != null) storyProps.Register(fuseCabinetDoor.gameObject, true);
             BuildYardClues(Group("YardClues", story));
@@ -174,6 +175,7 @@ namespace Yanki.EditorTools
                 ("june", "June"), ("danny", "Danny"), ("walt", "Walt"), ("claire", "Claire"), ("benny", "Benny"),
                 ("agnes", "Agnes"), ("technician", "Lyle"), ("sheriff", "Sheriff_Ray"), ("officerA", "Officer_A"),
                 ("officerB", "Officer_B"), ("eddie", "Eddie"),
+                ("bigman", "BigMan"),
                 ("marta", "Marta"), ("hank", "Hank"), ("irene", "Irene"), ("owen", "Owen"),
             };
             Transform bodies = Group("Bodies", root);
@@ -214,17 +216,23 @@ namespace Yanki.EditorTools
             const float gf = GroundFloor;
             cast.AddSpot("door", Spot(spots, "door", new Vector3(EntranceX, gf, -7.0f), 0f));
             cast.AddSpot("door2", Spot(spots, "door2", new Vector3(EntranceX + 0.75f, gf, -7.2f), -15f));
-            cast.AddSpot("guest0", Spot(spots, "guest0", new Vector3(-5.8f, gf, -1.0f), -110f), true);
-            cast.AddSpot("guest1", Spot(spots, "guest1", new Vector3(-6.3f, gf, -2.5f), -60f), true);
+            cast.AddSpot("guest0", Spot(spots, "guest0", new Vector3(-5.8f, gf, -1.0f), -52f), true);
+            cast.AddSpot("guest1", Spot(spots, "guest1", new Vector3(-6.3f, gf, -2.5f), -12f), true);
             cast.AddSpot("guest2", Spot(spots, "guest2", new Vector3(-6.8f, gf, -5.25f), 0f), true);
             cast.AddSpot("guest3", Spot(spots, "guest3", new Vector3(-5.9f, gf, -5.25f), 0f), true);
-            cast.AddSpot("guest4", Spot(spots, "guest4", new Vector3(-2.1f, gf, -3.85f), 0f), true);
+            cast.AddSpot("guest4", Spot(spots, "guest4", new Vector3(-3.4f, gf, -5.3f), 0f), true);
             cast.AddSpot("guest5", Spot(spots, "guest5", new Vector3(3.6f, gf, -4.8f), 200f), true);
             cast.AddSpot("radio_work", Spot(spots, "radio_work", new Vector3(3.85f, gf, 10.15f), 0f));
             // Just inside the radio-room door, turned to the bed: someone watching the player sleep.
             cast.AddSpot("night_watch", Spot(spots, "night_watch", new Vector3(6.4f, gf, 6.75f), -95f));
             AddResidentSpots(cast, spots, gf);
             cast.AddSpot("corridor_body", Spot(spots, "corridor_body", new Vector3(EntranceX, gf + 0.05f, 0.5f), 0f), false, true);
+            cast.AddSpot("basement_body", Spot(spots, "basement_body", new Vector3(-3.0f, BasementFloor + 0.05f, 3.75f), 80f), false, true);
+            // Leaning against the inside of the wardrobe door, back to it: it falls out into the room.
+            cast.AddSpot("wardrobe_body", Spot(spots, "wardrobe_body", new Vector3((WardrobeX0 + WardrobeX1) * 0.5f, gf + 0.05f, WardrobeZ1 - 0.25f), 180f), false, true);
+            // On the roof, at the south parapet, looking down at the yard.
+            cast.AddSpot("roof_body", Spot(spots, "roof_body", new Vector3(-6.3f, RoofTop + 0.02f, 3.1f), 65f), false, true);
+            cast.AddSpot("roof_edge", Spot(spots, "roof_edge", new Vector3(-3.0f, RoofTop, -5.75f), 180f));
             cast.AddSpot("forest_body", Spot(spots, "forest_body", forestBodyPos + Vector3.up * 0.1f, 40f), false, true);
             cast.AddSpot("forest_corpse", Spot(spots, "forest_corpse", forestBodyPos, YawTo(forestBodyPos, forestTrailBend) + 200f));
 

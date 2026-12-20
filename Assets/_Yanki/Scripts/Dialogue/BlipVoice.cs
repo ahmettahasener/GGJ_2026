@@ -23,6 +23,8 @@ namespace Yanki.Dialogue
         private VoiceSynth radioSynth;
         private AudioSource radioStatic;
         private VoiceSynth lastSynth;
+        // Barks and overheard talk come out of the speaker's own body, in the room.
+        private VoiceSynth roomSynth;
 
         private void Awake()
         {
@@ -80,6 +82,52 @@ namespace Yanki.Dialogue
             target.BeginLine(pitch, volume, mode == DialogueMode.Radio, mode == DialogueMode.Thought);
         }
 
+        /// <summary>
+        /// A line in the speaker's own voice (a man, a woman, old or young; the operator's thoughts
+        /// in a voice nobody else has). Radio lines come from the set; a bark with a body to come
+        /// from is heard from where that person stands.
+        /// </summary>
+        public void BeginLine(DialogueMode mode, string speakerId, float pitch, Transform from)
+        {
+            if (synth == null) return;
+            VoiceSynth target = mode == DialogueMode.Radio && radioSynth != null ? radioSynth : synth;
+            if (mode == DialogueMode.Bark && from != null)
+            {
+                EnsureRoomSynth();
+                roomSynth.transform.SetParent(from, false);
+                roomSynth.transform.localPosition = Vector3.up * 1.6f;
+                target = roomSynth;
+            }
+            if (lastSynth != null && lastSynth != target) lastSynth.EndLine();
+            lastSynth = target;
+            float volume = mode == DialogueMode.Thought ? innerVolume
+                         : mode == DialogueMode.Radio ? radioVolume
+                         : mode == DialogueMode.Bark ? (target == roomSynth ? 1f : barkVolume)
+                         : faceVolume;
+            VoiceProfile profile = VoiceProfiles.For(speakerId);
+            target.BeginLine(profile, volume, mode == DialogueMode.Radio, mode == DialogueMode.Thought && !profile.inner);
+        }
+
+        [SerializeField, Range(0f, 1f)] private float innerVolume = 0.5f;
+
+        private void EnsureRoomSynth()
+        {
+            if (roomSynth != null) return;
+            var go = new GameObject("RoomVoiceSynth");
+            go.transform.SetParent(transform, false);
+            var source = go.AddComponent<AudioSource>();
+            if (faceSource != null) source.outputAudioMixerGroup = faceSource.outputAudioMixerGroup;
+            source.priority = 6;
+            roomSynth = go.AddComponent<VoiceSynth>();
+            // Heard in the room, fading with distance and dulled through walls.
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 1.5f;
+            source.maxDistance = 16f;
+            source.dopplerLevel = 0f;
+            Yanki.Atmosphere.AudioOcclusion.Attach(source, 1.5f, 16f);
+        }
+
         public void Character(char c) => (lastSynth != null ? lastSynth : synth)?.Character(c);
 
         /// <summary>A laugh after the line (stage directions like "[Güler.]"); a woman's laugh is pitched up.</summary>
@@ -87,7 +135,8 @@ namespace Yanki.Dialogue
         {
             if (synth == null) return;
             float volume = mode == DialogueMode.Radio ? radioVolume : mode == DialogueMode.Bark ? barkVolume : faceVolume;
-            VoiceSynth target = mode == DialogueMode.Radio && radioSynth != null ? radioSynth : synth;
+            VoiceSynth target = mode == DialogueMode.Radio && radioSynth != null ? radioSynth
+                              : lastSynth == roomSynth && roomSynth != null ? roomSynth : synth;
             target.Laugh(female ? 7 : 5, female, volume, mode == DialogueMode.Radio);
         }
 

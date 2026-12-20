@@ -41,6 +41,22 @@ namespace Yanki.World
 
         public void ClearLook() => hasOverride = false;
 
+        /// <summary>True while a LookAt point is set.</summary>
+        public bool HasLook => hasOverride;
+
+        /// <summary>
+        /// Optional: whether the owner actually knows the player is there (eyes, closeness). With
+        /// it set they only look at a player they have noticed; a fixed stare ignores it.
+        /// </summary>
+        public System.Func<bool> SightGate { get; set; }
+
+        /// <summary>How far and how far round they will look at the player.</summary>
+        public void SetReach(float metres, float degrees)
+        {
+            range = metres;
+            maxAngle = degrees;
+        }
+
         public bool FixedStare
         {
             get => fixedStare;
@@ -65,7 +81,8 @@ namespace Yanki.World
                 float angle = to.sqrMagnitude > 0.001f ? Vector3.Angle(transform.forward, to) : 0f;
                 float limit = fixedStare ? 140f : maxAngle;
                 float reach = fixedStare ? range * 1.6f : range;
-                if (distance < reach && angle < limit) wanted = 1f - Mathf.InverseLerp(limit * 0.7f, limit, angle) * 0.6f;
+                bool allowed = fixedStare || SightGate == null || SightGate();
+                if (allowed && distance < reach && angle < limit) wanted = 1f - Mathf.InverseLerp(limit * 0.7f, limit, angle) * 0.6f;
                 lookPoint = Vector3.Lerp(lookPoint == Vector3.zero ? eye : lookPoint, eye, Time.deltaTime * 6f);
             }
             weight = Mathf.MoveTowards(weight, wanted, Time.deltaTime * blendSpeed);

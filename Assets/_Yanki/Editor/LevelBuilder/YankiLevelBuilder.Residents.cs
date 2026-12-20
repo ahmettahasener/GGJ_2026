@@ -22,7 +22,7 @@ namespace Yanki.EditorTools
         };
 
         /// <summary>Story characters who walk but have no habit (they are never residents).</summary>
-        private static readonly HashSet<string> Walkers = new HashSet<string> { "technician", "sheriff", "officerA", "officerB" };
+        private static readonly HashSet<string> Walkers = new HashSet<string> { "technician", "sheriff", "officerA", "officerB", "bigman" };
 
         private static void AddResidentLife(GameObject body, string id)
         {
@@ -98,6 +98,20 @@ namespace Yanki.EditorTools
             cast.AddSpot("entrance_inside", Spot(spots, "entrance_inside", new Vector3(EntranceX, gf, -5.0f), 180f));
             cast.AddSpot("radio_desk_stand", Spot(spots, "radio_desk_stand", new Vector3(4.9f, gf, 10.1f), 0f));
             cast.AddSpot("basement_stair", Spot(spots, "basement_stair", new Vector3(-1.5f, BasementFloor, 3.0f), 90f));
+            // Windows to look out of, and the radio room (only while its door stands open).
+            cast.AddSpot("guest_window_west", Spot(spots, "guest_window_west", new Vector3(-7.4f, gf, -2.6f), 270f));
+            cast.AddSpot("small_window", Spot(spots, "small_window", new Vector3(-7.4f, gf, 3.3f), 270f));
+            cast.AddSpot("radio_window_west", Spot(spots, "radio_window_west", new Vector3(2.55f, gf, 8.75f), 270f));
+            cast.AddSpot("radio_window_east", Spot(spots, "radio_window_east", new Vector3(7.45f, gf, 8.75f), 90f));
+            cast.AddSpot("radio_watch", Spot(spots, "radio_watch", new Vector3(5.4f, gf, 9.45f), -25f));
+            // Other places to sit during the day (the sofas between the south windows and the rocking
+            // chair), so people move about the room without standing in the way or staring at the
+            // stove. Not the table chairs: they are pushed in too close to sit on without the legs
+            // going through the table.
+            cast.AddSpot("seat_sofa0", Spot(spots, "seat_sofa0", new Vector3(-2.6f, gf, -5.3f), 0f), true);
+            cast.AddSpot("seat_sofa1", Spot(spots, "seat_sofa1", new Vector3(0.1f, gf, -5.3f), 0f), true);
+            cast.AddSpot("seat_sofa2", Spot(spots, "seat_sofa2", new Vector3(0.9f, gf, -5.3f), 0f), true);
+            cast.AddSpot("seat_rocking", Spot(spots, "seat_rocking", new Vector3(-4.33f, gf, -4.56f), 25f), true);
         }
 
         /// <summary>

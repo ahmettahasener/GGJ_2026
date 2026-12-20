@@ -19,6 +19,9 @@ namespace Yanki.World
         [SerializeField] private Renderer glow;
         [SerializeField] private AudioSource crackleSource;
         [SerializeField] private float litIntensity = 2.6f;
+        [SerializeField] private ParticleSystem flames;
+        [SerializeField] private ParticleSystem embers;
+        [SerializeField] private ParticleSystem smoke;
 
         private Quaternion doorClosed;
         private bool lit = true;
@@ -106,6 +109,19 @@ namespace Yanki.World
             }
             if (glow != null) glow.enabled = amount > 0.05f;
             if (crackleSource != null) crackleSource.SetVolume(0.55f * amount);
+            // Flames on the logs while it burns; once out, only coals, a few sparks and thin smoke.
+            SetRate(flames, 45f * amount);
+            SetRate(embers, Mathf.Lerp(1.2f, 7f, amount));
+            SetRate(smoke, amount < 0.05f ? 4f : 0f);
+        }
+
+        private static void SetRate(ParticleSystem system, float rate)
+        {
+            if (system == null || !Application.isPlaying) return;
+            var emission = system.emission;
+            emission.rateOverTime = rate;
+            if (rate > 0.01f && !system.isPlaying) system.Play();
+            else if (rate <= 0.01f && system.isPlaying) system.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
 #if UNITY_EDITOR
@@ -118,6 +134,13 @@ namespace Yanki.World
             logs = logsInside;
             fireLight = fire;
             glow = glowQuad;
+        }
+
+        public void ConfigureEffects(ParticleSystem flameParticles, ParticleSystem emberParticles, ParticleSystem smokeParticles)
+        {
+            flames = flameParticles;
+            embers = emberParticles;
+            smoke = smokeParticles;
         }
 #endif
     }

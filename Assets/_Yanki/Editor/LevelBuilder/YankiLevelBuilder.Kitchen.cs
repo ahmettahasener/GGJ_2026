@@ -219,12 +219,6 @@ namespace Yanki.EditorTools
             Light flame = PointLight("CandleFlame", d, new Vector3(7.6f, gf + 0.92f, 8.85f), new Color(1f, 0.6f, 0.25f), 0.35f, 2.2f);
             flame.gameObject.AddComponent<Yanki.Atmosphere.LightFlicker>();
 
-            // Newspaper left on the bed.
-            Note(d, "Newspaper", new Vector3(2.75f, gf + 0.665f, 6.75f), 100f, new Vector2(0.28f, 0.36f),
-                "Fort Nelson News — 31 Ekim",
-                "Üç gün öncesinin gazetesi. Manşet yuvarlak içine alınmış.",
-                "FORT NELSON NEWS\n\nFIRTINADA ÜÇÜNCÜ KAYIP\n\nProphet River yolunda bulunan araçta kimse yoktu. Kapılar içeriden kilitliydi.\n\nRCMP: \"Yabancılara kapınızı açmayın.\"\n\nHava: Kar. Eksi 34.");
-
             // A large painting over the bed: a dark lake and the tree line under a low sky.
             Texture2D picture = SaveTexture("T_Painting_Lake", 256, PaintingPixel, false);
             Material paint = SaveMaterial("M_Painting_Lake", Shader.Find("Yanki/PropLit"), m =>

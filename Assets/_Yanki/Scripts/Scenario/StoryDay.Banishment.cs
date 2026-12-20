@@ -95,6 +95,12 @@ namespace Yanki.Scenario
                 Door.SetVisitorWaiting(false);
                 Cast.SetProps(id, false);
                 Cast.Show(id, "door");
+                // Put there, not walked there: the walk would take them through the bolted door.
+                if (outside != null)
+                {
+                    if (brain != null) brain.Warp(outside, false);
+                    else body.transform.SetPositionAndRotation(outside.position, outside.rotation);
+                }
                 if (brain != null)
                 {
                     brain.Scripted = true;
@@ -107,10 +113,10 @@ namespace Yanki.Scenario
             if (entrance != null) entrance.PlayKnock(1f);
             yield return Wait(0.9f);
             string otherName = !string.IsNullOrEmpty(other) ? Name(other) : null;
-            yield return NpcSay(id, otherName != null ? "banished.door" : "banished.alone", otherName);
+            yield return NpcSayThroughDoor(id, otherName != null ? "banished.door" : "banished.alone", otherName);
             if (entrance != null) entrance.PlayKnock(0.8f);
             yield return Wait(1.4f);
-            yield return NpcSay(id, "banished.last", otherName);
+            yield return NpcSayThroughDoor(id, "banished.last", otherName);
 
             // They give up. Turn, and walk out past the fence into the trees, for good.
             yield return Wait(1.2f);
@@ -148,9 +154,9 @@ namespace Yanki.Scenario
             yield return WaitUntilFacing(4.5f, accuser, accused);
             if (look != null && Game.Tasks != null) Game.Tasks.CancelTask("quarrel");
 
-            yield return NpcSay(accuser, "accuse.other", Name(accused));
-            yield return NpcSay(accused, "defend.other", Name(accuser));
-            yield return NpcSay(accused, "accuse.other", Name(accuser));
+            yield return Accuse(accuser, accused);
+            yield return Defend(accused, accuser);
+            yield return Accuse(accused, accuser);
             yield return Lines(accuser, DialogueMode.Face, "Ya o gider ya ben. Bu gece ikimiz aynı çatının altında uyumayız.", "Sen karar ver, operatör. Kule senin.");
 
             var choice = new ChoiceResult();
@@ -178,6 +184,8 @@ namespace Yanki.Scenario
             yield return NpcSay(remaining, "expel.reaction");
             bool echo = IsEcho(banished);
             World.Expel(banished);
+            if (choice.Index == 2)
+                Yanki.UI.Journal.Add(remaining, "event", Name(banished) + " kimseye sormadan kapı dışarı etti. Sürgüyü kendi çekti.");
             if (echo) ReassignEcho(banished);
             yield return BanishedAtDoor(banished, remaining);
         }
@@ -197,8 +205,9 @@ namespace Yanki.Scenario
             yield return DoTemp("talk_pair", "Misafirhanede " + Name(otherId) + " ve " + Name(echoId) + " ile konuş",
                 TaskCompletion.Interact, "npc_" + otherId, 1, 5f);
 
-            yield return NpcSay(otherId, "vote.against_player");
-            yield return NpcSay(echoId, "vote.against_player");
+            // Said to the operator's face (not about them to someone else).
+            yield return NpcSay(otherId, DirectKey(otherId, "vote.against_player"));
+            yield return NpcSay(echoId, DirectKey(echoId, "vote.against_player"));
             var answer = new ChoiceResult();
             yield return Choose(answer, "Ne diyorsun?",
                 "\"Bu kulenin operatörü benim. Kimse kimseyi dışarı atmıyor.\"",
@@ -255,6 +264,10 @@ namespace Yanki.Scenario
             {
                 Scares.SoundAt(ScareSound.Scream, within + Vector3.up * 1.6f, 1f, 40f);
                 yield return Wait(1.1f);
+                // Through the glass: the guest-room door bangs open and blood sprays out across
+                // the corridor, onto the far wall and the floor, and runs down; then it seeps out
+                // over the threshold.
+                Director.StartCoroutine(GuestDoorGore());
                 Scares.SoundAt(ScareSound.Gore, within + Vector3.up, 1f, 30f);
                 if (Scares.Audio != null) Scares.Audio.Play2D(Scares.Audio.LibraryClip(l => l.boneCrack), 0.6f);
                 Scares.Cam.Shake(0.25f, 0.35f);
@@ -272,22 +285,42 @@ namespace Yanki.Scenario
                 : null;
             if (Game.Flow != null) Game.Flow.SetPhase(GamePhase.Chase);
             yield return Wait(4.5f);
-            // The door comes open from inside, and it comes out.
+            // The tower is closed to the player for good: barred, and it stays barred.
             EchoStalker monster = EchoStalker.Instance;
-            if (entrance != null) entrance.SetOpen(true);
-            if (Scares != null)
-            {
-                Scares.SoundAt(ScareSound.CreatureScream, within + Vector3.up * 1.6f, 1f, 80f);
-                if (Scares.Audio != null) Scares.Audio.Stinger(StingerKind.Big, 1f);
-            }
+            bool fromDoor = (DialogueText.StableHash(echoId + World.day) & 1u) == 0u;
+            Vector3 playerPos = Game.Player != null ? Game.Player.transform.position : within;
             if (monster != null)
             {
                 monster.SetLeash(YardCentre, YardLeash);
-                monster.BeginHunt(entrance != null ? entrance.OutsidePoint(entrance.FramePosition, -1.2f) : within);
+                if (fromDoor && entrance != null)
+                {
+                    // The bolt slides back from inside; it steps out, and the door is pulled shut behind it.
+                    entrance.SetOpen(true);
+                    if (Scares != null)
+                    {
+                        Scares.SoundAt(ScareSound.CreatureScream, within + Vector3.up * 1.6f, 1f, 80f);
+                        if (Scares.Audio != null) Scares.Audio.Stinger(StingerKind.Big, 1f);
+                    }
+                    monster.BeginHunt(entrance.OutsidePoint(entrance.FramePosition, -1.2f));
+                    Director.StartCoroutine(ShutBehind(entrance, monster));
+                }
+                else
+                {
+                    // Nothing at the door. It is already out here, somewhere the player is not looking.
+                    Vector3 away = playerPos - (entrance != null ? entrance.FramePosition : YardCentre);
+                    Vector3 spawn = EchoStalker.UnseenPointNear(playerPos, 9f, 16f, -away);
+                    monster.BeginHunt(spawn);
+                    if (Scares != null)
+                    {
+                        Scares.SoundAt(ScareSound.CreatureScream, spawn + Vector3.up * 1.6f, 1f, 80f);
+                        if (Scares.Audio != null) Scares.Audio.Stinger(StingerKind.Big, 1f);
+                    }
+                }
             }
 
+            // In the yard it gets them; past the edge of the trees the cold does. There is no back.
             bool fled = false;
-            for (float t = 0f; t < 120f; t += Time.deltaTime)
+            for (float t = 0f; t < 90f; t += Time.deltaTime)
             {
                 if (monster != null && monster.HasReached) break;
                 Vector3 p = Game.Player != null ? Game.Player.transform.position : Vector3.zero;
@@ -300,11 +333,15 @@ namespace Yanki.Scenario
                 yield return null;
             }
             if (flee != null && Game.Tasks != null) Game.Tasks.CancelTask("flee_tower");
-            Door.UnbarEntrance(this);
 
             if (!fled)
             {
-                if (monster != null) monster.ClearLeash();
+                if (monster != null)
+                {
+                    monster.ClearLeash();
+                    // Hiding somewhere in the yard only buys time: it does not stop until it has them.
+                    for (float t = 0f; t < 40f && !monster.HasReached; t += Time.deltaTime) yield return null;
+                }
                 yield return EchoTakes();
                 yield return Die("deaths.expelled.taken");
             }
@@ -312,6 +349,44 @@ namespace Yanki.Scenario
             // It does not follow past the yard. It stands at the edge, watching, and then it is
             // gone. The storm finishes the job.
             yield return FreezeInTheWoods(monster);
+        }
+
+        /// <summary>Blood out of the guest-room door into the corridor: two sprays, then a pool.</summary>
+        private IEnumerator GuestDoorGore()
+        {
+            Door guest = Door.Find("guest");
+            if (guest == null) yield break;
+            Renderer leaf = guest.GetComponentInChildren<Renderer>();
+            // Middle of the doorway at floor level (the leaf, still shut, fills it).
+            Vector3 frame = leaf != null ? new Vector3(leaf.bounds.center.x, guest.FramePosition.y, leaf.bounds.center.z) : guest.FramePosition;
+            // Out of the room is away from where the guests sit.
+            Transform seat = Cast != null ? Cast.SpotPoint("guest0") : null;
+            Vector3 room = seat != null ? seat.position : frame - guest.transform.forward;
+            Vector3 outward = frame - room;
+            outward.y = 0f;
+            outward.Normalize();
+            // From the doorway itself (the leaf swings into the room, beside the opening).
+            Vector3 mouth = new Vector3(frame.x, frame.y + 1.25f, frame.z) + outward * 0.1f;
+            // Flung open from inside, all at once (as if something was thrown against it).
+            guest.SetOpenImmediate(true);
+            guest.PlayKnock(1f);
+            yield return Wait(0.12f);
+            BloodSpray.Burst(mouth, (outward + Vector3.up * 0.18f).normalized, 70, 6.5f, 20f);
+            yield return Wait(1.5f);
+            BloodSpray.Burst(mouth - Vector3.up * 0.35f, (outward + Vector3.up * 0.05f + Random.insideUnitSphere * 0.15f).normalized, 45, 5f, 28f);
+            yield return Wait(0.8f);
+            BloodSpray.Pool(new Vector3(frame.x, frame.y, frame.z) + outward * 0.05f, outward, 0.75f, 9f);
+        }
+
+        /// <summary>Once the thing is out on the step, the entrance swings shut behind it and stays barred.</summary>
+        private static IEnumerator ShutBehind(Door entrance, EchoStalker monster)
+        {
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                if (monster == null || entrance.SideOf(monster.transform.position) < -1.4f) break;
+                yield return null;
+            }
+            entrance.SetOpen(false);
         }
 
         /// <summary>Lost in the trees in the blizzard: the cold closes in, the screen with it.</summary>

@@ -93,9 +93,24 @@ namespace Yanki.Scenario.Days
             if (decision.Index != 0)
             {
                 yield return Say(id, "door.rejected");
+                // He tells it anyway, through the glass, with his face too close to it.
+                yield return Say(id, "door.legend.glass");
+                World.SetFlag(LegendNamedFlag);
+                var guess = new Dialogue.ChoiceResult();
+                yield return Choose(guess, "Teknisyen camın ardından cevap bekliyor.", "\"Anlardım.\"", "\"Bilmiyorum.\"", "[Cevap verme]");
+                Door glass = Door.Find(EntranceId);
+                if (glass != null) glass.PlayKnock(1f);
+                if (Scares != null)
+                {
+                    if (Scares.Audio != null) Scares.Audio.Stinger(Yanki.Scenario.Scares.StingerKind.Jolt, 0.9f);
+                    Scares.Cam.Shake(0.45f, 0.35f);
+                    Scares.SoundAt(ScareSound.Laugh, Cast.SpotPosition("door") + Vector3.up * 1.6f, 0.8f, 30f);
+                }
+                yield return Say(id, "door.legend.joke");
                 CloseEntrance();
                 SendAway(id);
                 yield return Think("day2.technician.gone");
+                yield return Think("day2.technician.glass");
                 yield break;
             }
 
@@ -120,6 +135,39 @@ namespace Yanki.Scenario.Days
             yield return GuestAsksPlayer(id);
             yield return Say(id, "work.thomas");
             yield return Say(id, "work.stories");
+
+            // The legend, and the name. Then the question.
+            yield return Say(id, "work.legend");
+            World.SetFlag(LegendNamedFlag);
+            yield return Say(id, "work.legend.ask");
+            var guessAnswer = new Dialogue.ChoiceResult();
+            yield return Choose(guessAnswer, "Teknisyen gözünü senden ayırmıyor.", "\"Anlardım.\"", "\"...Bilmiyorum.\"", "\"Bu şakaysa komik değil.\"");
+            yield return Say(id, guessAnswer.Index == 0 ? "work.legend.reply.yes" : guessAnswer.Index == 1 ? "work.legend.reply.no" : "work.legend.reply.joke");
+
+            // He talks as if he were it, in the player's own voice; then he comes at them.
+            yield return Say(id, "work.asEcho");
+            if (techBrain != null)
+            {
+                // A step back first, to have room to run.
+                Vector3 away = tech.transform.position - (Game.Player.transform.position - Vector3.up * 0.95f);
+                away.y = 0f;
+                if (away.sqrMagnitude < 0.01f) away = -tech.transform.forward;
+                Vector3 back = tech.transform.position + away.normalized * 2.2f;
+                if (UnityEngine.AI.NavMesh.SamplePosition(back, out UnityEngine.AI.NavMeshHit room, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                    yield return techBrain.Go(room.position, 0.9f, 0.15f, 2.5f);
+                yield return Wait(0.7f);
+                yield return RushAtPlayer(id, 5.2f);
+            }
+            // Dead still, a hand's breadth away. Then the laugh.
+            yield return Wait(1.1f);
+            if (Scares != null) Scares.SoundAt(ScareSound.Laugh, tech != null ? tech.transform.position + Vector3.up * 1.6f : Vector3.zero, 0.9f, 20f);
+            yield return Say(id, "work.joke");
+            if (Scares != null)
+            {
+                Scares.Cam.Dread = 0.15f;
+                if (Scares.Audio != null) Scares.Audio.Heart = 0.4f;
+            }
+            yield return Say(id, "work.doubt");
             yield return GuestAsksPlayer(id);
             yield return Say(id, "work.advice");
             yield return Say(id, "work.leave");
@@ -138,6 +186,13 @@ namespace Yanki.Scenario.Days
             CloseEntrance();
             SendAway(id);
             yield return Think("day2.technician.gone");
+            yield return Think("day2.technician.named");
+            yield return Think("day2.technician.doubt");
+            if (Scares != null)
+            {
+                Scares.Cam.Dread = 0f;
+                if (Scares.Audio != null) Scares.Audio.Heart = 0f;
+            }
         }
     }
 }

@@ -63,7 +63,7 @@ Material:
     - _Metallic: 1
     - _OcclusionStrength: 1
     - _Roughness: 0.95
-    - _SnowAmount: 0.6
+    - _SnowAmount: 0.15
     - _SnowSharpness: 5
     - _SnowWorldScale: 1.2
     - _UseArm: 0

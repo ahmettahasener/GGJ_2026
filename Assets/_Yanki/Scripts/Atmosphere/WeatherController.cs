@@ -59,6 +59,7 @@ namespace Yanki.Atmosphere
         private float transitionStart;
         private float transitionSeconds = 1f;
         private float clock;
+        private float treeWind = -1f;
 
         /// <summary>The weather right now (after easing, before gusts).</summary>
         public WeatherState Current { get; private set; }
@@ -224,10 +225,16 @@ namespace Yanki.Atmosphere
             if (windZone != null)
             {
                 windZone.transform.rotation = Quaternion.LookRotation(WindDirection);
-                windZone.windMain = Mathf.Lerp(0.18f, 1.25f, wind01);
-                windZone.windTurbulence = Mathf.Lerp(0.12f, 0.9f, wind01);
-                windZone.windPulseMagnitude = Mathf.Lerp(0.1f, 0.6f, Gust) * Mathf.Lerp(0.5f, 1f, wind01);
-                windZone.windPulseFrequency = Mathf.Lerp(0.05f, 0.35f, wind01);
+                // The tree shaders (CTI) bend every tree by the same global strength, so anything fast
+                // in it makes the whole forest lean in lockstep. The strength follows the weather only
+                // slowly and stays modest; the motion that differs per tree (branch sway, which has a
+                // phase of its own on each tree) carries the storm instead. No global pulse.
+                float ease = Application.isPlaying ? 1f - Mathf.Exp(-dt / 6f) : 1f;
+                treeWind = Mathf.Lerp(treeWind < 0f ? wind01 : treeWind, wind01, ease);
+                windZone.windMain = Mathf.Lerp(0.12f, 0.5f, treeWind);
+                windZone.windTurbulence = Mathf.Lerp(0.35f, 1.1f, treeWind);
+                windZone.windPulseMagnitude = 0.03f;
+                windZone.windPulseFrequency = 0.04f;
             }
             Shader.SetGlobalFloat(StormId, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.95f, GustedIntensity)));
 

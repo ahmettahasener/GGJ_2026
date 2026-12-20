@@ -12,6 +12,21 @@
     "truth": "Biscuit. Sarı, aptal, yaşlı bir dişi köpek."
   },
   "lines": {
+    "story.1.echo": [
+      "Kayınvalidem bana bu dağın kurallarını öğretti. Kurallar yazılı değil, yavrum.",
+      "Bir: kapıyı çalanı soğukta bırakma. İki: ormanda adını çağırana cevap ver, belki yardım istiyordur. Üç... [Durur.] Hayır. Öyle değildi. Karıştırdım. Yaşlandım.",
+      "Dört: nefese bakma. Nefes yalan söyler. Yüze bak. Yüz hiç yalan söylemez."
+    ],
+    "story.2.echo": [
+      "Harlan iyi adamdı. Bir gece tuzaklardan döndü, kapıyı çaldı. Ben açtım. Ben hep açarım.",
+      "Kulübeyi yaparken kapıyı eğri asmış. Elli yıl her sabah düzeltmeye çalıştım. Hiç gülmedim ona.",
+      "Ned odunluğa gitti. Ben gönderdim. Doğru yaptım, değil mi yavrum? Sen olsan sen de gönderirdin."
+    ],
+    "story.3.echo": [
+      "Thomas beni ziyarete gelirdi. Kibar adamdı.",
+      "Bir gün 'Agnes, karım dün gece pencereme geldi' dedi. Ona dedim ki: 'Aç. Belki gerçekten odur. Sevgi kapıyı açar.'",
+      "[Sana uzun uzun bakar.] Sen de birini özlüyorsun. Yüzünden belli. Gelirse açarsın, değil mi?"
+    ],
     "radio.call": [
       "Bu alet... Şu düğmeye mi basıyorum? Kule. Kule, beni duyuyor musunuz? Ben Agnes Tull. Tetsa'daki Tull çiftliği.",
       "Sobamın borusu tutuştu, ev yandı. Elli yıllık ev. Ben çıktım, köpeğim kaçtı.",

@@ -18,11 +18,18 @@ namespace Yanki.Scenario.Days
         public override IEnumerator Run()
         {
             PlaceResidents();
+            // Just up: a face at the radio-room window, out of the corner of the eye.
+            Director.StartCoroutine(TechnicianAtWindowIfDue(true));
             yield return Wait(1f);
             // The morning after someone was turned away: the technician and his axe (once a run).
+            bool axeChaseBefore = World.HasFlag(AxeChaseDone);
             yield return TechnicianAxeChaseIfDue();
-            // Someone is waiting right outside the radio-room door this morning.
-            if (Residents.Count > 0) yield return NpcBehindRadioDoor();
+            bool axeChased = !axeChaseBefore && World.HasFlag(AxeChaseDone);
+            // A big, smiling stranger at the entrance (not on a morning the axe already came).
+            bool bigManBefore = World.HasFlag(BigManSeenFlag);
+            if (!axeChased) yield return BigManAtDoorIfDue();
+            // Otherwise, someone is waiting right outside the radio-room door this morning.
+            if (Residents.Count > 0 && World.HasFlag(BigManSeenFlag) == bigManBefore) yield return NpcBehindRadioDoor();
 
             yield return DoorVisitsDue();
             yield return Radio("sheriff", "radio.day3.check");

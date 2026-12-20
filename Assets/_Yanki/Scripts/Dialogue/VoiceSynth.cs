@@ -58,6 +58,14 @@ namespace Yanki.Dialogue
         private volatile bool whisper;
         private volatile float volume;
         private volatile bool speaking;
+        // Voice character (sex, age, the operator's inner voice).
+        private volatile float tremorDepth;
+        private volatile float tremorRate = 5.5f;
+        private volatile float jitter = 0.008f;
+        private volatile float breath = 0.12f;
+        private volatile float slowness = 1f;
+        private volatile bool inner;
+        private float chorusPhase;
         private volatile bool ending;
         private volatile float laughLift = 1f;
 
@@ -100,6 +108,56 @@ namespace Yanki.Dialogue
             // Low male voices around 95 Hz, higher voices up to ~210 Hz; formants rise a little with pitch.
             baseF0 = Mathf.Clamp(95f + (pitch - 0.8f) * 230f, 70f, 260f);
             formantScale = Mathf.Clamp(1f + (pitch - 1f) * 0.55f, 0.85f, 1.2f);
+            tremorDepth = 0f;
+            jitter = 0.008f;
+            breath = 0.12f;
+            slowness = 1f;
+            inner = false;
+            StartLine(lineVolume, overRadio, whispered);
+        }
+
+        /// <summary>
+        /// Starts a line in a speaker's own voice. Men around 95-140 Hz, women 175-230 Hz with
+        /// shorter vocal tracts (higher formants) and more air; the old shake (a slow tremor, an
+        /// unsteady pitch), breathe more and speak more slowly. The operator's inner voice is a
+        /// low, closed-mouth hum, doubled and muffled, like hearing oneself think aloud.
+        /// </summary>
+        public void BeginLine(VoiceProfile profile, float lineVolume, bool overRadio, bool whispered)
+        {
+            float h = Mathf.Clamp01(profile.height);
+            bool female = profile.sex == VoiceSex.Female;
+            float f0;
+            float scale;
+            if (female)
+            {
+                f0 = profile.Elderly ? Mathf.Lerp(158f, 188f, h) : Mathf.Lerp(178f, 232f, h);
+                scale = profile.Elderly ? 1.11f : profile.Young ? 1.2f : 1.16f;
+            }
+            else
+            {
+                f0 = profile.Elderly ? Mathf.Lerp(104f, 128f, h) : profile.Young ? Mathf.Lerp(112f, 142f, h) : Mathf.Lerp(88f, 128f, h);
+                scale = profile.Young ? 1.04f : profile.Elderly ? 0.97f : 1f;
+            }
+            baseF0 = f0;
+            formantScale = scale;
+            tremorDepth = profile.Elderly ? (female ? 0.045f : 0.035f) : 0f;
+            tremorRate = profile.Elderly ? 5.2f + h : 5.5f;
+            jitter = profile.Elderly ? 0.022f : profile.Young ? 0.006f : 0.009f;
+            breath = female ? (profile.Elderly ? 0.3f : 0.2f) : (profile.Elderly ? 0.24f : 0.1f);
+            slowness = profile.Elderly ? 1.18f : profile.Young ? 0.92f : 1f;
+            inner = profile.inner;
+            if (inner)
+            {
+                baseF0 = 104f;
+                formantScale = 0.94f;
+                breath = 0.08f;
+                slowness = 1.1f;
+            }
+            StartLine(lineVolume, overRadio, whispered && !inner);
+        }
+
+        private void StartLine(float lineVolume, bool overRadio, bool whispered)
+        {
             radio = overRadio;
             whisper = whispered;
             laughLift = 1f;
@@ -214,27 +272,28 @@ namespace Yanki.Dialogue
             }
 
             // Text types faster than people speak: squeeze sounds when the queue builds up.
-            float ms = sampleRate / 1000f * Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(backlog / 10f));
+            float ms = sampleRate / 1000f * Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(backlog / 10f)) * slowness;
             switch (e.sound)
             {
                 case Sound.Vowel:
                     targetFormants = Formants[e.vowel] * formantScale;
                     voicedTarget = 1f;
                     noiseTarget = 0.04f;
-                    nasalHum = 0f;
+                    // The inner voice hums through a closed mouth: every vowel half-nasal.
+                    nasalHum = inner ? 0.7f : 0f;
                     // Each vowel nudges the melody; stressed-sounding rises and falls.
                     intonationTarget = (White() * 0.5f) * 0.12f;
                     eventSamplesLeft = (int)(ms * (70f + (White() * 0.5f + 0.5f) * 50f));
                     break;
                 case Sound.Fricative:
-                    voicedTarget = 0.15f;
-                    noiseTarget = 0.55f;
+                    voicedTarget = inner ? 0.35f : 0.15f;
+                    noiseTarget = inner ? 0.08f : 0.55f;
                     noiseFreq = 3200f + (White() * 0.5f + 0.5f) * 2600f;
                     eventSamplesLeft = (int)(ms * 45f);
                     break;
                 case Sound.Plosive:
                     voicedTarget = 0f;
-                    noiseTarget = 0.9f;
+                    noiseTarget = inner ? 0.1f : 0.9f;
                     noiseFreq = 1800f + (White() * 0.5f + 0.5f) * 1500f;
                     eventSamplesLeft = (int)(ms * 18f);
                     break;
@@ -283,7 +342,7 @@ namespace Yanki.Dialogue
             float envAttack = 1f / (sampleRate * 0.012f);
             float envRelease = 1f / (sampleRate * 0.05f);
             float volSmooth = 1f / (sampleRate * 0.08f);
-            float lpCoef = radio ? 0f : 1f - Mathf.Exp(-2f * Mathf.PI * 2400f / sampleRate);
+            float lpCoef = radio ? 0f : 1f - Mathf.Exp(-2f * Mathf.PI * (inner ? 1050f : 2400f) / sampleRate);
             float radioHpCoef = 1f - Mathf.Exp(-2f * Mathf.PI * 450f / sampleRate);
             float radioLpCoef = 1f - Mathf.Exp(-2f * Mathf.PI * 2700f / sampleRate);
 
@@ -312,13 +371,24 @@ namespace Yanki.Dialogue
 
                 // Glottal source: a softened sawtooth with jitter (vocal fry at low levels), slow drift.
                 float drift = Mathf.Sin(lineTime * 2.1f) * 0.03f + Mathf.Sin(lineTime * 0.7f) * 0.04f;
-                float f0 = baseF0 * laughLift * (1f + intonation + drift + White() * 0.008f);
+                float tremor = tremorDepth > 0f ? Mathf.Sin(lineTime * 6.2831853f * tremorRate) * tremorDepth : 0f;
+                float f0 = baseF0 * laughLift * (1f + intonation + drift + tremor + White() * jitter);
                 glottalPhase += f0 / sampleRate;
                 if (glottalPhase >= 1f) glottalPhase -= 1f;
                 float saw = 1f - 2f * glottalPhase;
                 float pulse = saw * saw * saw;                 // rounder than a saw: fewer harsh highs
+                if (inner)
+                {
+                    // A second, slightly detuned voice under the first: one's own voice heard from inside.
+                    chorusPhase += f0 * 0.993f / sampleRate;
+                    if (chorusPhase >= 1f) chorusPhase -= 1f;
+                    float saw2 = 1f - 2f * chorusPhase;
+                    pulse = pulse * 0.6f + saw2 * saw2 * saw2 * 0.5f;
+                }
                 float white = White();
-                float source = whisper ? white * 0.6f : pulse + white * 0.12f;
+                // Old voices shimmer: the loudness wobbles a little from cycle to cycle.
+                if (tremorDepth > 0f) pulse *= 1f + tremor * 3f;
+                float source = whisper ? white * 0.6f : pulse * (1f - breath * 0.5f) + white * breath;
 
                 float a = formant1.Process(source, Coefficient(f1), 0.22f);
                 float b = formant2.Process(source, Coefficient(f2), 0.16f);

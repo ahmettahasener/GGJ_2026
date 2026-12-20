@@ -22,14 +22,19 @@ namespace Yanki.Scenario
         {
             BehindWhileWorking,
             OutOfTheGuestRoom,
-            BehindTheDoor
+            BehindTheDoor,
+            RoundTheCorner
         }
 
-        private static readonly bool[] quietScareDone = new bool[3];
+        private static readonly bool[] quietScareDone = new bool[4];
+        private static readonly System.Collections.Generic.List<string> quietScareUsed = new System.Collections.Generic.List<string>();
 
         private static void ResetQuietScares()
         {
             for (int i = 0; i < quietScareDone.Length; i++) quietScareDone[i] = false;
+            quietScareUsed.Clear();
+            chatUsed.Clear();
+            mutterUsed.Clear();
         }
 
         /// <summary>Starts waiting (in the background) for the moment of one of the quiet scares.</summary>
@@ -40,8 +45,38 @@ namespace Yanki.Scenario
             {
                 case QuietScare.BehindWhileWorking: Director.StartCoroutine(BehindWhileWorking(giveUp)); break;
                 case QuietScare.OutOfTheGuestRoom: Director.StartCoroutine(OutOfTheGuestRoom(giveUp)); break;
+                case QuietScare.RoundTheCorner: Director.StartCoroutine(RoundTheCorner(giveUp)); break;
                 default: Director.StartCoroutine(BehindTheDoor(giveUp)); break;
             }
+        }
+
+        /// <summary>
+        /// Somewhere a body can stand near the player and be seen: on the NavMesh, on the player's
+        /// floor, with nothing between the player's eyes and it. Tries the preferred direction first,
+        /// then swings round both ways, from far to near.
+        /// </summary>
+        internal static bool FindStandingSpot(Vector3 eye, float feetY, Vector3 preferred, float maxDistance, float minDistance, out Vector3 spot)
+        {
+            preferred.y = 0f;
+            preferred = preferred.sqrMagnitude > 0.001f ? preferred.normalized : Vector3.forward;
+            float[] swings = { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 135f, -135f, 180f };
+            Vector3 feetEye = new Vector3(eye.x, feetY, eye.z);
+            foreach (float swing in swings)
+            {
+                Vector3 dir = Quaternion.Euler(0f, swing, 0f) * preferred;
+                for (float d = maxDistance; d >= minDistance - 0.001f; d -= 0.2f)
+                {
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(feetEye + dir * d, out UnityEngine.AI.NavMeshHit hit, 0.35f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(hit.position.y - feetY) > 0.4f) continue;
+                    // Head and waist both in clear view: never half through a wall.
+                    if (Physics.Linecast(eye, hit.position + Vector3.up * 1.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.Linecast(eye, hit.position + Vector3.up * 0.8f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    spot = hit.position;
+                    return true;
+                }
+            }
+            spot = Vector3.zero;
+            return false;
         }
 
         /// <summary>A calm moment: daytime, nobody talking, nothing scripted going on.</summary>
@@ -52,20 +87,40 @@ namespace Yanki.Scenario
             return Game.Player != null;
         }
 
-        /// <summary>A resident free for it: in the tower, not in a scene, and not in view right now.</summary>
+        /// <summary>
+        /// The resident best suited to it: free (in the tower, not in a scene, not following), not
+        /// in view right now, and not one that already did one of these. Among those, the one who
+        /// could most plausibly have got there unseen (nearest the player), and from day 6 the
+        /// Echo first: these moments are where it gives itself away.
+        /// </summary>
         private string PickUnseenResident()
         {
             if (Cast == null) return null;
-            foreach (string id in Residents.OrderBy(_ => Random.value))
+            Vector3 p = Game.Player != null ? Game.Player.transform.position : Vector3.zero;
+            string best = null;
+            float bestScore = float.MaxValue;
+            foreach (string id in Residents)
             {
                 GameObject body = Cast.Body(id);
                 if (body == null) continue;
                 var brain = body.GetComponent<ResidentBrain>();
-                if (brain != null && (brain.Scripted || brain.IsFollowing)) continue;
-                if (body.activeInHierarchy && Scares != null && Scares.IsSeen(body.transform.position + Vector3.up * 1.5f)) continue;
-                return id;
+                if (brain != null && (brain.Scripted || brain.IsFollowing || brain.InChat)) continue;
+                if (Scares != null && Scares.BodyInView(body)) continue;
+                if (World.HasFlag("missing:" + id)) continue;
+                float score = Vector3.Distance(body.transform.position, p) + Random.Range(0f, 3f);
+                if (quietScareUsed.Contains(id)) score += 30f;
+                if (World.day >= 6 && IsEcho(id)) score -= 8f;
+                if (score < bestScore) { bestScore = score; best = id; }
             }
-            return null;
+            if (best != null) quietScareUsed.Add(best);
+            return best;
+        }
+
+        /// <summary>The human line or the Echo's (which is just slightly wrong).</summary>
+        private string QuietLine(string id, string[] human, string[] echo)
+        {
+            string[] pool = IsEcho(id) && World.day >= 5 ? echo : human;
+            return pool[(int)(DialogueText.StableHash(id + World.day) % (uint)pool.Length)];
         }
 
         /// <summary>The jolt: a short shake, a modest sting, the heart for a moment.</summary>
@@ -110,6 +165,27 @@ namespace Yanki.Scenario
             "Ne kadar dikkatli çalışıyorsun. İzliyordum.",
             "Thomas da hep böyle sırtı dönük çalışırdı.",
             "Seni korkutmak istemedim. Ses çıkarmamaya çalıştım."
+        };
+
+        private static readonly string[] BehindEchoLines =
+        {
+            "Elin titriyor. Dün de titriyordu. Saydım.",
+            "Arkanı dönmeden önce nefesini tuttun. Duydum.",
+            "Ben hep buradaydım. Sen beni görmedin, o kadar."
+        };
+
+        private static readonly string[] CornerLines =
+        {
+            "Tanrım! Kalbim ağzıma geldi. Seni duymadım.",
+            "Ah... sensin. Kimseyi beklemiyordum burada.",
+            "Pardon, pardon. Tuvaleti arıyordum. Karanlıkta her kapı aynı."
+        };
+
+        private static readonly string[] CornerEchoLines =
+        {
+            "Seni bekliyordum. Buradan geçeceğini biliyordum.",
+            "Ürktün. Gözlerin büyüdü. Güzel.",
+            "Ne zamandır burada durduğumu sorma."
         };
 
         /// <summary>
@@ -170,7 +246,7 @@ namespace Yanki.Scenario
                 QuietJolt(face);
                 yield return Wait(0.5f);
                 Cast.SetTalking(id, true);
-                yield return Lines(id, DialogueMode.Face, BehindLines[Random.Range(0, BehindLines.Length)]);
+                yield return Lines(id, DialogueMode.Face, QuietLine(id, BehindLines, BehindEchoLines));
                 Cast.SetTalking(id, false);
                 yield return SettleAfterJolt(id);
                 yield break;
@@ -237,6 +313,117 @@ namespace Yanki.Scenario
                 yield return SettleAfterJolt(id);
                 yield break;
             }
+        }
+
+        // ------------------------------------------------------------------ 4: round the corner
+
+        /// <summary>
+        /// The player walks through the tower. Somewhere a couple of metres ahead, just out of
+        /// sight (round a corner, past a door frame), someone is already standing, still, facing the
+        /// way the player comes. They step into view of it all at once. If the player turns off
+        /// before getting there, it quietly never happened.
+        /// </summary>
+        private IEnumerator RoundTheCorner(float giveUp)
+        {
+            Vector3 last = Game.Player != null ? Game.Player.transform.position : Vector3.zero;
+            float walking = 0f;
+            for (float t = 0f; t < giveUp; t += Time.deltaTime)
+            {
+                yield return null;
+                if (quietScareDone[3] || Game.Player == null) yield break;
+                Vector3 now = Game.Player.transform.position;
+                Vector3 move = (now - last) / Mathf.Max(Time.deltaTime, 0.0001f);
+                last = now;
+                move.y = 0f;
+                bool indoors = Atmosphere.InteriorVolume.InsulationAt(now + Vector3.up) > 0.5f;
+                walking = indoors && QuietMoment() && move.magnitude > 0.8f ? walking + Time.deltaTime : 0f;
+                if (walking < 1.2f) continue;
+                Camera cam = Camera.main;
+                if (cam == null) continue;
+                Vector3 eye = cam.transform.position;
+                float feetY = now.y - 0.95f;
+                // Ahead along the walk: a spot on the NavMesh that cannot be seen yet but will be
+                // (blocked now, clear from a metre or so further on).
+                Vector3 dir = move.normalized;
+                bool found = false;
+                Vector3 spot = Vector3.zero;
+                foreach (float swing in new[] { 0f, 25f, -25f, 45f, -45f })
+                {
+                    Vector3 d = Quaternion.Euler(0f, swing, 0f) * dir;
+                    for (float r = 2.2f; r <= 3.4f && !found; r += 0.3f)
+                    {
+                        Vector3 p = new Vector3(now.x, feetY, now.z) + d * r;
+                        if (!UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 0.3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                        if (Mathf.Abs(hit.position.y - feetY) > 0.3f) continue;
+                        Vector3 head = hit.position + Vector3.up * 1.6f;
+                        if (!Physics.Linecast(eye, head, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        // ...but in plain view a step or two further on (a corner, not a shut door).
+                        Vector3 later = eye + dir * 1.3f;
+                        if (Physics.Linecast(eye, later, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.Linecast(later, head, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.Linecast(later, hit.position + Vector3.up * 0.8f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        // Reachable on foot from where the player is (not through a wall into another room).
+                        var path = new UnityEngine.AI.NavMeshPath();
+                        if (!UnityEngine.AI.NavMesh.CalculatePath(new Vector3(now.x, feetY, now.z), hit.position, UnityEngine.AI.NavMesh.AllAreas, path)
+                            || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete || PathLength(path) > r + 1.6f) continue;
+                        spot = hit.position;
+                        found = true;
+                    }
+                    if (found) break;
+                }
+                if (!found) continue;
+                string id = PickUnseenResident();
+                if (id == null) continue;
+
+                GameObject body = Cast.Body(id);
+                var brain = body.GetComponent<ResidentBrain>();
+                if (brain != null) brain.Scripted = true;
+                var anchor = new GameObject("QuietCornerSpot").transform;
+                Vector3 face = now - spot;
+                face.y = 0f;
+                anchor.SetPositionAndRotation(spot, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : -dir));
+                if (brain != null) brain.Warp(anchor, false);
+                else body.transform.SetPositionAndRotation(spot, anchor.rotation);
+                body.SetActive(true);
+                Object.Destroy(anchor.gameObject);
+                var look = body.GetComponent<LookAtPlayer>();
+                if (look != null) look.FixedStare = true;
+
+                // Until it comes into view close by (or the player goes another way).
+                Vector3 headAt = spot + Vector3.up * 1.6f;
+                bool met = false;
+                for (float w = 0f; w < 30f; w += Time.deltaTime)
+                {
+                    if (Game.Player == null) break;
+                    float d = Vector3.Distance(Game.Player.transform.position, spot);
+                    if (d > 6f) break;
+                    if (d < 2.6f && Scares != null && Scares.IsSeen(headAt)) { met = true; break; }
+                    yield return null;
+                }
+                if (look != null) look.FixedStare = false;
+                if (!met)
+                {
+                    if (brain != null) brain.Scripted = false;
+                    if (Scares == null || !Scares.BodyInView(body)) Cast.ShowInGuestRoom(id);
+                    walking = 0f;
+                    continue;
+                }
+                quietScareDone[3] = true;
+                QuietJolt(headAt);
+                yield return Wait(0.7f);
+                Cast.SetTalking(id, true);
+                yield return Lines(id, DialogueMode.Face, QuietLine(id, CornerLines, CornerEchoLines));
+                Cast.SetTalking(id, false);
+                yield return SettleAfterJolt(id);
+                yield break;
+            }
+        }
+
+        private static float PathLength(UnityEngine.AI.NavMeshPath path)
+        {
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            return length;
         }
 
         // ------------------------------------------------------------------ 3: behind a door

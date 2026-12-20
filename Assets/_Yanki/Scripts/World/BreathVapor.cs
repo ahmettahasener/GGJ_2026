@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Yanki.World
 {
     /// <summary>
-    /// A person's breath in the cold: a small puff from the mouth every few seconds, thicker
-    /// outdoors and in the open doorway. The Echo has none (the old rule: its breath does not
+    /// A person's breath in the cold: a small puff from the mouth every few seconds outdoors,
+    /// thinner in the open doorway, none inside the heated tower. The Echo has none (the old rule: its breath does not
     /// steam). Stays a clue only if the player gets close enough to look.
     /// </summary>
     [RequireComponent(typeof(ParticleSystem))]
@@ -31,7 +31,11 @@ namespace Yanki.World
             if (Suppressed || Time.time < next) return;
             next = Time.time + Random.Range(interval.x, interval.y);
             Vector3 p = transform.position;
-            bool outdoors = !(p.x > -8.4f && p.x < 8.4f && p.z > -6.4f && p.z < 11.9f) || p.z < -5.6f;
+            // Inside the heated tower (and the interrogation room) breath does not steam; in the
+            // open doorway it thins out, outside it is thick.
+            float insulation = Yanki.Atmosphere.InteriorVolume.InsulationAt(p);
+            if (insulation > 0.45f) return;
+            bool outdoors = insulation < 0.15f;
             puff.Emit(outdoors ? puffOutdoors : puffIndoors);
         }
     }

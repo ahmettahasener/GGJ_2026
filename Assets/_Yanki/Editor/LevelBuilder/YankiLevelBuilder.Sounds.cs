@@ -47,11 +47,18 @@ namespace Yanki.EditorTools
                 .Where(c => c != null).ToArray();
             lib.moans = Clips("Ambience", "GhostMoan", "ambience-");
             lib.music = new AudioClip[0];
+            lib.stringStings = PathClips("Assets/_Yanki/ThirdParty/HorrorMusic/StringAbyss.ogg");
+            lib.floorCreaks = PathClips("Assets/_Yanki/ThirdParty/WoodAudio/wood_squeak_01.ogg", "Assets/_Yanki/ThirdParty/WoodAudio/wood_squeak_02.ogg",
+                "Assets/_Yanki/ThirdParty/WoodAudio/wood_misc_03.ogg");
+            lib.doorCreaks = PathClips("Assets/_Yanki/ThirdParty/WoodAudio/creaky_door_hinge.wav");
             EditorUtility.SetDirty(lib);
             ConfigureAudioImport();
             horrorSounds = lib;
             return lib;
         }
+
+        private static AudioClip[] PathClips(params string[] paths) =>
+            paths.Select(p => AssetDatabase.LoadAssetAtPath<AudioClip>(p)).Where(c => c != null).ToArray();
 
         /// <summary>Clips in a subfolder whose file names contain any of the given pieces.</summary>
         private static AudioClip[] Clips(string folder, params string[] contains)

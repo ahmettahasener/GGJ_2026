@@ -7,6 +7,7 @@ using Yanki.Dialogue;
 using Yanki.Tasks;
 using Yanki.World;
 using ScareSound = Yanki.Scenario.Scares.ScareSound;
+using StingerKind = Yanki.Scenario.Scares.StingerKind;
 
 namespace Yanki.Scenario
 {
@@ -52,12 +53,30 @@ namespace Yanki.Scenario
         protected void PlaceResidents()
         {
             if (Cast == null) return;
+            // Nobody from yesterday is left lying or standing about: only the living residents.
+            Cast.HideAllExcept(Residents);
+            foreach (string flag in World.flags.Where(f => f.StartsWith("missing:")).ToList()) World.ClearFlag(flag);
+            RevealDiaryPages();
+            RestoreBlood();
+            Director.StartCoroutine(BodyGoneIfDue());
+            // Two of them standing together talk out loud (about the operator, or among themselves).
+            ResidentBrain.ChatWriter = WriteChat;
+            ResidentBrain.MutterWriter = WriteMutter;
+            // From the third day the residents talk about it among themselves, and wonder what to call it.
+            StartLegendGossip();
+            Director.StartCoroutine(DoorwayJump(World.day));
+            if (Director != null && World.day >= 3 && World.day <= 6) Director.StartCoroutine(NameTheThing());
             if (Director != null && World != null) Director.StartCoroutine(ResidentsSeekPlayer(World.day));
+            // From day two, quiet stretches do not stay quiet.
+            if (Director != null && World != null && World.day >= 2) Director.StartCoroutine(Unease(World.day));
             foreach (string id in Residents)
             {
                 Cast.ShowInGuestRoom(id);
                 Cast.SetBreath(id, !IsEcho(id));
+                // Whoever came with an axe still has it (also in a run resumed from a save).
+                Cast.SetProps(id, true);
             }
+            AssignUnravel();
         }
 
         /// <summary>
@@ -66,7 +85,7 @@ namespace Yanki.Scenario
         /// and the mast, back in the dark of the hut. Turning round, they find it there; it steps
         /// out of the shadow. "What are you doing up here?" "Wanted to see what's on the roof."
         /// </summary>
-        protected IEnumerator BehindYou(System.Func<bool> stillOn)
+        protected IEnumerator BehindYou(System.Func<bool> stillOn, System.Func<bool> ready = null)
         {
             if (behindYouDone || Cast == null || Scares == null || Game.Player == null) yield break;
             string id = Residents.FirstOrDefault(r => !IsEcho(r)) ?? Residents.FirstOrDefault();
@@ -75,10 +94,12 @@ namespace Yanki.Scenario
             if (body == null) yield break;
 
             // A few seconds of looking through the lens first.
-            for (float looked = 0f; looked < 4f; )
+            for (float looked = 0f; looked < 2.5f; )
             {
-                if (stillOn != null && !stillOn()) yield break;
-                looked = BinocularView.Active ? looked + Time.deltaTime : 0f;
+                // Over once the deer is found and the lens is down; while it is up, it can still come.
+                if (stillOn != null && !stillOn() && !BinocularView.Active) yield break;
+                // Only once whatever is out in the lens has had the player's eye.
+                if (BinocularView.Active && (ready == null || ready())) looked += Time.deltaTime;
                 yield return null;
             }
             behindYouDone = true;
@@ -96,7 +117,8 @@ namespace Yanki.Scenario
             float feetY = Game.Player.transform.position.y - 0.875f;
             Vector3 spot = Vector3.zero;
             bool found = false;
-            for (float d = 2.4f; d >= 1.0f && !found; d -= 0.2f)
+            // Close: an arm's length or two behind, where the player will turn to.
+            for (float d = 1.5f; d >= 0.9f && !found; d -= 0.15f)
             {
                 Vector3 p = new Vector3(eye.x, feetY, eye.z) + dir * d;
                 if (Physics.Linecast(eye, p + Vector3.up * 1.6f, ~0, QueryTriggerInteraction.Ignore)) continue;
@@ -105,54 +127,55 @@ namespace Yanki.Scenario
                 spot = floor.point;
                 found = true;
             }
+            if (!found) found = FindStandingSpot(eye, feetY, dir, 1.8f, 0.9f, out spot);
             if (!found) yield break;
 
             var brain = body.GetComponent<ResidentBrain>();
             if (brain != null) brain.Scripted = true;
-            // Placed back from the spot, deeper in the shade; it steps forward once seen.
-            Vector3 back = spot + dir * 0.55f;
             var anchor = new GameObject("BehindYouSpot").transform;
-            anchor.SetPositionAndRotation(back, Quaternion.LookRotation(-dir));
+            anchor.SetPositionAndRotation(spot, Quaternion.LookRotation(-dir));
             if (brain != null) brain.Warp(anchor, false);
-            else body.transform.SetPositionAndRotation(back, anchor.rotation);
+            else body.transform.SetPositionAndRotation(spot, anchor.rotation);
             body.SetActive(true);
             Object.Destroy(anchor.gameObject);
+            // Nothing gives them away but a board giving under a weight, behind, while the lens is up.
+            Scares.SoundAt(ScareSound.FloorCreak, spot, 0.45f, 8f);
 
-            Scares.SoundAt(ScareSound.Knock, mast, 1f, 90f);
-            yield return Wait(0.8f);
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Anten direğinden bir ses geldi. Arkamdan.");
-
-            Vector3 head = back + Vector3.up * 1.6f;
+            Vector3 head = spot + Vector3.up * 1.6f;
             float waited = 0f;
-            while (waited < 40f && !(!BinocularView.Active && Scares.IsSeen(head, false)))
+            while (waited < 60f && !(!BinocularView.Active && Scares.IsSeen(head, false)))
             {
                 waited += Time.deltaTime;
                 yield return null;
             }
-            if (waited >= 40f)
+            if (waited >= 60f)
             {
                 if (brain != null) brain.Scripted = false;
                 Cast.ShowInGuestRoom(id);
                 yield break;
             }
 
-            Scares.Cam.Dread = 0.55f;
-            Director.StartCoroutine(Scares.Hit(1f));
-            Director.StartCoroutine(Scares.LockOn(head, 0.25f, 2.2f, 10f));
-            // Out of the shadow, one slow step.
-            Vector3 from = body.transform.position;
-            for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+            // Turned round: right there. All at once, short and sharp.
+            Scares.Cam.Dread = 0.7f;
+            Scares.Cam.Shake(1f, 0.5f);
+            Scares.Cam.Pulse(0.7f, 2.5f, 150f);
+            if (Scares.Audio != null)
             {
-                body.transform.position = Vector3.Lerp(from, spot, Mathf.SmoothStep(0f, 1f, t / 0.9f));
-                yield return null;
+                Scares.Audio.Stinger(StingerKind.Jolt, 1f);
+                Scares.Audio.Heart = 0.9f;
             }
-            yield return Wait(0.8f);
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Face, "Burada ne yapıyorsun?");
+            // A resident: no camera lock, the player is free to look.
+            yield return Wait(0.9f);
             Cast.SetTalking(id, true);
-            yield return Lines(id, DialogueMode.Face, "Çatıda ne var merak ettim.");
+            yield return Lines(id, DialogueMode.Face, "Ne yapıyorsun sen burada?");
             Cast.SetTalking(id, false);
-            yield return Wait(1.2f);
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Face, "...Geyiğe bakıyordum. Şerif bir geyik gördüğünü söyledi.");
+            Cast.SetTalking(id, true);
+            yield return Lines(id, DialogueMode.Face, "Geyik. Bu fırtınada.", "[Dürbüne bakıyor, sonra sana.] Ben buraya çıkarken hiçbir şey görmedim. Sen bakarken de bir şey yoktu orada.");
+            Cast.SetTalking(id, false);
+            yield return Wait(1f);
             Scares.Cam.Dread = 0f;
+            if (Scares.Audio != null) Scares.Audio.Heart = 0f;
             yield return Lines(id, DialogueMode.Face, "[Bir süre daha sana bakıyor. Sonra dönüp basamaklardan aşağı iniyor.]");
             // Back to the guest room as soon as nobody watches.
             float hold = 0f;
@@ -225,6 +248,13 @@ namespace Yanki.Scenario
             ResetQuietScares();
         }
 
+        /// <summary>The ".direct" version of a line set (said to the player, not about them) when the speaker has one.</summary>
+        protected string DirectKey(string id, string key)
+        {
+            var db = Game.Dialogue != null ? Game.Dialogue.Database : null;
+            return db != null && db.GetLines(id, key + ".direct", Tier(id), IsEcho(id)).Length > 0 ? key + ".direct" : key;
+        }
+
         protected IEnumerator NpcSay(string id, string key, string other = null)
         {
             if (Cast != null) Cast.SetTalking(id, true);
@@ -236,6 +266,44 @@ namespace Yanki.Scenario
         {
             if (Game.Dialogue == null) yield break;
             yield return Game.Dialogue.SayLines(speakerId, lines, mode);
+        }
+
+        /// <summary>A line set said through the shut entrance (as someone else may be speaking it).</summary>
+        protected IEnumerator SayThroughDoor(string id, string key, bool isEcho)
+        {
+            if (Game.Dialogue == null) yield break;
+            yield return Game.Dialogue.SayTimed(id, key, Tier(id), isEcho);
+        }
+
+        /// <summary>Knocks at the entrance every few seconds until <paramref name="stop"/> says so.</summary>
+        protected IEnumerator KnockWhileWaiting(System.Func<bool> stop, float every, float giveUp = 120f)
+        {
+            for (float t = 0f, next = every; t < giveUp && !stop(); t += Time.deltaTime)
+            {
+                if (t >= next)
+                {
+                    next += every;
+                    PlayKnock();
+                }
+                yield return null;
+            }
+        }
+
+        /// <summary>Someone talking through the shut entrance: the lines go on by themselves.</summary>
+        protected IEnumerator NpcSayThroughDoor(string id, string key, string other = null)
+        {
+            if (Game.Dialogue == null) yield break;
+            if (Cast != null) Cast.SetTalking(id, true);
+            yield return Game.Dialogue.SayTimed(id, key, Tier(id), IsEcho(id), other);
+            if (Cast != null) Cast.SetTalking(id, false);
+        }
+
+        protected IEnumerator LinesThroughDoor(string id, params string[] lines)
+        {
+            if (Game.Dialogue == null) yield break;
+            if (Cast != null) Cast.SetTalking(id, true);
+            yield return Game.Dialogue.SayLinesTimed(id, lines);
+            if (Cast != null) Cast.SetTalking(id, false);
         }
 
         /// <summary>Starts a task that is not in the library (titles built at runtime) and waits for it.</summary>
@@ -312,7 +380,10 @@ namespace Yanki.Scenario
             GameObject guest = Cast != null ? Cast.Body(id) : null;
             var guestBrain = guest != null ? guest.GetComponent<ResidentBrain>() : null;
             if (guestBrain != null) guestBrain.KeepEntranceShut = false;
-            if (Cast != null) Cast.SetProps(id, false);
+            // They come in with what they carried: the waiting-at-the-door acting stops, the axe
+            // (whoever came with one) stays in their hand. It never leaves their side after that.
+            GuestActing acting = Acting(id);
+            if (acting != null) acting.EndDoorWait();
             Door door = Door.Find(EntranceId);
             if (door != null) door.SetOpen(true);
             if (Cast != null) Cast.ShowInGuestRoom(id);
@@ -381,6 +452,7 @@ namespace Yanki.Scenario
             }
 
             yield return Radio(id, "radio.call", DialogueTier.Trust, echo);
+            yield return AwarenessOnRadio(id, echo);
 
             // Up to two questions over the air. Everything said here, the Echo hears too.
             DialogueSpeaker speaker = Speaker(id);
@@ -405,6 +477,7 @@ namespace Yanki.Scenario
                     asked.Add(map[pick.Index]);
                     World.broadcastFacts.Add(id + ":radioq" + map[pick.Index]);
                     yield return Lines(id, DialogueMode.Radio, echo ? q.Echo : q.Human);
+                    if (round == 0) yield return AwarenessAfterRadioQuestion(id, echo);
                 }
             }
 
@@ -429,6 +502,8 @@ namespace Yanki.Scenario
                     World.AnswerRadio(id, RadioAnswer.Cut, echo || Random.value < 0.35f);
                     break;
             }
+            // Someone downstairs heard it too, and comes running.
+            yield return RadioAftermath(id, choice.Index == 0);
         }
 
         /// <summary>
@@ -491,6 +566,13 @@ namespace Yanki.Scenario
             yield return AnswerDoor(knockThought);
             if (Cast != null) Cast.SetTalking(id, true);
 
+            if (World.HasFlag("roofKnock:" + id))
+            {
+                // Back from the roof the way nobody could come back.
+                World.ClearFlag("roofKnock:" + id);
+                yield return RoofQuestions(id);
+            }
+
             if (returning)
             {
                 // Turned away before, here anyway. The real person, or the voice the Echo learned?
@@ -501,20 +583,34 @@ namespace Yanki.Scenario
             }
             else if (invited) yield return Say(id, "bark.door.knock", DialogueTier.Trust, echo);
             else yield return Say(id, "door.uninvited", DialogueTier.Trust, echo);
+            // What they make of being kept at the glass: puzzled early on, wary later, knowing at the end.
+            if (!returning) yield return AwarenessAtDoor(id, echo);
 
             yield return AskThroughGlass(id, echo, calledFirst);
             if (Random.value < 0.55f) yield return GuestAsksPlayer(id);
 
+            // The tower holds four: a fifth only comes in if someone goes out.
+            var swapOut = new Ref<string>();
+            var full = new Ref<bool>();
+            yield return FullTowerChoice(id, swapOut, full);
             var decision = new ChoiceResult();
-            yield return Choose(decision, Name(id) + " camın ardında bekliyor.", "Kapıyı aç, içeri al", "Kapıyı açma");
+            if (!string.IsNullOrEmpty(swapOut.Value)) decision.Index = 0;
+            else if (full.Value) decision.Index = 1;
+            else yield return Choose(decision, Name(id) + " camın ardında bekliyor.", "Kapıyı aç, içeri al", "Kapıyı açma");
             if (decision.Index == 0)
             {
                 yield return Say(id, "door.accepted", DialogueTier.Trust, echo);
                 if (forceEcho) World.echoId = id;
                 World.AddResident(id, echo);
+                Yanki.UI.Journal.Add(id, "event", "Kuleye aldım.");
                 admitted.Value = true;
                 if (Cast != null) Cast.SetTalking(id, false);
                 yield return LetIn(id);
+                // Their likeness for the notebook, while they are standing here (kept if they die).
+                Yanki.UI.PortraitSketch.Ensure(id);
+                // Came in with an axe and kept it: something to ask about tonight.
+                GuestActing carried = Acting(id);
+                if (carried != null && carried.HasAxe) World.AddSighting(id, "axe");
                 if (!World.HasFlag("rules.shown"))
                 {
                     World.SetFlag("rules.shown");
@@ -522,7 +618,15 @@ namespace Yanki.Scenario
                     yield return Yanki.UI.RulesCard.Show("MİSAFİR GELİRSE", HouseRules,
                         "Kapının iç yüzüne raptiyelenmiş bir kâğıt. Thomas'ın el yazısı.   [E] devam");
                 }
+                if (!World.HasFlag(Yanki.UI.Journal.UnlockedFlag))
+                {
+                    // From the first guest on, the operator keeps notes on who is in the tower.
+                    World.SetFlag(Yanki.UI.Journal.UnlockedFlag);
+                    Director.StartCoroutine(Yanki.UI.KeyPrompt.WaitFor(UnityEngine.InputSystem.Key.J, "[J]  Defter: kimler var, ne biliyorum"));
+                }
                 Director.StartCoroutine(BarkWhenNear(id, "arrival", 4f, 120f));
+                // The one sent out for them: outside the glass, after a cut.
+                if (!string.IsNullOrEmpty(swapOut.Value)) yield return ReplacedAtDoor(swapOut.Value);
             }
             else
             {
@@ -590,6 +694,7 @@ namespace Yanki.Scenario
                 if (acting != null && !string.IsNullOrEmpty(act)) acting.Perform(act);
                 yield return Lines(id, DialogueMode.Face, echo ? q.Echo : q.Human);
                 if (acting != null) acting.EndPerform();
+                yield return AwarenessAfterQuestion(id, echo);
             }
             else if (pick.Index == count)
             {
@@ -624,7 +729,7 @@ namespace Yanki.Scenario
         /// figures walking up). If they get stuck on the way, they are put on the porch only while
         /// nobody is looking.
         /// </summary>
-        protected IEnumerator WalkUpToDoor(string id, string spotName = "door")
+        protected IEnumerator WalkUpToDoor(string id, string spotName = "door", Vector3? from = null)
         {
             if (Cast == null) yield break;
             GameObject body = Cast.Body(id);
@@ -645,7 +750,7 @@ namespace Yanki.Scenario
                 yield break;
             }
 
-            Vector3 start = ApproachPoint(door);
+            Vector3 start = from ?? ApproachPoint(door);
             Cast.Show(id, spotName);
             brain.Scripted = true;
             brain.KeepEntranceShut = true;
@@ -674,7 +779,7 @@ namespace Yanki.Scenario
         }
 
         /// <summary>A point down the slope, out of sight, from which the walk up to the door is believable.</summary>
-        private Vector3 ApproachPoint(Vector3 door)
+        protected Vector3 ApproachPoint(Vector3 door)
         {
             Vector3 best = door + Vector3.back * 40f;
             float bestScore = float.NegativeInfinity;
@@ -771,69 +876,6 @@ namespace Yanki.Scenario
             }
         }
 
-        protected IEnumerator Interrogate(string id)
-        {
-            NpcRecord record = World.Get(id);
-            var asked = new HashSet<int>();
-            var choice = new ChoiceResult();
-            while (true)
-            {
-                var labels = new List<string>();
-                var actions = new List<int>();
-                void Offer(int action, string label)
-                {
-                    if (asked.Contains(action)) return;
-                    labels.Add(label);
-                    actions.Add(action);
-                }
-
-                Offer(0, "\"Kimsin sen, gerçekten?\"");
-                Offer(1, "\"Neden buraya geldin?\"");
-                Offer(2, "\"Dışarıda ne gördün?\"");
-                Offer(3, "\"Benden sakladığın bir şey var mı?\"");
-                Offer(4, "\"Bir şey anlat.\"");
-                foreach (string seen in World.SightingsOf(id))
-                {
-                    if (SightingQuestions.TryGetValue(seen, out string question)) Offer(10 + SightingKeys.IndexOf(seen), question);
-                }
-                labels.Add("Bitir");
-                actions.Add(9);
-
-                yield return Choose(choice, "Sorgu: " + Name(id), labels.ToArray());
-                int action = actions[Mathf.Clamp(choice.Index, 0, actions.Count - 1)];
-                if (action == 9) break;
-                asked.Add(action);
-
-                switch (action)
-                {
-                    case 0: yield return NpcSay(id, "interrogate.who"); break;
-                    case 1: yield return NpcSay(id, "interrogate.why"); break;
-                    case 2: yield return NpcSay(id, "interrogate.seen"); break;
-                    case 3:
-                        yield return NpcSay(id, "interrogate.secret");
-                        if (record != null) record.suspicion = Mathf.Min(2, record.suspicion + 1);
-                        break;
-                    case 10: case 11: case 12: case 13: case 14: case 15:
-                        yield return SightingAnswer(id, SightingKeys[action - 10]);
-                        break;
-                    case 4:
-                        if (record != null && record.suspicion >= 2) yield return NpcSay(id, "story.refuse");
-                        else
-                        {
-                            int part = record != null ? Mathf.Min(3, record.storyHeard + 1) : 1;
-                            if (record != null) record.storyHeard = part;
-                            yield return NpcSay(id, "story." + part);
-                        }
-                        break;
-                }
-
-                if (IsEcho(id) && Random.value < 0.3f && Game.Dialogue != null) Game.Dialogue.Bark(id, "bark.echo.slip", Tier(id), true);
-            }
-
-            // Sometimes they turn it around and ask the player something.
-            if (Random.value < 0.45f) yield return GuestAsksPlayer(id);
-        }
-
         /// <summary>
         /// End of every day with someone staying: one by one, before bed, each resident is
         /// questioned (a task to go to them, then the questions), and only then the decision:
@@ -841,17 +883,10 @@ namespace Yanki.Scenario
         /// </summary>
         protected IEnumerator EveningRound(bool forcedExpel = false)
         {
-            List<string> residents = Residents;
-            if (residents.Count == 0) yield break;
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought,
-                residents.Count == 1 ? "Yatmadan önce onunla konuşmalıyım. Yüzüne bakarak." : "Yatmadan önce hepsiyle tek tek konuşmalıyım. Biri yalan söylüyor.");
-            foreach (string id in residents)
-            {
-                if (!Residents.Contains(id)) continue;
-                yield return DoTemp("evening_" + id, "Sorgu: " + Name(id) + " ile konuş", TaskCompletion.Interact, "npc_" + id, 1, 10f);
-                yield return Interrogate(id);
-            }
-            yield return ExpelChoice(forcedExpel);
+            // Dr. Ashdown gets through every run, before the night.
+            yield return ClaireContactIfDue();
+            // One at a time against the wall, then all of them in a row and the decision.
+            yield return EveningLineup(forcedExpel);
         }
 
         /// <summary>
@@ -874,7 +909,15 @@ namespace Yanki.Scenario
                     var brain = body != null ? body.GetComponent<ResidentBrain>() : null;
                     Vector3 player = Game.Player.transform.position;
                     bool indoors = Yanki.Atmosphere.InteriorVolume.InsulationAt(player) > 0.3f;
-                    if (brain != null && !brain.Scripted && indoors && Mathf.Abs(body.transform.position.y - (player.y - 0.875f)) < 1.5f)
+                    Door radio = Door.Find("radio");
+                    bool shutIn = radio != null && radio.OpenAmount < 0.1f && radio.SideOf(player) > 0.3f
+                                  && Mathf.Abs(player.y - 0.95f - radio.FramePosition.y) < 1.2f;
+                    if (brain != null && !brain.Scripted && shutIn && Random.value < 0.55f)
+                    {
+                        // The operator is shut in the radio room: they come and knock instead.
+                        yield return KnockAtRadioDoor(id, brain, radio);
+                    }
+                    else if (brain != null && !brain.Scripted && indoors && Mathf.Abs(body.transform.position.y - (player.y - 0.875f)) < 1.5f)
                     {
                         brain.Scripted = true;
                         yield return brain.Go(player, 1.1f, 1.1f, 25f, () => Game.Dialogue.IsBusy);
@@ -899,7 +942,9 @@ namespace Yanki.Scenario
         protected IEnumerator CompanionChoice(Ref<string> companion)
         {
             companion.Value = null;
-            List<string> residents = Residents;
+            // Someone missing is looked for first; nobody missing, busy or dead is offered.
+            yield return FinishSearchFirst();
+            List<string> residents = AvailableResidents;
             if (residents.Count == 0) yield break;
 
             var options = residents.Select(Name).ToList();
@@ -909,19 +954,24 @@ namespace Yanki.Scenario
             if (choice.Index < 0 || choice.Index >= residents.Count) yield break;
 
             string id = residents[choice.Index];
+            if (!Available(id)) yield break;
+            // They come over first; the answer is said face to face, not across the tower.
+            yield return BringToPlayer(id);
             NpcRecord record = World.Get(id);
             if (record != null && record.suspicion >= 2 && !record.isEcho)
             {
                 yield return NpcSay(id, "companion.refuse");
+                StopFollowing(id);
                 yield break;
             }
 
             yield return NpcSay(id, "companion.accept");
             companion.Value = id;
+            World.SetFlag("event:companion:" + id + ":" + World.day);
         }
 
         /// <summary>Optionally (or forcibly) send one resident out of the tower.</summary>
-        protected IEnumerator ExpelChoice(bool forced)
+        protected IEnumerator ExpelChoice(bool forced, Ref<string> deferBanish = null)
         {
             List<string> residents = Residents;
             if (residents.Count == 0) yield break;
@@ -945,6 +995,12 @@ namespace Yanki.Scenario
             bool echo = IsEcho(id);
             World.Expel(id);
             if (echo) ReassignEcho(id);
+            // Whoever demanded it got their way; whoever was ignored remembers.
+            if (deferBanish != null)
+            {
+                deferBanish.Value = id;
+                yield break;
+            }
             // A cut to the entrance: they are outside it, begging, and then they are gone for good.
             string other = Residents.FirstOrDefault(r => r != id);
             yield return BanishedAtDoor(id, other);
@@ -962,7 +1018,7 @@ namespace Yanki.Scenario
 
         // ------------------------------------------------------------------ suspicion
 
-        private static readonly List<string> SightingKeys = new List<string> { "window", "bag", "radio", "basement", "axe", "bite" };
+        private static readonly List<string> SightingKeys = new List<string> { "window", "bag", "radio", "basement", "axe", "bite", "watching", "whisper" };
 
         private static readonly Dictionary<string, string> SightingQuestions = new Dictionary<string, string>
         {
@@ -971,7 +1027,9 @@ namespace Yanki.Scenario
             { "radio", "\"Telsizin frekansını neden değiştirdin?\"" },
             { "basement", "\"Bodrumda ne işin vardı?\"" },
             { "axe", "\"O baltayı neden yanından ayırmıyorsun?\"" },
-            { "bite", "\"Kolundaki o yara ne?\"" }
+            { "bite", "\"Kolundaki o yara ne?\"" },
+            { "watching", "\"Bugün neden durmadan beni izliyordun?\"" },
+            { "whisper", "\"Ben yaklaşınca fısıldaşmayı kestiniz. Ne konuşuyordunuz?\"" }
         };
 
         /// <summary>
@@ -989,6 +1047,8 @@ namespace Yanki.Scenario
                 case "radio": line = echo ? "Frekans mı? Dokunmadım. Belki sen dokundun." : "Kayıt alıyorum. Sinyal her gece aynı saatte geliyor. Bunu bilmen lazım."; break;
                 case "basement": line = echo ? "Jeneratörü kontrol ediyordum. Birinin etmesi lazım." : "O jeneratörü yetmişlerde ben taşıdım buraya. Sesini tanırım. Bir terslik vardı."; break;
                 case "axe": line = echo ? "Balta mı? Sen de bir tane al bence." : "Altmış iki yılında kapıyı birine açtım. Bir daha baltasız uyumam."; break;
+                case "watching": line = echo ? "İzlemek mi? Sana bakıyordum, evet. Yüzünü ezberliyorum. Ne olur ne olmaz." : "Çünkü korkuyorum. Burada kapıyı sen açıyorsun. Kimi içeri alacağına sen karar veriyorsun. Seni izlemeyip neyi izleyeyim?"; break;
+                case "whisper": line = echo ? "Fısıltı mı? Ben kimseyle konuşmadım. Belki duvarlardır. Bu kulede duvarlar çok konuşuyor." : "[Yutkunur.] Senden şüpheleniyorduk. Bu kadar sakin olman tuhaf geliyor. Kusura bakma. Ama sen de bize aynı gözle bakıyorsun."; break;
                 default: line = echo ? "Kedi tırmaladı. Eskiden." : "Otostopçu ısırdı. Kızımın adını biliyordu. Bunu sadece telsizde söylemiştim."; break;
             }
             if (Cast != null) Cast.SetTalking(id, true);
@@ -1004,20 +1064,105 @@ namespace Yanki.Scenario
         /// </summary>
         protected IEnumerator DoubleInYard(string id)
         {
+            var clone = new Ref<GameObject>();
+            var seenInYard = new Ref<bool>();
+            yield return DoubleWalksToDoor(id, clone, seenInYard);
+            if (clone.Value != null) Object.Destroy(clone.Value);
+        }
+
+        /// <summary>
+        /// A copy of a resident (the real one is inside) comes out of the trees, crosses the yard,
+        /// climbs the porch steps and stops outside the entrance glass, facing in. Seen in the yard
+        /// it is only something odd; it is not a scare until it is face to face through the glass.
+        /// </summary>
+        protected IEnumerator DoubleWalksToDoor(string id, Ref<GameObject> clone, Ref<bool> seenInYard)
+        {
+            clone.Value = null;
+            seenInYard.Value = false;
             if (Cast == null || Scares == null || !Scares.TryAnchor("yard_double", out Transform spot)) yield break;
             GameObject body = Cast.Body(id);
-            if (body == null) yield break;
-            GameObject twin = Object.Instantiate(body, spot.position, Quaternion.LookRotation(Vector3.forward));
+            Transform door = Cast.SpotPoint("door");
+            if (body == null || door == null) yield break;
+            GameObject twin = Object.Instantiate(body, spot.position, Quaternion.LookRotation(Flat(door.position - spot.position)));
             twin.name = "Double_" + id;
             foreach (Collider c in twin.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             foreach (MonoBehaviour b in twin.GetComponentsInChildren<MonoBehaviour>()) b.enabled = false;
             twin.SetActive(true);
+            clone.Value = twin;
+            var animator = twin.GetComponent<Animator>();
+            var agent = twin.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null)
+            {
+                agent.enabled = true;
+                if (UnityEngine.AI.NavMesh.SamplePosition(spot.position, out UnityEngine.AI.NavMeshHit onMesh, 3f, UnityEngine.AI.NavMesh.AllAreas)) agent.Warp(onMesh.position);
+            }
 
+            // Stands in the snow looking up at the windows for a while: the player may notice it,
+            // or not. A whisper from the yard says where to look.
             var seen = new Ref<bool>();
-            yield return Scares.WaitUntilSeen(spot.position + Vector3.up * 1.6f, ScareSound.Whisper, "day6.double.hint", seen, 40f, false);
-            if (seen.Value) Director.StartCoroutine(Scares.Hit(0.9f));
-            yield return Wait(2.5f);
-            Object.Destroy(twin);
+            yield return Scares.WaitUntilSeen(spot.position + Vector3.up * 1.6f, ScareSound.Whisper, "day6.double.hint", seen, 30f, false);
+            seenInYard.Value = seen.Value;
+            if (seen.Value) yield return Wait(1.6f);
+
+            // Walks to the porch and up the steps to the door, at an ordinary pace.
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = false;
+                agent.speed = 1.05f;
+                agent.stoppingDistance = 0.1f;
+                agent.SetDestination(door.position);
+                for (float t = 0f; t < 45f; t += Time.deltaTime)
+                {
+                    if (animator != null && animator.runtimeAnimatorController != null) animator.SetFloat("Speed", agent.velocity.magnitude);
+                    if (!agent.pathPending && agent.remainingDistance < 0.2f) break;
+                    yield return null;
+                }
+                agent.ResetPath();
+            }
+            if (animator != null && animator.runtimeAnimatorController != null) animator.SetFloat("Speed", 0f);
+            // Not seen getting there: it is simply there, facing the glass.
+            if (agent != null && agent.enabled) agent.Warp(door.position);
+            twin.transform.SetPositionAndRotation(door.position, door.rotation);
+        }
+
+        /// <summary>
+        /// Waits until the player is indoors by the entrance and sees the face through the glass:
+        /// then the scare. Result: false if it gave up (the player never came to the door).
+        /// </summary>
+        protected IEnumerator FaceThroughTheGlass(GameObject twin, Ref<bool> faced, float giveUp = 120f)
+        {
+            faced.Value = false;
+            Door entrance = Door.Find(EntranceId);
+            if (twin == null || entrance == null || Scares == null || Game.Player == null) yield break;
+            var animator = twin.GetComponent<Animator>();
+            Transform head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            System.Func<Vector3> face = () => head != null ? head.position : twin.transform.position + Vector3.up * 1.6f;
+            float lookedFor = 0f;
+            for (float t = 0f; t < giveUp; t += Time.deltaTime)
+            {
+                Vector3 player = Game.Player.transform.position;
+                bool inside = entrance.SideOf(player) > 0.2f && Vector3.Distance(player, entrance.FramePosition) < 6f;
+                bool looking = inside && Scares.InView(face(), false, 0.15f);
+                lookedFor = looking ? lookedFor + Time.deltaTime : 0f;
+                if (lookedFor > 0.2f)
+                {
+                    faced.Value = true;
+                    break;
+                }
+                yield return null;
+            }
+            if (!faced.Value) yield break;
+            Director.StartCoroutine(Scares.Glimpse(face));
+            if (Scares.Audio != null)
+            {
+                Scares.Audio.Stinger(StingerKind.Big, 1f);
+                Scares.Audio.Heart = 0.95f;
+            }
+            Scares.Cam.Pulse(0.75f, 4f, 150f);
+            Scares.Cam.Shake(0.4f, 0.35f);
+            Scares.Cam.Dread = 0.6f;
+            entrance.PlayKnock(1f);
+            yield return Wait(1.2f);
         }
 
         /// <summary>Waking up: a resident stands in the doorway of the radio room, watching. Then gone.</summary>
@@ -1055,14 +1200,40 @@ namespace Yanki.Scenario
         /// <summary>Residents talk about each other when the player is not in the room; walking by, they are overheard.</summary>
         protected IEnumerator Overheard(string speaker, string key, string other)
         {
-            if (Cast == null || string.IsNullOrEmpty(speaker)) yield break;
+            if (Cast == null || string.IsNullOrEmpty(speaker) || Game.Dialogue == null) yield break;
+            string[] lines = Game.Dialogue.Database.GetLines(speaker, key, Tier(speaker), IsEcho(speaker));
+            yield return OverheardLines(speaker, lines, other);
+        }
+
+        /// <summary>
+        /// Talk behind the player's back: it starts only while the player is within earshot but not
+        /// with them (a room away, down the corridor), is heard from where they sit, and stops the
+        /// moment the player walks up or someone starts talking to the player.
+        /// </summary>
+        protected IEnumerator OverheardLines(string speaker, string[] lines, string other, float giveUp = 90f)
+        {
+            if (Cast == null || Game.Dialogue == null || lines == null || lines.Length == 0) yield break;
             GameObject body = Cast.Body(speaker);
-            for (float t = 0f; t < 90f && body != null; t += Time.deltaTime)
+            if (body == null) yield break;
+            System.Func<float> distance = () => Game.Player != null && body != null
+                ? Vector3.Distance(Game.Player.transform.position, body.transform.position) : 999f;
+            bool started = false;
+            for (float t = 0f; t < giveUp; t += Time.deltaTime)
             {
-                if (Game.Player != null && Vector3.Distance(Game.Player.transform.position, body.transform.position) < 7f) break;
+                if (!body.activeInHierarchy) yield break;
+                float d = distance();
+                if (d > 4.2f && d < 13f && !Game.Dialogue.IsBusy)
+                {
+                    started = true;
+                    break;
+                }
                 yield return null;
             }
-            if (Game.Dialogue != null) yield return Game.Dialogue.Say(speaker, key, DialogueMode.Bark, Tier(speaker), IsEcho(speaker), Name(other));
+            if (!started) yield break;
+            yield return Game.Dialogue.Gossip(speaker, lines, Name(other),
+                () => body == null || !body.activeInHierarchy || distance() < 3.2f || Game.Dialogue.IsBusy);
+            // Caught at it: they fall silent and look at the player.
+            if (body != null && body.activeInHierarchy && distance() < 3.2f) World.AddSighting(speaker, "whisper");
         }
 
         // ------------------------------------------------------------------ chores and danger
@@ -1092,6 +1263,14 @@ namespace Yanki.Scenario
         protected IEnumerator Chore(string taskId, string companion)
         {
             FollowPlayer(companion);
+
+            if (string.IsNullOrEmpty(companion))
+            {
+                // Alone: the lights die and something comes up behind (Thomas's first rule).
+                yield return AloneChore(taskId);
+                while (Game.Tasks != null && Game.Tasks.IsActive(taskId)) yield return null;
+                yield break;
+            }
 
             if (DeathPolicy.DiesOnChore(World, companion))
             {

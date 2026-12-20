@@ -92,11 +92,55 @@ namespace Yanki.EditorTools
                 "Bakım notu",
                 "Yağlı parmak izleriyle kaplı bir kâğıt.",
                 "JENERATÖR — 2 Kasım\n\nYakıt hortumu yine gevşemiş. Ben gevşetmedim.\n\nSigortalar her gece aynı saatte atıyor: 03:12.\n\nYedek sigortalar sigorta odasındaki dolapta.");
+
+            // Thomas's later pages, found one by one over the days (the day scripts uncover them):
+            // what came in, what came to the window, and what he wrote at the end.
+            DiaryPage(items, "Note_Diary_Day3", OnTopOf("drawer_cabinet", new Vector3(-7.55f, GroundFloor, 1.35f), new Vector3(0f, 0f, 0.05f)), 75f,
+                "Thomas'ın günlüğünden yırtılmış bir sayfa",
+                "Çekmecenin üstünde, katlanmış. Biri buraya bırakmış.",
+                "3 Kasım '86\n\nBir yolcu geldi. Avcı. Adı Pete. Telsizde adını söylemişti, kapıda tekrar söyledi. İçeri aldım.\n\nGece uyurken nefesini dinledim.\nNefes almıyordu.\n\nSabah yatağı soğuktu. Hiç yatılmamış gibi.\nKapı içeriden kilitliydi.\n\n— T.A.",
+                "note.diary2");
+            DiaryPage(items, "Note_Diary_Day5", new Vector3(-5.9f, BasementFloor + 0.122f, 2.55f), -95f,
+                "Thomas'ın günlüğünden bir sayfa",
+                "Jeneratörün dibinde, yağa bulanmış.",
+                "7 Kasım '86\n\nMargaret dün gece camın dışındaydı.\nMavi hırkası. Elinde çay bardağı.\n\nSaçları yanlış taraftan ayrılmıştı.\n\nAçmadım. Bütün gece camın önünde durdu, bana gülümsedi. Hiç üşümedi.\n\nKasabadakiler ona bir ad veriyor. Yazmayacağım. Adını yazarsan gelir.",
+                "note.diary3");
+            DiaryPage(items, "Note_Diary_Day7", new Vector3(7.6f, GroundFloor + 0.76f, 8.15f), 120f,
+                "Thomas'ın son sayfası",
+                "Masanın arkasına düşmüş. Mürekkep yer yer sıçramış.",
+                "Kapıyı aç Tom. Kapıyı aç Tom. Kapıyı aç Tom.\n\nBunu ben yazmadım.\nAma benim el yazım.\n\nYirmi üçüncü gün. Margaret ormanda bekliyor. Gidiyorum.\n\nBunu okuyan kimse: telsizde adını söyleme. Kapıyı kimseye açma.\nBana da.",
+                "note.diary4");
+        }
+
+        /// <summary>A diary page that starts hidden; a day script shows it on its day.</summary>
+        private static void DiaryPage(Transform items, string name, Vector3 position, float yaw, string title, string description,
+                                      string text, string remark)
+        {
+            GameObject page = Note(items, name, position, yaw, new Vector2(0.15f, 0.21f), title, description, text, null, remark);
+            page.SetActive(false);
+        }
+
+        /// <summary>A point on the top of the named prop nearest <paramref name="near"/> (or near itself if none).</summary>
+        private static Vector3 OnTopOf(string propName, Vector3 near, Vector3 offset)
+        {
+            Transform best = null;
+            float bestDistance = 2f;
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (!t.name.Contains(propName)) continue;
+                float d = Vector3.Distance(new Vector3(t.position.x, near.y, t.position.z), near);
+                if (d < bestDistance) { bestDistance = d; best = t; }
+            }
+            Renderer[] renderers = best != null ? best.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            if (renderers.Length == 0) return near + offset + Vector3.up * 0.8f;
+            Bounds b = renderers[0].bounds;
+            foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+            return new Vector3(b.center.x, b.max.y + 0.002f, b.center.z) + offset;
         }
 
         /// <summary>A sheet of paper lying flat with its handwriting on it, inspectable.</summary>
         private static GameObject Note(Transform parent, string name, Vector3 position, float yaw, Vector2 size,
-                                       string title, string description, string text, string taskTarget = null)
+                                       string title, string description, string text, string taskTarget = null, string remark = null)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -106,7 +150,7 @@ namespace Yanki.EditorTools
             var box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.01f, 0f);
             box.size = new Vector3(size.x, 0.02f, size.y);
-            root.AddComponent<InspectableItem>().Configure(title, description, text, FlatPresent, 0.33f, taskTarget);
+            root.AddComponent<InspectableItem>().Configure(title, description, text, FlatPresent, 0.33f, taskTarget, remark);
             return root;
         }
 

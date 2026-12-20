@@ -127,8 +127,7 @@ namespace Yanki.World
             }
 
             Vector3 goal = transform.position + away * 10f;
-            if (Atmosphere.ForestRenderer.Instance != null &&
-                Atmosphere.ForestRenderer.Instance.NearestTree(transform.position + away * 5f, 0f, out Vector3 trunk))
+            if (Atmosphere.TreeTrunks.Nearest(transform.position + away * 5f, 0f, out Vector3 trunk))
                 goal = trunk + away * 1.1f;
             // Walks off, or runs flat out (the Echo caught being watched).
             SetSpeed(speed > 2.5f ? speed : 1f);

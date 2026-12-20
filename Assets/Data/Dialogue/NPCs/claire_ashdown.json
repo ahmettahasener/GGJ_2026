@@ -12,6 +12,40 @@
     "truth": "İki sıra halinde on altı dipol. Peter dördüncüsünü kar çökertince baştan kurmuştu."
   },
   "lines": {
+    "vote.against_player.direct": [
+      "Bu kulede en çok yayın yapan sensin. En çok konuşan, en çok dinleyen. O şey öğrenmek için tam olarak senin gibi birini arar.",
+      "Belki önceki operatör sinyale cevap verdi. Ve cevap verilen şey şimdi karşımda, o koltukta oturuyor."
+    ],
+    "story.1.echo": [
+      "Babamın fenerinde bir radyo vardı. Bir gece bir balıkçı teknesinin telsizi saatlerce açık kaldı.",
+      "Sabah o teknenin iki gün önce battığını öğrendik. Babam 'Hiçbir şey kaybolmaz Claire, sadece başka bir ağızdan geri döner' dedi.",
+      "O gece fizikçi olmaya karar verdim. Dinlemek için. Açıklamak için değil."
+    ],
+    "story.2.echo": [
+      "Peter haklıydı aslında. Sinyale cevap vermeliydik. Ona yardım etmeliydik.",
+      "Bir gece onu vericinin başında buldum. Kayıtlarımızı geri yayınlıyordu. Ben de yanına oturdum. [Durur.] Hayır. Karşı çıktım. Karşı çıkmıştım.",
+      "Peter hâlâ dışarıda, antenlerin orada. Bu gece kanalı açık bırakırsan seni de bulur. Yardım eder."
+    ],
+    "story.3.echo": [
+      "Bir teorim var. O şeyin bedeni tek bir yerde. Sesi ise her yayında.",
+      "Yani dışarıdan bir ses duyduğunda içeridekiler temiz değildir. Ses içeriden de gelebilir. [Diğerlerine bakar.] Kimin yanında uyuduğuna dikkat et.",
+      "Telsizi kapatma. Kapatırsan ne olduğunu duyamazsın. Bilim karanlıkta yapılmaz, operatör."
+    ],
+    "radio.warning": {
+      "trust": [
+        "Röle kulesi, burası Claire Ashdown. Cevap vermene gerek yok. Hatta verme. Sadece dinle.",
+        "Kledo Creek'te yetmiş dokuzdan beri bir sinyal kaydediyoruz. Her gece aynı saatte, gökyüzünde sabit bir noktadan geliyor.",
+        "Başta sadece bir taşıyıcıydı. Sonra içinde sesler belirdi. Bu bölgenin telsiz trafiği. Avcılar, kamyoncular. Kule operatörleri. Thomas Avery.",
+        "Dinleyerek öğreniyor. Ve senin kulen bölgedeki en güçlü verici. Her konuştuğunda ona ders veriyorsun.",
+        "Kapına senin tanıdığın bir sesle gelirse, o ses bir kayıttır. İçeride kim varsa, bu yayını o da duydu. Dikkatli ol, operatör. Ben kanalı kapatıyorum."
+      ],
+      "echo": [
+        "Röle kulesi, burası Claire Ashdown. Cevap ver lütfen. Sesini duymam lazım.",
+        "Kledo Creek'te bir sinyal kaydediyoruz. İçinde bu bölgenin sesleri var. Senin sesin de var, operatör. Çok net.",
+        "Sana bir şey söyleyeceğim: o şey dışarıda değil. Hep içeride başlar. Kuleye aldığın ilk kişiden.",
+        "Telsizi kapatma. Ne olduğunu ancak dinleyerek anlarsın. Her gece bu saatte kanalı aç. Ben buradayım."
+      ]
+    },
     "radio.call": [
       "Röle kulesi, burası Kledo Creek alıcı istasyonu. Dr. Claire Ashdown. British Columbia Üniversitesi.",
       "İstasyonumuzun jeneratörü üç gündür çalışmıyor. Meslektaşım Peter Lindqvist anten dizisini kontrol etmeye çıktı ve... dönmedi.",

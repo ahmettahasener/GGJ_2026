@@ -131,6 +131,18 @@
     }
   ],
   "lines": {
+    "story.1.echo": [
+      "İlk sınıfım dört çocuktu. Şimdi on bir. Her yıl biri daha.",
+      "Bu yıl biri eksik. [Parmaklarıyla sayar.] Hayır. Bir fazla."
+    ],
+    "story.2.echo": [
+      "Lily'nin dişi dün düştü. Avucunda getirdi bana.",
+      "[Gülümser.] Hep sallanırdı, hiç düşmezdi. Ben düşürdüm."
+    ],
+    "story.3.echo": [
+      "Tommy kahvaltıda sütünü içti. Hepsini. Bardağı da yaladı.",
+      "Tommy iyi bir çocuk. Kapımı çaldığında içeri aldım. Sen de alırdın. Çocuk bu."
+    ],
     "radio.call": [
       "Kule, burası Trutch köy okulu. Irene Whitlock. Öğretmenim. Elektrik yok, soba söndü, odun bitti.",
       "Okulda tek başımayım. Sanırım. Lütfen, biri sesimi duyuyorsa..."

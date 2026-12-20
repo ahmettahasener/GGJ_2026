@@ -21,18 +21,20 @@ namespace Yanki.EditorTools
 
         private static readonly Dictionary<string, WinterLook> WinterLooks = new Dictionary<string, WinterLook>
         {
-            { "June", new WinterLook { coat = new Color(0.36f, 0.16f, 0.14f), hat = new Color(0.62f, 0.6f, 0.55f), scarf = new Color(0.55f, 0.5f, 0.42f), puff = 0.024f } },
+            { "June", new WinterLook { coat = new Color(0.36f, 0.16f, 0.14f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.55f, 0.5f, 0.42f), puff = 0.024f } },
             { "Danny", new WinterLook { coat = new Color(0.12f, 0.2f, 0.13f), hat = new Color(0.55f, 0.14f, 0.1f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.028f } },
             { "Walt", new WinterLook { coat = new Color(0.42f, 0.11f, 0.09f), hat = new Color(0.2f, 0.2f, 0.2f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.026f } },
-            { "Claire", new WinterLook { coat = new Color(0.16f, 0.22f, 0.34f), hat = new Color(0.82f, 0.8f, 0.76f), scarf = new Color(0.68f, 0.52f, 0.2f), puff = 0.03f } },
+            { "Claire", new WinterLook { coat = new Color(0.16f, 0.22f, 0.34f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.68f, 0.52f, 0.2f), puff = 0.03f } },
             { "Benny", new WinterLook { coat = new Color(0.25f, 0.2f, 0.13f), hat = new Color(0.15f, 0.17f, 0.24f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.03f } },
-            { "Agnes", new WinterLook { coat = new Color(0.26f, 0.24f, 0.22f), hat = new Color(0.4f, 0.12f, 0.2f), scarf = new Color(0.4f, 0.12f, 0.2f), puff = 0.026f } },
-            { "Lyle", new WinterLook { coat = new Color(0.5f, 0.33f, 0.08f), hat = new Color(0.2f, 0.25f, 0.2f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.026f } },
-            { "Marta", new WinterLook { coat = new Color(0.55f, 0.12f, 0.12f), hat = new Color(0.85f, 0.85f, 0.82f), scarf = new Color(0.12f, 0.12f, 0.14f), puff = 0.028f } },
+            { "Agnes", new WinterLook { coat = new Color(0.26f, 0.24f, 0.22f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.4f, 0.12f, 0.2f), puff = 0.026f } },
+            // The big man at the door (day 3): a heavy, dull work parka, puffed out wide.
+            { "BigMan", new WinterLook { coat = new Color(0.2f, 0.19f, 0.16f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.06f } },
+            { "Lyle", new WinterLook { coat = new Color(0.5f, 0.33f, 0.08f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.026f } },
+            { "Marta", new WinterLook { coat = new Color(0.55f, 0.12f, 0.12f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.12f, 0.12f, 0.14f), puff = 0.028f } },
             { "Hank", new WinterLook { coat = new Color(0.3f, 0.26f, 0.16f), hat = new Color(0.45f, 0.3f, 0.18f), scarf = new Color(0f, 0f, 0f, 0f), puff = 0.032f } },
-            { "Irene", new WinterLook { coat = new Color(0.2f, 0.17f, 0.26f), hat = new Color(0.5f, 0.45f, 0.35f), scarf = new Color(0.62f, 0.3f, 0.25f), puff = 0.026f } },
-            { "Owen", new WinterLook { coat = new Color(0.1f, 0.3f, 0.36f), hat = new Color(0.75f, 0.55f, 0.1f), scarf = new Color(0.2f, 0.2f, 0.2f), puff = 0.028f } },
-            { "Eddie", new WinterLook { coat = new Color(0.14f, 0.15f, 0.18f), hat = new Color(0.3f, 0.3f, 0.32f), scarf = new Color(0.45f, 0.1f, 0.08f), puff = 0.026f } },
+            { "Irene", new WinterLook { coat = new Color(0.2f, 0.17f, 0.26f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.62f, 0.3f, 0.25f), puff = 0.026f } },
+            { "Owen", new WinterLook { coat = new Color(0.1f, 0.3f, 0.36f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.2f, 0.2f, 0.2f), puff = 0.028f } },
+            { "Eddie", new WinterLook { coat = new Color(0.14f, 0.15f, 0.18f), hat = new Color(0f, 0f, 0f, 0f), scarf = new Color(0.45f, 0.1f, 0.08f), puff = 0.026f } },
         };
 
         private static readonly string[] CoatBones = { "Pelvis", "Spine", "Clavicle", "UpperArm", "Forearm", "Thigh" };
@@ -78,7 +80,7 @@ namespace Yanki.EditorTools
 
             Transform head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
             Transform neck = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Neck) : null;
-            if (head != null && look.hat.a > 0f) Hat(head, character.transform, look.hat, id);
+            // No knitted hats: on these heads they read as stuck-on domes. (Hat() is kept for reference.)
             if (neck != null && look.scarf.a > 0f) Scarf(neck, character.transform, look.scarf, id);
         }
 
@@ -161,7 +163,7 @@ namespace Yanki.EditorTools
             {
                 m.SetColor("_BaseColor", color);
                 if (m.HasProperty("_Roughness")) m.SetFloat("_Roughness", 0.95f);
-                if (m.HasProperty("_SnowAmount")) m.SetFloat("_SnowAmount", 0.6f);
+                if (m.HasProperty("_SnowAmount")) m.SetFloat("_SnowAmount", 0.15f);
             });
             Vector3 up = root.up, fwd = root.forward, right = root.right;
             // Fit the hat to this head's real shape: every vertex of the skull above the brow

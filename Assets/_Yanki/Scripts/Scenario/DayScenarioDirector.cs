@@ -42,6 +42,14 @@ namespace Yanki.Scenario
             // Every morning starts behind the shut radio-room door: what is on the other side is
             // not known until the player opens it.
             if (day >= 2) global::Yanki.World.Door.Find("radio")?.SetOpenImmediate(false);
+            // The sheriff's car is only in the yard on the days that put it there (the drive-in on
+            // day four, parked on five and ten). A run resumed from a later morning never inherits
+            // it from the scene, where it waits parked for the opening ride.
+            if (day >= 2)
+            {
+                CarIntroSequence car = FindFirstObjectByType<CarIntroSequence>();
+                if (car != null) car.ShowParked(false);
+            }
             runner = StartCoroutine(Execute(current.Run(), current));
         }
 

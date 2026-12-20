@@ -4,7 +4,8 @@ using Yanki.Atmosphere;
 namespace Yanki.Player
 {
     /// <summary>
-    /// Footsteps for the player and NPCs, by surface: boards (recorded step, pitched and varied),
+    /// Footsteps for the player and NPCs, by surface: boards (recorded steps on an old wooden floor,
+    /// pitched and varied, and now and then a recorded board squeak under the weight),
     /// snow (synthesised crunch: a soft thump under a burst of tiny ice crackles) and concrete
     /// (dry scuff). Running is louder, shorter and heavier. The player steps on PlayerMotor's
     /// footstep event; anything else steps by the distance it travels.
@@ -16,6 +17,8 @@ namespace Yanki.Player
 
         [SerializeField] private PlayerMotor motor;
         [SerializeField] private AudioClip woodStep;
+        [SerializeField] private AudioClip[] woodSteps;
+        [SerializeField] private AudioClip[] woodCreaks;
         [SerializeField, Range(0f, 1.5f)] private float volume = 0.9f;
         [SerializeField] private float walkStride = 0.75f;
         [SerializeField] private float runStride = 1.15f;
@@ -95,14 +98,38 @@ namespace Yanki.Player
                     gain *= 0.8f;
                     break;
                 default:
-                    // Boards: synthesized heel-and-toe knocks, now and then the recorded step or a creak.
-                    clip = woodStep != null && Random.value < 0.25f ? woodStep : Pick(running ? woodRun : woodWalk);
-                    pitch *= running ? 1.04f : 0.97f;
-                    if (Random.value < 0.12f && creaks != null) source.PlayOneShot(Pick(creaks), gain * 0.5f);
+                    // Boards: recorded steps on a wooden floor; the synthesized knocks only if none are set.
+                    if (woodSteps != null && woodSteps.Length > 0) clip = Pick(woodSteps);
+                    else clip = woodStep != null ? woodStep : Pick(running ? woodRun : woodWalk);
+                    pitch = Random.Range(0.86f, 1.02f) * (running ? 1.05f : 1f);
+                    gain *= running ? 0.95f : 0.8f;
+                    // Old boards give under the weight now and then: a low, slow squeak, never every step.
+                    if (woodCreaks != null && woodCreaks.Length > 0 && Random.value < (running ? 0.05f : 0.09f))
+                        StartCoroutine(CreakAfter(Random.Range(0.06f, 0.18f), gain * Random.Range(0.25f, 0.45f)));
                     break;
             }
+            if (clip == null) return;
             source.pitch = pitch;
             source.PlayOneShot(clip, gain);
+        }
+
+        private System.Collections.IEnumerator CreakAfter(float delay, float gain)
+        {
+            yield return new WaitForSeconds(delay);
+            if (source == null) yield break;
+            AudioClip creak = woodCreaks[Random.Range(0, woodCreaks.Length)];
+            // A second source would be cleaner, but one-shots on this one already mix; pitch is per
+            // source, so the creak goes out through a short-lived temporary one.
+            var go = new GameObject("BoardCreak");
+            go.transform.position = transform.position;
+            var temp = go.AddComponent<AudioSource>();
+            temp.spatialBlend = source.spatialBlend;
+            temp.rolloffMode = AudioRolloffMode.Linear;
+            temp.minDistance = 1.5f;
+            temp.maxDistance = 18f;
+            temp.pitch = Random.Range(0.62f, 0.82f);
+            temp.PlayOneShot(creak, gain);
+            Destroy(go, creak.length / temp.pitch + 0.2f);
         }
 
         private AudioClip Pick(AudioClip[] clips)
@@ -282,10 +309,12 @@ namespace Yanki.Player
         }
 
 #if UNITY_EDITOR
-        public void Configure(AudioClip wood, float stepVolume)
+        public void Configure(AudioClip wood, float stepVolume, AudioClip[] steps = null, AudioClip[] boardCreaks = null)
         {
             woodStep = wood;
             volume = stepVolume;
+            woodSteps = steps;
+            woodCreaks = boardCreaks;
         }
 #endif
     }

@@ -25,6 +25,10 @@ namespace Yanki.Core
         public int suspicion;
         /// <summary>How many story parts (story.1..3) the player has heard.</summary>
         public int storyHeard;
+        /// <summary>True once they have lived in the tower (the journal lists only these).</summary>
+        public bool admitted;
+        /// <summary>The day they died or were sent out (0 while still here).</summary>
+        public int leftDay;
 
         public bool IsResident => status == NpcStatus.InTower || status == NpcStatus.OnDutyOutside;
 
@@ -78,6 +82,8 @@ namespace Yanki.Core
         public List<string> contacted = new List<string>();
         public List<NpcRecord> npcs = new List<NpcRecord>();
         public List<string> flags = new List<string>();
+        /// <summary>The operator's notebook: "id|day|kind|text" (see Journal).</summary>
+        public List<string> journal = new List<string>();
 
         public IEnumerable<NpcRecord> Residents => npcs.Where(n => n.IsResident);
 
@@ -100,6 +106,8 @@ namespace Yanki.Core
             record.isEcho = isEcho;
             record.arrivalDay = day;
             record.status = NpcStatus.InTower;
+            record.admitted = true;
+            record.leftDay = 0;
             return record;
         }
 
@@ -108,6 +116,7 @@ namespace Yanki.Core
             NpcRecord record = Get(id);
             if (record == null || !record.IsResident) return;
             record.status = NpcStatus.Expelled;
+            record.leftDay = day;
             if (!record.isEcho) expelledCount++;
         }
 
@@ -125,6 +134,7 @@ namespace Yanki.Core
             NpcRecord record = Get(id) ?? new NpcRecord { id = id };
             if (!npcs.Contains(record)) npcs.Add(record);
             record.status = NpcStatus.Dead;
+            record.leftDay = day;
             if (causedByPlayer && !record.isEcho) deathsCausedCount++;
         }
 

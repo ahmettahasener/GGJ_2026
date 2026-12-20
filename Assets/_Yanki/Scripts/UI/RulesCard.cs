@@ -93,6 +93,8 @@ namespace Yanki.UI
 
         private static bool Dismissed()
         {
+            // Automated test runs (dialogue on auto) read it as dismissed.
+            if (Yanki.Dialogue.DialogueRunner.AutoAdvance) return true;
             Keyboard k = Keyboard.current;
             Mouse m = Mouse.current;
             return (k != null && (k.eKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))

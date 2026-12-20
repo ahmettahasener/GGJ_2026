@@ -90,6 +90,10 @@
     "chore.taken": [
       "Yanına aldığın kişi, ormanda seninle yalnız kalmayı bekliyordu.",
       "Sadece bunu bekliyordu."
+    ],
+    "chore.alone": [
+      "Thomas'ın listesindeki ilk kural: yalnız kalma.",
+      "Karanlıkta arkandan gelen adımları sen de duydun. İkinci kez."
     ]
   }
 }

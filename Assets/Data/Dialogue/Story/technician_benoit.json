@@ -5,6 +5,49 @@
   "occupation": "BC Tel saha teknisyeni, Montreal'den",
   "notes": "Gün 2'de kapıya gelir, kulede kalmaz. Önceki operatör Thomas Avery'yi tanımış. Ret edilirse gider; kabul edilirse telsiz odasında çalışırken konuşur, sonra ayrılır.",
   "lines": {
+    "work.legend": [
+      "[Pense elinde, durur. Vericinin içine konuşur gibi.] Bu dağın yaşlıları bir hikâye anlatır. Çocukları susturmak için anlatırlar. Ama çocuklar değil, büyükler susar.",
+      "Ormanda bir şey yaşarmış. Kendi sesi yokmuş. Kendi yüzü de. Ne duyarsa onu söylermiş, kimi görürse onun yüzünü takarmış.",
+      "Yaşlılar ona Yankı der. Yankı. [Kelimeyi ağzında tadına bakar gibi bir kez daha söyler.] Sen bir şey söylersin, o geri söyler. Biraz sonra. Ve senden biraz daha iyi.",
+      "Önce sesini alır, telsizden. Sonra adını. Sonra kapına gelir, en çok özlediğin kişinin yüzüyle. Ve sen açarsın. Herkes açar."
+    ],
+    "work.legend.ask": [
+      "[Sana döner. Yüzü bütünüyle sakin.] Söyle bana, operatör. Ben Yankı olsaydım anlayabilir miydin?"
+    ],
+    "work.legend.reply.yes": [
+      "Öyle mi? Nasıl? Nefesime mi bakardın? [Nefes verir. Soğuk odada küçük bir buhar.] Al. Nefes. Rahatladın mı?",
+      "Rahatlamamalısın. Taklit edilecek en kolay şey nefestir."
+    ],
+    "work.legend.reply.no": [
+      "Dürüst. Bunu sevdim. Thomas 'anlardım' derdi. Herkes 'anlardım' der.",
+      "Sonra kapıyı açarlar."
+    ],
+    "work.legend.reply.joke": [
+      "Şaka mı? [Gülümser. Gözleri gülmez.] Belki. Belki de değil.",
+      "Burada hangisinin şaka olduğunu kimse sana söylemeyecek, operatör. Alış buna."
+    ],
+    "work.asEcho": [
+      "[Sesini alçaltır. Ses... değişiyor. Seninkine benzemeye başlıyor.] 'Kule, burası röle yedi. Beni duyan var mı?'",
+      "Kanala ilk çıktığında böyle konuştun. Ben duydum. Ormanda biri daha duydu.",
+      "Kapıyı açtın. Beni içeri aldın. Adımı sordun mu? Sormadın. Yüzüme baktın mı? Bakmadın. Şimdi aramızda bir masa bile yok."
+    ],
+    "work.joke": [
+      "[Burnunun dibinde. Bir an hiç kıpırdamaz. Sonra kahkahayı basar.] Ha! Ha ha! Yüzüne bak! Şaka, operatör, şaka!",
+      "Mon Dieu, bembeyaz oldun. Kalbin hâlâ atıyor mu? Dinle onu. Atıyorsa insansın. Şimdilik."
+    ],
+    "work.doubt": [
+      "[Gülüşü bıçakla kesilmiş gibi durur.] Ama sana ciddi bir şey söyleyeyim. Bu dağda herkes bir gün sana 'ben insanım' diyecek. Herkes.",
+      "Kapına geleni sorgula. Telsizde konuşanı sorgula. Beni sorgula. [Pencereye bakar.] Kendini bile."
+    ],
+    "door.legend.glass": [
+      "[Gülümsemesi hiç bozulmaz.] Açmıyorsun. Akıllıca. Thomas açardı.",
+      "O zaman sana kasabanın hikâyesini camın arkasından anlatayım. Ormanda bir şey var. Sesini çalar, yüzünü çalar. Yaşlılar ona Yankı der.",
+      "[Yüzünü cama yaklaştırır, burnu neredeyse değecek.] Söyle bana: ben Yankı olsaydım, bu camın arkasından anlayabilir miydin?"
+    ],
+    "door.legend.joke": [
+      "[Avucuyla cama vurur. Sonra kahkaha atar.] Şaka! Şaka, operatör.",
+      "Kapını kapalı tut. Herkese. Bana bile. Özellikle bana."
+    ],
     "door.knock": [
       "[Kapının camında bir yüz. Gülümsüyor. Kar kirpiklerinde bile eriyip gitmiyor.] Bonjour! BC Tel, saha servisi! Lyle Benoit. Röle vericisi için randevumuz vardı. Merkez söylemedi mi? Söylemedi. Kimse kimseye bir şey söylemiyor."
     ],

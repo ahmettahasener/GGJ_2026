@@ -20,6 +20,8 @@ namespace Yanki.Scenario.Days
             yield return Wait(1.5f);
             // The morning after someone was turned away: the technician and his axe (once a run).
             yield return TechnicianAxeChaseIfDue();
+            // Whoever is waiting at the radio-room door this morning, and what they have to say.
+            yield return MorningEvent();
             yield return Think("day9.storm");
 
             NpcRecord echo = World.Echo;
@@ -54,15 +56,9 @@ namespace Yanki.Scenario.Days
                 var choice = new Dialogue.ChoiceResult();
                 yield return Choose(choice, "Anteni temizlemesi için kimi çatıya gönderiyorsun?", residents.Select(Name).ToArray());
                 roofVictim = residents[Mathf.Clamp(choice.Index, 0, residents.Count - 1)];
-                yield return NpcSay(roofVictim, "duty.accept");
-                if (Cast != null) Cast.Hide(roofVictim);
-                yield return Wait(6f);
-                // Overhead: a scream, cut off. Then only the wind.
-                if (Scares != null) Scares.SoundAtAnchor(ScareSound.Scream, "roof", 1f);
-                yield return Wait(2.5f);
-                if (Scares != null) yield return Scares.Hit(0.7f);
-                yield return Think("day9.roofScream");
-                World.MarkDead(roofVictim, false);
+                // Up to the antenna; a scream; blood on the roof and someone going over the edge.
+                Director.StartCoroutine(RoofFindings(roofVictim));
+                yield return RoofDuty(roofVictim);
             }
 
             yield return DoorVisitsDue();

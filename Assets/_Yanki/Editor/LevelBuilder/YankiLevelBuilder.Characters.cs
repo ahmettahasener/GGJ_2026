@@ -29,9 +29,12 @@ namespace Yanki.EditorTools
             ("Walt", "Delivery_Male_01", false, 1.74f),   // 61
             ("Claire", "Female_Adult_04", true, 1.68f),   // 34
             ("Benny", "Construction_Male_02", false, 1.82f), // 44, trucker
-            ("Agnes", "Female_Adult_06", true, 1.59f),    // 74
+            ("Agnes", "Female_Adult_14", true, 1.59f),    // 74
             // Lyle, the technician: a pale, too-calm face that keeps smiling and staring.
             ("Lyle", "Male_Adult_11", false, 1.84f),
+            // The big man at the door on day 3: tall, broad, heavy, and smiling. The facial
+            // export (blendshapes) so the smile can go out of his face while he forces the door.
+            ("BigMan", "Gardener_Male_01", false, 1.97f),
             ("Marta", "Female_Adult_01", true, 1.70f),    // 29, ski patrol
             ("Hank", "Male_Adult_05", false, 1.83f),      // 57, trapper
             ("Irene", "Female_Adult_09", true, 1.66f),    // 46, schoolteacher
@@ -62,7 +65,8 @@ namespace Yanki.EditorTools
 
             foreach ((string id, string avatar, bool female, float height) in Cast)
             {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RocketboxImport.Root}/Avatars/{avatar}/{avatar}.fbx");
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RocketboxImport.Root}/Avatars/{avatar}/{avatar}.fbx")
+                            ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{RocketboxImport.Root}/Avatars/{avatar}/{avatar}_facial.fbx");
                 if (model == null) continue;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
                 PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
@@ -82,7 +86,7 @@ namespace Yanki.EditorTools
                 var stepSource = go.AddComponent<AudioSource>();
                 stepSource.playOnAwake = false;
                 stepSource.spatialBlend = 1f;
-                go.AddComponent<FootstepAudio>().Configure(WoodStepClip(), 0.85f);
+                go.AddComponent<FootstepAudio>().Configure(WoodStepClip(), 0.85f, WoodStepClips(), BoardCreakClips());
                 go.transform.localScale = Vector3.one * (height / Mathf.Max(0.5f, ModelHeight(go)));
                 var capsule = go.AddComponent<CapsuleCollider>();
                 capsule.center = new Vector3(0f, 0.9f, 0f);
@@ -91,7 +95,8 @@ namespace Yanki.EditorTools
                 AddWinterClothes(go, id);
                 // Lyle wears one expression all the time: a wide, closed-lip smile.
                 if (id == "Lyle") FixedSmile(go);
-                go.AddComponent<LookAtPlayer>().Configure(id == "Lyle");
+                if (id == "BigMan") MakeBig(go);
+                go.AddComponent<LookAtPlayer>().Configure(id == "Lyle" || id == "BigMan");
                 string path = $"{CharacterFolder}/NPC_{id}.prefab";
                 PrefabUtility.SaveAsPrefabAsset(go, path);
                 Object.DestroyImmediate(go);
@@ -99,6 +104,51 @@ namespace Yanki.EditorTools
                 characterPrefabs[id] = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (characterPrefabs[id].GetComponent<Animator>().runtimeAnimatorController == null)
                     Debug.LogError("[Yanki] " + path + " lost its animator controller");
+            }
+        }
+
+        /// <summary>
+        /// The big man: a heavier trunk and thicker limbs (bone scale, which humanoid clips leave
+        /// alone), the head kept to a normal size, and a wide, fixed, wrong smile from the face
+        /// blendshapes. Not a monster: just too big, and too pleased to see you.
+        /// </summary>
+        private static void MakeBig(GameObject go)
+        {
+            var animator = go.GetComponent<Animator>();
+            if (animator == null || !animator.isHuman) return;
+            void Scale(HumanBodyBones bone, float s)
+            {
+                Transform t = animator.GetBoneTransform(bone);
+                if (t != null) t.localScale = Vector3.one * s;
+            }
+            // Belly and chest wider (each scales everything above it, so the head is scaled back).
+            Scale(HumanBodyBones.Spine, 1.12f);
+            Scale(HumanBodyBones.Chest, 1.07f);
+            Scale(HumanBodyBones.Neck, 1f / (1.12f * 1.07f) * 1.04f);
+            Scale(HumanBodyBones.LeftUpperLeg, 1.1f);
+            Scale(HumanBodyBones.RightUpperLeg, 1.1f);
+            SetFace(go, Smile);
+        }
+
+        /// <summary>Blendshape weights (0-100) for the big man's smile.</summary>
+        public static readonly (string shape, float weight)[] Smile =
+        {
+            // Rocketbox deltas are small: weights above 100 are deliberate (overdrive, not clamped).
+            ("AK_44_MouthSmileLeft", 150f), ("AK_45_MouthSmileRight", 150f), ("AU_12_LipCornerPuller", 70f),
+            ("AU_06_CheekRaiser", 60f), ("AK_21_EyeWideLeft", 70f), ("AK_22_EyeWideRight", 70f),
+        };
+
+        private static void SetFace(GameObject go, (string shape, float weight)[] face)
+        {
+            foreach (SkinnedMeshRenderer smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                Mesh mesh = smr.sharedMesh;
+                if (mesh == null || mesh.blendShapeCount == 0) continue;
+                foreach ((string shape, float weight) in face)
+                {
+                    int index = mesh.GetBlendShapeIndex("blendShape1." + shape);
+                    if (index >= 0) smr.SetBlendShapeWeight(index, weight);
+                }
             }
         }
 
@@ -158,6 +208,30 @@ namespace Yanki.EditorTools
 
         private static AudioClip WoodStepClip() =>
             AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/tahtada ayak sesi.ogg");
+
+        /// <summary>Single steps cut from a CC0 recording of someone walking on a wooden floor (ThirdParty/WoodAudio).</summary>
+        private static AudioClip[] WoodStepClips()
+        {
+            var clips = new List<AudioClip>();
+            for (int i = 1; i <= 7; i++)
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Yanki/ThirdParty/WoodAudio/Steps/wood_step_{i:00}.wav");
+                if (clip != null) clips.Add(clip);
+            }
+            return clips.ToArray();
+        }
+
+        /// <summary>Recorded wooden squeaks (CC0) for boards giving under the weight.</summary>
+        private static AudioClip[] BoardCreakClips()
+        {
+            var clips = new List<AudioClip>();
+            foreach (string file in new[] { "wood_squeak_01.ogg", "wood_squeak_02.ogg", "wood_misc_03.ogg", "wood_misc_04.ogg" })
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Yanki/ThirdParty/WoodAudio/" + file);
+                if (clip != null) clips.Add(clip);
+            }
+            return clips.ToArray();
+        }
 
         /// <summary>Top of the skinned meshes above the root (bind pose), in the model's own scale.</summary>
         private static float ModelHeight(GameObject go)

@@ -140,6 +140,16 @@
     }
   ],
   "lines": {
+    "story.1.echo": [
+      "Babam Zakopane'de dağ rehberiydi. 'Dağ seni öldürmek ister' derdi. 'Sadece sabırlıdır.'"
+    ],
+    "story.2.echo": [
+      "Jonas'la üç kış çalıştık. Kahvesine şeker koyardı. Bir kere sordum neden diye. 'Kar acı' dedi."
+    ],
+    "story.3.echo": [
+      "Çığdan sonra telsizden Jonas'ın sesi geldi. 'Marta, buradayım.' Gittim. Onu buldum.",
+      "[Uzun bir sessizlik.] Buldum mu dedim? Bulamadım. Sadece izler vardı. Kimin izleri olduğunu bilmiyorum."
+    ],
     "radio.call": [
       "Kule, kule, burası Summit Lake devriyesi, Marta Kowal. Çığ düştü. Ekip arkadaşım kayıp, ben... ben iniyorum.",
       "Ağaç sınırının altındayım. Kırmızı ışığınızı görüyorum. Lütfen, bir saat daha yürüyebilirim, iki saat yürüyemem."
