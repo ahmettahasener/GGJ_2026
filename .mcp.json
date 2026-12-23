@@ -9,6 +9,17 @@
         "--transport",
         "stdio"
       ]
+    },
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.11",
+        "mcp-for-blender==2.7.0"
+      ],
+      "env": {
+        "DISABLE_TELEMETRY": "true"
+      }
     }
   }
 }
