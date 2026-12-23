@@ -174,71 +174,33 @@ namespace Yanki.EditorTools
         }
 
         /// <summary>Stove: a hinged door on the side facing the room, logs inside, the fire light and crackle.</summary>
-        private static void StoveChore(GameObject body, Transform parent, Light fire, GameObject glow)
+        private static void StoveChore(GameObject body, Transform parent, Light fire)
         {
-            Bounds b = RendererBounds(body);
-            // The old flat glow plate floated on the curve of the barrel: replaced by a firebox front.
-            if (glow != null) Object.DestroyImmediate(glow);
-            float gf = GroundFloor;
-            float barrel = b.max.x;
-            // A cast-iron firebox front bolted through the barrel wall: a deep frame (its back sunk
-            // into the barrel past the curve, so the two read as one piece) round a real opening.
-            const float z0 = -0.43f, z1 = -0.07f, y0 = 0.26f, y1 = 0.56f, bar = 0.045f, proud = 0.045f;
-            float back = barrel - 0.08f, front = barrel + proud;
-            Transform mouth = Group("FireboxFront", parent);
-            Box("FrameBottom", mouth, new Vector3(back, gf + y0, z0), new Vector3(front, gf + y0 + bar, z1), matIron, false);
-            Box("FrameTop", mouth, new Vector3(back, gf + y1 - bar, z0), new Vector3(front, gf + y1, z1), matIron, false);
-            Box("FrameLeft", mouth, new Vector3(back, gf + y0 + bar, z0), new Vector3(front, gf + y1 - bar, z0 + bar), matIron, false);
-            Box("FrameRight", mouth, new Vector3(back, gf + y0 + bar, z1 - bar), new Vector3(front, gf + y1 - bar, z1), matIron, false);
-            Box("Lip", mouth, new Vector3(front, gf + y0 - 0.012f, z0 - 0.012f), new Vector3(front + 0.006f, gf + y0 + 0.004f, z1 + 0.012f), matIron, false);
-            // Inside: soot-black back wall, the glow of the fire on it, a bed of coals.
-            Box("Soot", mouth, new Vector3(barrel + 0.001f, gf + y0 + bar, z0 + bar), new Vector3(barrel + 0.004f, gf + y1 - bar, z1 - bar), matMetalDark, false);
-            GameObject glowWall = Box("Glow", mouth, new Vector3(barrel + 0.0045f, gf + y0 + bar, z0 + bar), new Vector3(barrel + 0.0065f, gf + y1 - bar, z1 - bar),
-                Emissive("M_StoveFirebox", new Color(0.07f, 0.025f, 0.012f), new Color(0.75f, 0.2f, 0.04f)), false);
-            Material coalsMat = Emissive("M_StoveCoals", new Color(0.18f, 0.05f, 0.02f), new Color(1.6f, 0.32f, 0.06f));
-            Box("Coals", mouth, new Vector3(barrel + 0.007f, gf + y0 + bar, z0 + bar), new Vector3(front - 0.004f, gf + y0 + bar + 0.018f, z1 - bar), coalsMat, false);
+            // The model's parts: the door on its own hinge, an ash bed that never quite goes out, the logs.
+            Transform s = body.transform;
+            Transform hinge = Part(body, "StoveDoor");
+            GameObject logs = Part(body, "FireLogs").gameObject;
+            var solid = body.AddComponent<BoxCollider>();
+            solid.center = new Vector3(0f, 0.425f, 0f);
+            solid.size = new Vector3(0.8f, 0.85f, 0.52f);
+            // The door stands proud of that box, so it can be aimed at open or shut.
+            var plate = hinge.gameObject.AddComponent<BoxCollider>();
+            plate.center = new Vector3(plate.center.x, plate.center.y, 0.03f);
+            plate.size = new Vector3(plate.size.x, plate.size.y, 0.06f);
 
-            float face = front;
-            var hinge = new GameObject("StoveDoorHinge").transform;
-            hinge.SetParent(parent, false);
-            hinge.position = new Vector3(face, gf + y0 + 0.02f, z0 + 0.02f);
-            float w = (z1 - z0) - 0.04f, h = (y1 - y0) - 0.04f;
-            // Door plate in local space, swinging around the hinge's vertical axis: a cast-iron frame
-            // round a smoked mica window, so the fire still shows when the door is shut.
-            Material mica = SaveMaterial("M_StoveMica", Shader.Find("Yanki/Glass"), m =>
-            {
-                // Smoked amber all over: the frost and rim colours match the tint, because the
-                // pane's world-space UVs would otherwise read as "edge" and frost it white.
-                var smoked = new Color(0.22f, 0.1f, 0.04f, 0.38f);
-                m.SetColor("_Tint", smoked);
-                m.SetColor("_FrostColor", smoked);
-                m.SetColor("_RimColor", new Color(0.12f, 0.06f, 0.03f, 0.6f));
-                m.SetFloat("_FrostHeight", 0f);
-                m.SetFloat("_Frosted", 0f);
-            });
-            LBox("DoorBottom", hinge, new Vector3(0f, 0f, 0f), new Vector3(0.015f, 0.05f, w), matIron);
-            LBox("DoorTop", hinge, new Vector3(0f, h - 0.05f, 0f), new Vector3(0.015f, h, w), matIron);
-            LBox("DoorLeft", hinge, new Vector3(0f, 0.05f, 0f), new Vector3(0.015f, h - 0.05f, 0.05f), matIron);
-            LBox("DoorRight", hinge, new Vector3(0f, 0.05f, w - 0.05f), new Vector3(0.015f, h - 0.05f, w), matIron);
-            LBox("DoorMica", hinge, new Vector3(0.006f, 0.05f, 0.05f), new Vector3(0.009f, h - 0.05f, w - 0.05f), mica);
-            LBox("Rivets", hinge, new Vector3(0.015f, h - 0.035f, 0.02f), new Vector3(0.019f, h - 0.025f, w - 0.02f), matIron);
-            LBox("StoveDoorHandle", hinge, new Vector3(0.015f, h * 0.45f, w - 0.045f), new Vector3(0.045f, h * 0.55f, w - 0.02f), matChrome);
-
-            // Two split logs on the coals, burning (what the player lays in on the chore).
-            var logs = new GameObject("FireLogs");
-            logs.transform.SetParent(parent, false);
-            float logX = barrel + 0.022f;
-            Cylinder("FireLog", logs.transform, new Vector3(logX, gf + y0 + bar + 0.03f, z0 + bar + 0.01f), 0.016f, (z1 - z0) - 2f * bar - 0.02f, 6, matLog, Quaternion.Euler(90f, 0f, 0f));
-            Cylinder("FireLog", logs.transform, new Vector3(logX - 0.004f, gf + y0 + bar + 0.055f, z0 + bar + 0.04f), 0.013f, (z1 - z0) - 2f * bar - 0.08f, 6, matLog, Quaternion.Euler(90f, 0f, 0f));
+            // Fire on the brick at the back of the firebox.
+            GameObject glowWall = LBox("FireGlow", s, new Vector3(-0.26f, 0.29f, -0.184f), new Vector3(0.26f, 0.7f, -0.181f),
+                Emissive("M_StoveFirebox", new Color(0.012f, 0.006f, 0.004f), new Color(0.1f, 0.022f, 0.004f)));
+            Light inside = PointLight("FireInside", parent, s.TransformPoint(new Vector3(0f, 0.56f, 0.1f)), new Color(1f, 0.5f, 0.2f), 0.7f, 0.75f);
 
             // Fire on the logs, sparks, and (once out) a thin smoke off the coals.
-            Vector3 hearth = new Vector3(logX, gf + y0 + bar + 0.045f, (z0 + z1) * 0.5f);
+            Vector3 hearth = s.TransformPoint(new Vector3(0f, 0.4f, 0f));
             ParticleSystem flames = StoveParticles("Flames", parent, hearth, "cfxr fire blur fade hdr ab.mat", 1, 1);
             {
                 var main = flames.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.045f, 0.075f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.38f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.13f, 0.24f);
                 main.startRotation = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.62f, 0.25f, 0.9f), new Color(1f, 0.4f, 0.12f, 0.8f));
                 main.maxParticles = 80;
@@ -246,10 +208,11 @@ namespace Yanki.EditorTools
                 emission.rateOverTime = 45f;
                 var shape = flames.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(0.008f, (z1 - z0) - 2f * bar - 0.04f, 0.005f);
+                shape.scale = new Vector3(0.16f, 0.34f, 0.02f);
                 var size = flames.sizeOverLifetime;
                 size.enabled = true;
                 size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.25f));
+                flames.GetComponent<ParticleSystemRenderer>().sharedMaterial = FlameMaterial();
                 var color = flames.colorOverLifetime;
                 color.enabled = true;
                 var fade = new Gradient();
@@ -269,7 +232,7 @@ namespace Yanki.EditorTools
                 emission.rateOverTime = 7f;
                 var shape = embers.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(0.008f, (z1 - z0) - 2f * bar - 0.04f, 0.005f);
+                shape.scale = new Vector3(0.16f, 0.34f, 0.02f);
                 var noise = embers.noise;
                 noise.enabled = true;
                 noise.strength = 0.08f;
@@ -288,7 +251,7 @@ namespace Yanki.EditorTools
                 emission.rateOverTime = 4f;
                 var shape = smoke.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(0.008f, 0.16f, 0.005f);
+                shape.scale = new Vector3(0.14f, 0.3f, 0.02f);
                 var size = smoke.sizeOverLifetime;
                 size.enabled = true;
                 size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.6f));
@@ -307,17 +270,45 @@ namespace Yanki.EditorTools
             }
 
             AudioSource crackle = ChoreSource(body, 12f);
-            // Far enough out that the barrel above the door is not blasted orange by it.
-            fire.transform.position = new Vector3(face + 0.55f, gf + 0.32f, (z0 + z1) * 0.5f);
+            // Far enough out that the front above the door is not blasted orange by it.
+            fire.transform.position = s.TransformPoint(new Vector3(0f, 0.42f, 0.85f));
             fire.intensity = 2.6f;
             fire.range = 7.5f;
             fire.shadows = LightShadows.Soft;
             var mechanism = body.AddComponent<StoveMechanism>();
             mechanism.Configure("stove", ChoreSource(body), crackle, hinge, logs, fire, glowWall.GetComponent<Renderer>());
-            mechanism.ConfigureEffects(flames, embers, smoke);
+            mechanism.ConfigureEffects(flames, embers, smoke, inside);
+            hinge.gameObject.AddComponent<StoveDoorHandle>().Configure(mechanism);
         }
 
         /// <summary>A small particle system for the stove (emits upwards; plays by script).</summary>
+        /// <summary>A tongue of flame, added to what is behind it. The pack's fire comes out dull green this small and close.</summary>
+        private static Material FlameMaterial()
+        {
+            Texture2D tongue = SaveTexture("T_Flame", 64, (x, y) =>
+            {
+                float v = (y + 0.5f) / 64f, u = ((x + 0.5f) / 64f - 0.5f) * 2f;
+                u += Mathf.Sin(v * 5.5f) * 0.14f * v;
+                float width = 0.62f * Mathf.Pow(Mathf.Max(0f, 1f - v), 0.75f) * Smooth(0f, 0.22f, v) + 0.001f;
+                float body = Mathf.Clamp01(1f - Mathf.Abs(u) / width);
+                float core = body * body * Mathf.Clamp01(1.25f - v);
+                return new Color(1f, 0.45f + 0.5f * core, 0.12f + 0.5f * core * core, Smooth(0f, 0.7f, body) * Smooth(1f, 0.75f, v));
+            }, true);
+            return SaveMaterial("M_StoveFlames", Shader.Find("Universal Render Pipeline/Particles/Unlit"), m =>
+            {
+                m.shaderKeywords = new[] { "_SURFACE_TYPE_TRANSPARENT" };
+                m.SetTexture("_BaseMap", tongue);
+                m.SetColor("_BaseColor", new Color(2.2f, 1.7f, 1.4f, 1f));
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 2f);
+                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.renderQueue = 3000;
+            });
+        }
+
         private static ParticleSystem StoveParticles(string name, Transform parent, Vector3 position, string material, int tilesX, int tilesY)
         {
             var go = new GameObject(name);
@@ -331,7 +322,13 @@ namespace Yanki.EditorTools
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/JMO Assets/Cartoon FX Remaster/CFXR Assets/Graphics/" + material);
+            // The pack's materials fade within a metre of any surface: inside a firebox that is all of the flame.
+            var pack = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/JMO Assets/Cartoon FX Remaster/CFXR Assets/Graphics/" + material);
+            renderer.sharedMaterial = pack == null ? null : SaveMaterial("M_Stove" + name, pack.shader, m =>
+            {
+                m.CopyPropertiesFromMaterial(pack);
+                m.DisableKeyword("_FADING_ON");
+            });
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.maxParticleSize = 0.3f;

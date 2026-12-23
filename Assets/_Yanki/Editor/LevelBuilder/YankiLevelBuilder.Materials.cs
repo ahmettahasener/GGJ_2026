@@ -269,12 +269,12 @@ namespace Yanki.EditorTools
         // ------------------------------------------------------------------ photo surfaces
 
         /// <summary>A texture from ThirdParty/SurfaceTextures, imported as a repeating colour map.</summary>
-        private static Texture2D SourceTexture(string file, bool readable = false)
+        private static Texture2D SourceTexture(string file)
         {
             string path = SurfaceTextureFolder + "/" + file;
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) return null;
             bool dirty = false;
-            if (importer.isReadable != readable) { importer.isReadable = readable; dirty = true; }
+            if (importer.isReadable) { importer.isReadable = false; dirty = true; }
             if (importer.wrapMode != TextureWrapMode.Repeat) { importer.wrapMode = TextureWrapMode.Repeat; dirty = true; }
             if (importer.maxTextureSize > 1024) { importer.maxTextureSize = 1024; dirty = true; }
             if (dirty) importer.SaveAndReimport();
@@ -288,8 +288,12 @@ namespace Yanki.EditorTools
         /// </summary>
         private static Texture2D BuildAgedWall()
         {
-            Texture2D plaster = SourceTexture("PaintedPlaster017_2K-JPG_Color.jpg", true);
-            if (plaster == null) return null;
+            // Read from the file: switching the import to readable and back cost two reimports each
+            // build and now and then came back unreadable, which stopped the build.
+            string source = SurfaceTextureFolder + "/PaintedPlaster017_2K-JPG_Color.jpg";
+            if (!System.IO.File.Exists(source)) return null;
+            var plaster = new Texture2D(2, 2) { wrapMode = TextureWrapMode.Repeat };
+            plaster.LoadImage(System.IO.File.ReadAllBytes(source));
             const int size = 1024;
             // Average brightness, so the result sits round a known level whatever the photo is.
             float mean = 0f;
@@ -331,7 +335,8 @@ namespace Yanki.EditorTools
             }, false);
 
             // The photo does not need to stay readable (or in memory) at runtime.
-            SourceTexture("PaintedPlaster017_2K-JPG_Color.jpg", false);
+            Object.DestroyImmediate(plaster);
+            SourceTexture("PaintedPlaster017_2K-JPG_Color.jpg");
             return result;
         }
 

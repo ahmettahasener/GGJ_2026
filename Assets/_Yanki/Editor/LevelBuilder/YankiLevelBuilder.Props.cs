@@ -46,13 +46,11 @@ namespace Yanki.EditorTools
         private static GameObject IronBed(Transform parent, Vector3 centreBottom, bool alongZ)
         {
             float yaw = alongZ ? 0f : 90f;
-            GameObject bed = Prop("old_bed_frame", parent, centreBottom, yaw);
-            Transform t = bed.transform;
-            // Local frame (before yaw): 0.9 wide (x), 2.0 long (z), spring at ~0.47 m.
+            GameObject bed = Model("bed", parent, centreBottom, yaw, true);
             // Solid, so someone sitting on the edge is set on the mattress, not on the springs.
-            LocalBox("Mattress", t, new Vector3(-0.41f, 0.47f, -0.9f), new Vector3(0.41f, 0.62f, 0.9f), matFabricBeige).AddComponent<BoxCollider>();
-            LocalBox("Pillow", t, new Vector3(-0.32f, 0.62f, 0.5f), new Vector3(0.32f, 0.72f, 0.85f), matPaper);
-            LocalBox("Blanket", t, new Vector3(-0.43f, 0.6f, -0.92f), new Vector3(0.43f, 0.66f, 0.38f), matBlanket);
+            GameObject mattress = LocalBox("Mattress", bed.transform, new Vector3(-0.41f, 0.4f, -0.9f), new Vector3(0.41f, 0.64f, 0.9f), matFabricBeige);
+            mattress.AddComponent<BoxCollider>();
+            mattress.GetComponent<MeshRenderer>().enabled = false;
             return bed;
         }
 

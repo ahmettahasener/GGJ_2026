@@ -67,6 +67,7 @@ Material:
     - _SnowSharpness: 5
     - _SnowWorldScale: 3
     - _UseArm: 0
+    - _VertexTint: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _BloodCenter: {r: -0.4611149, g: -0.0010566497, b: 0.016387641, a: 0}

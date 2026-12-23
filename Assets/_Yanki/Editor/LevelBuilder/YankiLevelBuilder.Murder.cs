@@ -14,48 +14,35 @@ namespace Yanki.EditorTools
         // The wardrobe against the small room's south wall, its door facing into the room.
         private const float WardrobeX0 = -6.65f, WardrobeX1 = -5.35f, WardrobeZ0 = 0.68f, WardrobeZ1 = 1.3f, WardrobeH = 2.05f;
 
-        /// <summary>A tall old wardrobe with a real door (doorId "wardrobe").</summary>
+        /// <summary>A tall old wardrobe with real double doors (doorId "wardrobe").</summary>
         private static void Wardrobe(Transform parent)
         {
             Transform root = Group("Wardrobe", parent);
-            Material wood = Lit("M_WardrobeWood", new Color(0.36f, 0.24f, 0.16f), texDoorWood != null ? texDoorWood : texFloor, 1.1f, 0f);
-            Material trim = Lit("M_WardrobeTrim", new Color(0.2f, 0.13f, 0.09f), texDoorWood != null ? texDoorWood : texFloor, 1.6f, 0f);
             float gf = GroundFloor;
             float x0 = WardrobeX0, x1 = WardrobeX1, z0 = WardrobeZ0, z1 = WardrobeZ1, y0 = gf + 0.1f, y1 = gf + WardrobeH;
+            // Collision only: open at the front, so a body can stand in it and fall out.
             const float t = 0.025f;
-            // Carcass on four squat feet.
-            foreach (float fx in new[] { x0 + 0.06f, x1 - 0.06f })
-                foreach (float fz in new[] { z0 + 0.06f, z1 - 0.06f })
-                    Box("Foot", root, new Vector3(fx - 0.045f, gf, fz - 0.045f), new Vector3(fx + 0.045f, y0, fz + 0.045f), trim, false);
-            Box("Bottom", root, new Vector3(x0, y0, z0), new Vector3(x1, y0 + t, z1), wood);
-            Box("Back", root, new Vector3(x0, y0, z0), new Vector3(x1, y1, z0 + t), wood);
-            Box("SideW", root, new Vector3(x0, y0, z0), new Vector3(x0 + t, y1, z1), wood);
-            Box("SideE", root, new Vector3(x1 - t, y0, z0), new Vector3(x1, y1, z1), wood);
-            Box("Top", root, new Vector3(x0, y1 - t, z0), new Vector3(x1, y1, z1), wood);
-            // A cornice and a skirting band, so it reads as furniture and not a box.
-            Box("Cornice", root, new Vector3(x0 - 0.04f, y1, z0), new Vector3(x1 + 0.04f, y1 + 0.07f, z1 + 0.045f), trim);
-            Box("CorniceLip", root, new Vector3(x0 - 0.02f, y1 - 0.03f, z1), new Vector3(x1 + 0.02f, y1, z1 + 0.03f), trim, false);
-            Box("Skirt", root, new Vector3(x0 - 0.015f, y0, z1), new Vector3(x1 + 0.015f, y0 + 0.09f, z1 + 0.03f), trim, false);
-            // Inside: a rail, a coat or two, a hat box up top.
-            Cylinder("Rail", root, new Vector3(x0 + t, y1 - 0.28f, (z0 + z1) * 0.5f), 0.012f, x1 - x0 - 2f * t, 6, matIron, Quaternion.Euler(0f, 0f, -90f));
-            Box("Coat", root, new Vector3(x1 - 0.42f, y1 - 1.25f, z0 + 0.12f), new Vector3(x1 - 0.12f, y1 - 0.3f, z1 - 0.12f), matFabricGreen, false);
-            Box("HatBox", root, new Vector3(x0 + 0.1f, y1 - 0.25f, z0 + 0.08f), new Vector3(x0 + 0.45f, y1 - 0.05f, z0 + 0.4f), matRug, false);
+            Transform carcass = Group("WardrobeCarcass", root);
+            Box("Bottom", carcass, new Vector3(x0, y0, z0), new Vector3(x1, y0 + t, z1), matWoodDark);
+            Box("Back", carcass, new Vector3(x0, y0, z0), new Vector3(x1, y1, z0 + t), matWoodDark);
+            Box("SideW", carcass, new Vector3(x0, y0, z0), new Vector3(x0 + t, y1, z1), matWoodDark);
+            Box("SideE", carcass, new Vector3(x1 - t, y0, z0), new Vector3(x1, y1, z1), matWoodDark);
+            Box("Top", carcass, new Vector3(x0, y1 - t, z0), new Vector3(x1, y1 + 0.07f, z1), matWoodDark);
+            Unseen(carcass.gameObject);
+            GameObject model = Model("wardrobe", root, new Vector3((x0 + x1) * 0.5f, gf, (z0 + z1) * 0.5f));
 
             // The door: hinged on the west edge, swinging out into the room.
             var group = new GameObject("WardrobeDoor");
             group.transform.SetParent(root, false);
-            Transform hinge = new GameObject("Hinge").transform;
-            hinge.SetParent(group.transform, false);
-            hinge.position = new Vector3(x0, y0 + 0.005f, z1);
-            hinge.rotation = Quaternion.identity;
-            float w = x1 - x0, h = y1 - y0 - 0.012f;
-            GameObject leaf = LBox("Leaf", hinge, new Vector3(0.004f, 0f, 0f), new Vector3(w - 0.004f, h, 0.025f), wood);
+            // Two leaves: the Door turns the west one, the east one follows as its mirror image.
+            Transform hinge = Part(model, "DoorL");
+            Transform other = Part(model, "DoorR");
+            hinge.SetParent(group.transform, true);
+            other.SetParent(group.transform, true);
+            other.gameObject.AddComponent<PairedLeaf>().Configure(hinge);
+            GameObject leaf = hinge.gameObject;
             leaf.AddComponent<BoxCollider>();
-            // Two raised panels and a mirror-less frame, an iron key escutcheon.
-            LBox("PanelTop", hinge, new Vector3(0.12f, h * 0.52f, 0.025f), new Vector3(w - 0.12f, h - 0.14f, 0.04f), trim);
-            LBox("PanelLow", hinge, new Vector3(0.12f, 0.14f, 0.025f), new Vector3(w - 0.12f, h * 0.46f, 0.04f), trim);
-            LBox("Handle", hinge, new Vector3(w - 0.1f, h * 0.48f, 0.04f), new Vector3(w - 0.07f, h * 0.56f, 0.07f), matIron);
-            LBox("Keyhole", hinge, new Vector3(w - 0.11f, h * 0.44f, 0.04f), new Vector3(w - 0.06f, h * 0.465f, 0.05f), matBrass);
+            other.gameObject.AddComponent<BoxCollider>();
             var door = group.AddComponent<Door>();
             door.Configure("wardrobe", hinge, -105f, false, false, Vector3.back);
             var source = leaf.AddComponent<AudioSource>();

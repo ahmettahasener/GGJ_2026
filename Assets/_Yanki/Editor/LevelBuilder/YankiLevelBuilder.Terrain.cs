@@ -95,6 +95,8 @@ namespace Yanki.EditorTools
             {
                 for (int j = 0; j < nz - 1; j++)
                 {
+                    // Open over the basement: lowered ground still sloped up into the room along its walls.
+                    if (OverBasement((gridX[i] + gridX[i + 1]) * 0.5f, (gridZ[j] + gridZ[j + 1]) * 0.5f)) continue;
                     int a = i * nz + j, b = i * nz + j + 1, c = (i + 1) * nz + j + 1, d = (i + 1) * nz + j;
                     triangles.Add(a); triangles.Add(b); triangles.Add(c);
                     triangles.Add(a); triangles.Add(c); triangles.Add(d);
@@ -172,6 +174,9 @@ namespace Yanki.EditorTools
                 {
                     float x = origin.x + i * cell;
                     float h = FinalHeight(x, z, out float road);
+                    // Under the yard mesh: the hole below only opens the collider (the snow shader does not
+                    // cut it), so the land is sunk out of sight. It used to show in the generator room.
+                    if (Mathf.Abs(x - InnerCenter.x) < InnerHalf - 4f && Mathf.Abs(z - InnerCenter.y) < InnerHalf - 4f) h -= 6f;
                     heights[j, i] = Mathf.Clamp01((h - TerrainBaseY) / TerrainHeightRange);
                 }
             }
@@ -472,9 +477,11 @@ namespace Yanki.EditorTools
             h += (Mathf.PerlinNoise(x * 0.35f, z * 0.35f) - 0.5f) * 0.08f * Smooth(6f, 14f, yard);
 
             // Pit under the basement so the ground never shows inside it.
-            if (x > -8f && x < 3f && z > -0.5f && z < 6f) h = -1.6f;
+            if (OverBasement(x, z)) h = -1.6f;
             return h;
         }
+
+        private static bool OverBasement(float x, float z) => x > -8f && x < 3f && z > -0.5f && z < 6f;
 
         /// <summary>Packed snow from the parking spot to the entrance steps, the woodpile and the outhouse.</summary>
         private static float YardPathMask(float x, float z)

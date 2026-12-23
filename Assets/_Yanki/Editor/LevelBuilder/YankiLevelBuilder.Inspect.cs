@@ -377,8 +377,11 @@ namespace Yanki.EditorTools
                 m.SetFloat("_Roughness", 0.85f);
             });
             // Picture window in the upper part of the card (top of the photo towards local +z).
-            GameObject image = LocalBox("Picture", root.transform, new Vector3(-0.047f, 0.0015f, -0.02f), new Vector3(0.047f, 0.0019f, 0.0535f), photoMat);
-            image.GetComponent<MeshFilter>().sharedMesh = FlatQuad();
+            // Not a ProBuilder box with its mesh swapped: that turns back into the box on reload.
+            var image = new GameObject("Picture");
+            image.transform.SetParent(root.transform, false);
+            image.AddComponent<MeshFilter>().sharedMesh = FlatQuad();
+            image.AddComponent<MeshRenderer>().sharedMaterial = photoMat;
             image.transform.localPosition = new Vector3(0f, 0.0018f, 0.0168f);
             image.transform.localScale = new Vector3(0.094f, 1f, 0.0735f);
             TextMeshPro ink = Handwriting(root.transform, caption, new Vector2(cw, 0.045f), 0.002f);

@@ -25,6 +25,8 @@ Shader "Yanki/PropLit"
         [Toggle(_ALPHATEST_ON)] _AlphaClip("Alpha Clip", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
 
+        _VertexTint("Vertex Colour (baked occlusion)", Range(0,1)) = 0
+
         [Header(Snow)]
         _SnowAmount("Snow Amount", Range(0,1)) = 0
         _SnowColor("Snow Color", Color) = (0.86,0.89,0.94,1)
@@ -68,6 +70,7 @@ Shader "Yanki/PropLit"
             float _BloodRadius;
             float _BloodScale;
             half4 _EmissionColor;
+            half _VertexTint;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);    SAMPLER(sampler_BaseMap);
@@ -129,6 +132,7 @@ Shader "Yanki/PropLit"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -141,6 +145,7 @@ Shader "Yanki/PropLit"
                 float4 tangentWS : TEXCOORD3;
                 float3 positionOS : TEXCOORD4;
                 half fogFactor : TEXCOORD5;
+                half shade : TEXCOORD6;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -160,6 +165,7 @@ Shader "Yanki/PropLit"
                 output.tangentWS = float4(n.tangentWS, input.tangentOS.w * GetOddNegativeScale());
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.fogFactor = ComputeFogFactor(p.positionCS.z);
+                output.shade = lerp(1.0, input.color.r, _VertexTint);
                 return output;
             }
 
@@ -191,6 +197,8 @@ Shader "Yanki/PropLit"
                 roughness = saturate(roughness * _Roughness);
                 metallic = saturate(metallic * _Metallic);
                 occlusion = lerp(1.0, occlusion, _OcclusionStrength);
+
+                albedo.rgb *= input.shade;
 
                 // Snow on what faces up.
                 half coverage = saturate(_SnowAmount * _YankiSnowCoverage);

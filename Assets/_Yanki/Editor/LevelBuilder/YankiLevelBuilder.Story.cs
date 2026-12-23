@@ -252,8 +252,8 @@ namespace Yanki.EditorTools
             const float gf = GroundFloor;
             cast.AddSpot("door", Spot(spots, "door", new Vector3(EntranceX, gf, -7.0f), 0f));
             cast.AddSpot("door2", Spot(spots, "door2", new Vector3(EntranceX + 0.75f, gf, -7.2f), -15f));
-            cast.AddSpot("guest0", Spot(spots, "guest0", new Vector3(-5.8f, gf, -1.0f), -52f), true);
-            cast.AddSpot("guest1", Spot(spots, "guest1", new Vector3(-6.3f, gf, -2.5f), -12f), true);
+            cast.AddSpot("guest0", Spot(spots, "guest0", new Vector3(-5.1f, gf, -1.75f), -58f), true);
+            cast.AddSpot("guest1", Spot(spots, "guest1", new Vector3(-6.5f, gf, -2.8f), -8f), true);
             cast.AddSpot("guest2", Spot(spots, "guest2", new Vector3(-6.8f, gf, -5.25f), 0f), true);
             cast.AddSpot("guest3", Spot(spots, "guest3", new Vector3(-5.9f, gf, -5.25f), 0f), true);
             cast.AddSpot("guest4", Spot(spots, "guest4", new Vector3(-3.4f, gf, -5.3f), 0f), true);

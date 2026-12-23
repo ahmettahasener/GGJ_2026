@@ -22,9 +22,12 @@ namespace Yanki.World
         [SerializeField] private ParticleSystem flames;
         [SerializeField] private ParticleSystem embers;
         [SerializeField] private ParticleSystem smoke;
+        [SerializeField] private Light insideLight;
+        [SerializeField] private float insideIntensity = 0.7f;
 
         private Quaternion doorClosed;
         private bool lit = true;
+        private bool open;
         private static AudioClip crackleClip, matchClip;
 
         private void Awake()
@@ -49,16 +52,48 @@ namespace Yanki.World
             if (lit && step == 0 && !busy && Game.Tasks != null && Game.Tasks.HasTaskForTarget(targetId)) SetLit(false, true);
         }
 
-        public override string Prompt => step == 0 ? "Soba kapağını aç" : step == 1 ? "Odunları yerleştir" : "Kibriti çak";
+        private static readonly Quaternion Swing = Quaternion.Euler(0f, 105f, 0f);
+
+        private bool ChoreDue => Game.Tasks != null && Game.Tasks.HasTaskForTarget(targetId);
+
+        /// <summary>The door in the player's hand: the chore's next step while there is one, else just open and shut.</summary>
+        public bool HandFree => !busy;
+        public string HandPrompt => ChoreDue ? Prompt : open ? "Soba kapağını kapat" : "Soba kapağını aç";
+
+        public void UseByHand()
+        {
+            if (busy) return;
+            if (ChoreDue) Interact();
+            else StartCoroutine(ByHand());
+        }
+
+        private IEnumerator ByHand()
+        {
+            busy = true;
+            yield return MoveDoor(!open);
+            busy = false;
+        }
+
+        private IEnumerator MoveDoor(bool opening)
+        {
+            Play(SynthClips.Click(), 0.7f, opening ? 0.55f : 0.5f);
+            open = opening;
+            yield return Rotate(stoveDoor, opening ? doorClosed * Swing : doorClosed, 0.6f);
+        }
+
+        public override string Prompt => step == 0 && !open ? "Soba kapağını aç" : step <= 1 ? "Odunları yerleştir" : "Kibriti çak";
 
         protected override IEnumerator DoStep(int index)
         {
             if (index == 0)
             {
-                Play(SynthClips.Click(), 0.7f, 0.55f);
-                yield return Rotate(stoveDoor, doorClosed * Quaternion.Euler(0f, -100f, 0f), 0.5f);
-                step = 1;
-                yield break;
+                if (!open)
+                {
+                    yield return MoveDoor(true);
+                    step = 1;
+                    yield break;
+                }
+                index = 1; // already standing open (the player had a look): straight on to the logs
             }
             if (index == 1)
             {
@@ -80,8 +115,7 @@ namespace Yanki.World
                 yield return null;
             }
             SetFire(1f);
-            yield return Rotate(stoveDoor, doorClosed, 0.5f);
-            Play(SynthClips.Click(), 0.8f, 0.5f);
+            yield return MoveDoor(false);
             step = 0;
             Report();
         }
@@ -106,6 +140,11 @@ namespace Yanki.World
                 fireLight.intensity = litIntensity * amount;
                 var flicker = fireLight.GetComponent<LightFlicker>();
                 if (flicker != null) flicker.enabled = amount > 0.5f;
+            }
+            if (insideLight != null)
+            {
+                insideLight.enabled = amount > 0.01f;
+                insideLight.intensity = insideIntensity * amount;
             }
             if (glow != null) glow.enabled = amount > 0.05f;
             if (crackleSource != null) crackleSource.SetVolume(0.55f * amount);
@@ -136,11 +175,13 @@ namespace Yanki.World
             glow = glowQuad;
         }
 
-        public void ConfigureEffects(ParticleSystem flameParticles, ParticleSystem emberParticles, ParticleSystem smokeParticles)
+        public void ConfigureEffects(ParticleSystem flameParticles, ParticleSystem emberParticles, ParticleSystem smokeParticles, Light inside)
         {
             flames = flameParticles;
             embers = emberParticles;
             smoke = smokeParticles;
+            insideLight = inside;
+            insideIntensity = inside.intensity;
         }
 #endif
     }

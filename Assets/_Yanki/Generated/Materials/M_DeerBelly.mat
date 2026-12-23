@@ -69,6 +69,7 @@ Material:
     - _UseArm: 0
     - _UseVertexColor: 0
     - _VertexSnap: 0
+    - _VertexTint: 0
     - _WindStrength: 0
     m_Colors:
     - _BaseColor: {r: 0.62, g: 0.55, b: 0.46, a: 1}

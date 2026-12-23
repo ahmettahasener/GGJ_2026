@@ -1,0 +1,487 @@
+{
+ "items": [
+  {
+   "name": "WoodVarnish",
+   "texture": "WoodVarnish",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "WoodDark",
+   "texture": "WoodVarnish",
+   "r": 0.5,
+   "g": 0.42,
+   "b": 0.38
+  },
+  {
+   "name": "WoodHoney",
+   "texture": "WoodVarnish",
+   "r": 1.35,
+   "g": 1.2,
+   "b": 1.0
+  },
+  {
+   "name": "WoodPine",
+   "texture": "WoodPine",
+   "r": 0.92,
+   "g": 0.9,
+   "b": 0.86
+  },
+  {
+   "name": "WoodCeiling",
+   "texture": "WoodPine",
+   "r": 0.62,
+   "g": 0.56,
+   "b": 0.5
+  },
+  {
+   "name": "WoodStair",
+   "texture": "WoodPine",
+   "r": 0.6,
+   "g": 0.5,
+   "b": 0.42
+  },
+  {
+   "name": "WoodOutdoor",
+   "texture": "WoodOutdoor",
+   "r": 0.9,
+   "g": 0.88,
+   "b": 0.85
+  },
+  {
+   "name": "WoodShingle",
+   "texture": "WoodOutdoor",
+   "r": 0.55,
+   "g": 0.5,
+   "b": 0.47
+  },
+  {
+   "name": "WoodFloor",
+   "texture": "WoodFloor",
+   "r": 0.92,
+   "g": 0.9,
+   "b": 0.88
+  },
+  {
+   "name": "PaintGreen",
+   "texture": "PaintGreen",
+   "r": 0.8,
+   "g": 0.84,
+   "b": 0.8
+  },
+  {
+   "name": "PaintCream",
+   "texture": "PaintCream",
+   "r": 0.86,
+   "g": 0.85,
+   "b": 0.82
+  },
+  {
+   "name": "PaintSiding",
+   "texture": "PaintSiding",
+   "r": 0.78,
+   "g": 0.74,
+   "b": 0.72
+  },
+  {
+   "name": "PaintBlue",
+   "texture": "PaintCream",
+   "r": 0.42,
+   "g": 0.5,
+   "b": 0.54
+  },
+  {
+   "name": "PaintBrown",
+   "texture": "PaintCream",
+   "r": 0.36,
+   "g": 0.26,
+   "b": 0.2
+  },
+  {
+   "name": "PlasterWarm",
+   "texture": "Plaster",
+   "r": 0.86,
+   "g": 0.74,
+   "b": 0.56
+  },
+  {
+   "name": "PlasterCool",
+   "texture": "Plaster",
+   "r": 0.6,
+   "g": 0.67,
+   "b": 0.7
+  },
+  {
+   "name": "PlasterPale",
+   "texture": "Plaster",
+   "r": 0.78,
+   "g": 0.78,
+   "b": 0.69
+  },
+  {
+   "name": "Concrete",
+   "texture": "Concrete",
+   "r": 0.9,
+   "g": 0.9,
+   "b": 0.88
+  },
+  {
+   "name": "ConcreteFloor",
+   "texture": "Concrete",
+   "r": 0.62,
+   "g": 0.61,
+   "b": 0.58
+  },
+  {
+   "name": "ConcretePaint",
+   "texture": "ConcretePaint",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "Foundation",
+   "texture": "Concrete",
+   "r": 0.75,
+   "g": 0.74,
+   "b": 0.72
+  },
+  {
+   "name": "Brick",
+   "texture": "Brick",
+   "r": 0.85,
+   "g": 0.8,
+   "b": 0.78
+  },
+  {
+   "name": "FireBrick",
+   "texture": "FireBrick",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "RoofFelt",
+   "texture": "RoofFelt",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "TileWall",
+   "texture": "TileWall",
+   "r": 0.95,
+   "g": 0.97,
+   "b": 0.93
+  },
+  {
+   "name": "TileFloor",
+   "texture": "TileFloor",
+   "r": 0.85,
+   "g": 0.85,
+   "b": 0.8
+  },
+  {
+   "name": "CastIron",
+   "texture": "CastIron",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "IronBlack",
+   "texture": "CastIron",
+   "r": 0.6,
+   "g": 0.6,
+   "b": 0.62
+  },
+  {
+   "name": "Steel",
+   "texture": "Steel",
+   "r": 0.85,
+   "g": 0.85,
+   "b": 0.86
+  },
+  {
+   "name": "Brass",
+   "texture": "Steel",
+   "r": 0.82,
+   "g": 0.6,
+   "b": 0.3
+  },
+  {
+   "name": "Copper",
+   "texture": "Steel",
+   "r": 0.72,
+   "g": 0.4,
+   "b": 0.26
+  },
+  {
+   "name": "Galvanized",
+   "texture": "Galvanized",
+   "r": 0.85,
+   "g": 0.87,
+   "b": 0.88
+  },
+  {
+   "name": "Rubber",
+   "texture": "CastIron",
+   "r": 0.45,
+   "g": 0.45,
+   "b": 0.45
+  },
+  {
+   "name": "MetalGrey",
+   "texture": "MetalPaint",
+   "r": 0.42,
+   "g": 0.45,
+   "b": 0.43
+  },
+  {
+   "name": "MetalGreen",
+   "texture": "MetalPaint",
+   "r": 0.24,
+   "g": 0.32,
+   "b": 0.26
+  },
+  {
+   "name": "MetalWhite",
+   "texture": "MetalPaint",
+   "r": 0.92,
+   "g": 0.92,
+   "b": 0.88
+  },
+  {
+   "name": "MetalBlack",
+   "texture": "MetalPaint",
+   "r": 0.1,
+   "g": 0.1,
+   "b": 0.105
+  },
+  {
+   "name": "MetalRed",
+   "texture": "MetalPaint",
+   "r": 0.58,
+   "g": 0.1,
+   "b": 0.075
+  },
+  {
+   "name": "MetalYellow",
+   "texture": "MetalPaint",
+   "r": 0.75,
+   "g": 0.52,
+   "b": 0.1
+  },
+  {
+   "name": "Enamel",
+   "texture": "Enamel",
+   "r": 0.95,
+   "g": 0.95,
+   "b": 0.92
+  },
+  {
+   "name": "EnamelBlue",
+   "texture": "Enamel",
+   "r": 0.2,
+   "g": 0.3,
+   "b": 0.42
+  },
+  {
+   "name": "Bakelite",
+   "texture": "Enamel",
+   "r": 0.07,
+   "g": 0.05,
+   "b": 0.045
+  },
+  {
+   "name": "Avocado",
+   "texture": "Enamel",
+   "r": 0.4,
+   "g": 0.43,
+   "b": 0.22
+  },
+  {
+   "name": "Tweed",
+   "texture": "FabricTweed",
+   "r": 0.9,
+   "g": 0.85,
+   "b": 0.8
+  },
+  {
+   "name": "TweedGreen",
+   "texture": "FabricTweed",
+   "r": 0.45,
+   "g": 0.58,
+   "b": 0.5
+  },
+  {
+   "name": "Plaid",
+   "texture": "FabricPlaid",
+   "r": 0.9,
+   "g": 0.9,
+   "b": 0.9
+  },
+  {
+   "name": "Linen",
+   "texture": "FabricLinen",
+   "r": 1,
+   "g": 1,
+   "b": 0.97
+  },
+  {
+   "name": "Canvas",
+   "texture": "FabricLinen",
+   "r": 0.36,
+   "g": 0.38,
+   "b": 0.27
+  },
+  {
+   "name": "CoatBrown",
+   "texture": "FabricLinen",
+   "r": 0.34,
+   "g": 0.25,
+   "b": 0.17
+  },
+  {
+   "name": "Curtain",
+   "texture": "FabricTweed",
+   "r": 0.75,
+   "g": 0.42,
+   "b": 0.3
+  },
+  {
+   "name": "Mattress",
+   "texture": "FabricLinen",
+   "r": 0.78,
+   "g": 0.76,
+   "b": 0.7
+  },
+  {
+   "name": "Leather",
+   "texture": "Leather",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "LeatherBlack",
+   "texture": "Leather",
+   "r": 0.35,
+   "g": 0.35,
+   "b": 0.36
+  },
+  {
+   "name": "Bark",
+   "texture": "Bark",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "LogEnd",
+   "texture": "LogEnd",
+   "r": 0.95,
+   "g": 0.92,
+   "b": 0.88
+  },
+  {
+   "name": "Wallpaper",
+   "texture": "Wallpaper",
+   "r": 0.85,
+   "g": 0.82,
+   "b": 0.76
+  },
+  {
+   "name": "Blanket",
+   "texture": "Blanket",
+   "r": 0.95,
+   "g": 0.95,
+   "b": 0.95
+  },
+  {
+   "name": "Rug",
+   "texture": "Rug",
+   "r": 0.9,
+   "g": 0.88,
+   "b": 0.86
+  },
+  {
+   "name": "RugRunner",
+   "texture": "Rug",
+   "r": 0.75,
+   "g": 0.7,
+   "b": 0.72
+  },
+  {
+   "name": "Pictures",
+   "texture": "Pictures",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "Equipment",
+   "texture": "Equipment",
+   "r": 1,
+   "g": 1,
+   "b": 1
+  },
+  {
+   "name": "Paper",
+   "texture": "Plaster",
+   "r": 1,
+   "g": 0.95,
+   "b": 0.8
+  },
+  {
+   "name": "Bone",
+   "texture": "Plaster",
+   "r": 0.95,
+   "g": 0.84,
+   "b": 0.62
+  },
+  {
+   "name": "Fur",
+   "texture": "Bark",
+   "r": 0.62,
+   "g": 0.5,
+   "b": 0.42
+  },
+  {
+   "name": "Glass",
+   "texture": "",
+   "r": 0.7,
+   "g": 0.8,
+   "b": 0.8
+  },
+  {
+   "name": "Mica",
+   "texture": "",
+   "r": 0.4,
+   "g": 0.2,
+   "b": 0.08
+  },
+  {
+   "name": "Bulb",
+   "texture": "",
+   "r": 1,
+   "g": 0.85,
+   "b": 0.6
+  },
+  {
+   "name": "Coals",
+   "texture": "",
+   "r": 0.9,
+   "g": 0.25,
+   "b": 0.05
+  },
+  {
+   "name": "ScreenDark",
+   "texture": "",
+   "r": 0.05,
+   "g": 0.07,
+   "b": 0.07
+  }
+ ]
+}

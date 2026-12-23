@@ -28,9 +28,9 @@ Material:
     - _FrostHeight: 0
     - _Frosted: 0
     m_Colors:
-    - _FrostColor: {r: 0.22, g: 0.1, b: 0.04, a: 0.38}
+    - _FrostColor: {r: 0.22, g: 0.1, b: 0.04, a: 0.3}
     - _FrostedColor: {r: 0.78, g: 0.82, b: 0.86, a: 0.72}
-    - _RimColor: {r: 0.12, g: 0.06, b: 0.03, a: 0.6}
-    - _Tint: {r: 0.22, g: 0.1, b: 0.04, a: 0.38}
+    - _RimColor: {r: 0.12, g: 0.06, b: 0.03, a: 0.5}
+    - _Tint: {r: 0.22, g: 0.1, b: 0.04, a: 0.3}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

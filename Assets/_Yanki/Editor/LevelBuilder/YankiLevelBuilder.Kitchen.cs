@@ -26,44 +26,37 @@ namespace Yanki.EditorTools
 
             // Counter along the south wall, between the nightstand and the door (x 4.85..5.95).
             const float cx0 = 4.85f, cx1 = 5.95f, cz0 = 6.12f, cz1 = 6.72f, top = 0.9f;
-            Box("CounterBase", k, new Vector3(cx0, gf, cz0), new Vector3(cx1, gf + top - 0.04f, cz1), matWoodDark);
-            Box("CounterTop", k, new Vector3(cx0 - 0.02f, gf + top - 0.04f, cz0), new Vector3(cx1 + 0.02f, gf + top, cz1 + 0.03f), matConcrete);
-            Box("Splash", k, new Vector3(cx0, gf + top, cz0), new Vector3(cx1, gf + top + 0.35f, cz0 + 0.02f), enamel, false);
-            for (int i = 0; i < 2; i++)
-                Box("CupboardDoor", k, new Vector3(cx0 + 0.04f + i * 0.54f, gf + 0.1f, cz1), new Vector3(cx0 + 0.5f + i * 0.54f, gf + top - 0.1f, cz1 + 0.015f), matWoodDark, false);
+            Unseen(Box("CounterBase", k, new Vector3(cx0, gf, cz0), new Vector3(cx1, gf + top, cz1), matWoodDark));
+            Model("kitchen", k, new Vector3((cx0 + cx1) * 0.5f, gf, (cz0 + cz1) * 0.5f));
 
             // Sink (sunk into the top) with a tap that runs.
             const float sx0 = 4.95f, sx1 = 5.35f;
-            Box("SinkRim", k, new Vector3(sx0, gf + top, cz0 + 0.1f), new Vector3(sx1, gf + top + 0.01f, cz1 - 0.06f), steel, false);
-            Box("SinkBasin", k, new Vector3(sx0 + 0.03f, gf + top - 0.15f, cz0 + 0.13f), new Vector3(sx1 - 0.03f, gf + top + 0.011f, cz1 - 0.09f), matMetalDark, false);
             Vector3 tapBase = new Vector3((sx0 + sx1) * 0.5f, gf + top, cz0 + 0.06f);
-            Cylinder("TapPost", k, tapBase, 0.015f, 0.22f, 8, steel, Quaternion.identity);
-            Beam("TapSpout", k, tapBase + Vector3.up * 0.2f, tapBase + new Vector3(0f, 0.2f, 0.14f), 0.025f, 0.025f, steel);
-            GameObject tapKnob = Cylinder("TapKnob", k, tapBase + new Vector3(0.06f, 0.12f, 0f), 0.022f, 0.03f, 8, matRedMetal, Quaternion.identity, true);
-            GameObject stream = Cylinder("WaterStream", k, tapBase + new Vector3(0f, 0.04f, 0.14f), 0.006f, 0.15f, 6, matGlassClear, Quaternion.identity);
+            GameObject tapKnob = Model("tapknob", k, tapBase + new Vector3(-0.07f, 0.052f, 0f), 0f, true);
+            GameObject stream = Cylinder("WaterStream", k, tapBase + new Vector3(0f, -0.16f, 0.14f), 0.006f, 0.36f, 6, matGlassClear, Quaternion.identity);
             stream.SetActive(false);
             tapKnob.AddComponent<SwitchableProp>().Configure("Musluğu aç", "Musluğu kapat", new[] { stream }, null, null, Vector3.zero,
                 ChoreSource(tapKnob, 8f), SwitchableProp.Hum.Water);
             // Dirty plates and a mug in the sink.
             for (int i = 0; i < 3; i++)
-                Cylinder("DirtyPlate", k, new Vector3(5.12f + i * 0.02f, gf + top - 0.14f + i * 0.012f, 6.42f), 0.1f, 0.01f, 12, enamel, Quaternion.Euler(8f * i, 0f, 4f));
-            Cylinder("Mug", k, new Vector3(5.25f, gf + top - 0.14f, 6.32f), 0.035f, 0.09f, 8, matFabricRed, Quaternion.identity);
+                Model("plate", k, new Vector3(5.12f + i * 0.015f, gf + top - 0.165f + i * 0.014f, 6.43f), i * 40f).transform.Rotate(5f * i, 0f, 3f);
+            Model("mug_red", k, new Vector3(5.27f, gf + top - 0.165f, 6.31f), 120f);
 
             // Two-ring cooktop, a knob for each ring, an empty pot.
-            Box("Cooktop", k, new Vector3(5.45f, gf + top, cz0 + 0.12f), new Vector3(5.9f, gf + top + 0.02f, cz1 - 0.05f), matMetalDark, false);
             for (int i = 0; i < 2; i++)
             {
                 float rx = 5.56f + i * 0.23f;
-                GameObject ringGlow = Cylinder("RingGlow", k, new Vector3(rx, gf + top + 0.021f, 6.42f), 0.075f, 0.004f, 12, matStoveGlow, Quaternion.identity);
+                GameObject ringGlow = Cylinder("RingGlow", k, new Vector3(rx, gf + top + 0.04f, 6.42f), 0.075f, 0.004f, 12, matStoveGlow, Quaternion.identity);
                 ringGlow.SetActive(false);
                 Light ringLight = PointLight("RingLight", k, new Vector3(rx, gf + top + 0.1f, 6.42f), new Color(1f, 0.35f, 0.1f), 0.25f, 0.8f);
                 ringLight.enabled = false;
-                GameObject knob = Cylinder("CookKnob", k, new Vector3(rx, gf + top - 0.08f, cz1 + 0.03f), 0.02f, 0.025f, 8, matMetalDark, Quaternion.Euler(90f, 0f, 0f), true);
+                GameObject knob = Model("hobknob", k, new Vector3(rx, gf + top - 0.09f, cz1), 0f, true);
                 knob.AddComponent<SwitchableProp>().Configure("Ocağı yak", "Ocağı kapat", new[] { ringGlow }, new[] { ringLight }, null, Vector3.zero,
                     ChoreSource(knob, 6f), SwitchableProp.Hum.Burner);
             }
-            Cylinder("Pot", k, new Vector3(5.56f, gf + top + 0.025f, 6.42f), 0.09f, 0.13f, 12, steel, Quaternion.identity);
-            Beam("PotHandle", k, new Vector3(5.56f, gf + top + 0.13f, 6.33f), new Vector3(5.56f, gf + top + 0.13f, 6.2f), 0.02f, 0.015f, matMetalDark);
+            Model("pot", k, new Vector3(5.56f, gf + top + 0.05f, 6.42f), 150f);
+            Model("kettle", k, new Vector3(5.79f, gf + top + 0.05f, 6.42f), 215f);
+            Model("cans", k, new Vector3(4.9f, gf + 2.075f, 6.27f), 20f);
 
             BuildFridge(k, enamel, mold);
         }
@@ -72,28 +65,25 @@ namespace Yanki.EditorTools
         {
             float gf = GroundFloor;
             const float fx0 = 7.15f, fx1 = 7.85f, fz0 = 6.15f, fz1 = 6.82f, h = 1.55f, wall = 0.04f;
-            // Carcass open at the front (+z towards the room... the fridge faces west, into the room).
-            Box("FridgeBack", k, new Vector3(fx1 - wall, gf, fz0), new Vector3(fx1, gf + h, fz1), enamel);
-            Box("FridgeSideS", k, new Vector3(fx0, gf, fz0), new Vector3(fx1, gf + h, fz0 + wall), enamel);
-            Box("FridgeSideN", k, new Vector3(fx0, gf, fz1 - wall), new Vector3(fx1, gf + h, fz1), enamel);
-            Box("FridgeTop", k, new Vector3(fx0, gf + h - wall, fz0), new Vector3(fx1, gf + h, fz1), enamel);
-            Box("FridgeBottom", k, new Vector3(fx0, gf, fz0), new Vector3(fx1, gf + 0.12f, fz1), enamel);
-            for (int s = 0; s < 3; s++)
-                Box("Shelf", k, new Vector3(fx0 + 0.04f, gf + 0.45f + s * 0.33f, fz0 + wall), new Vector3(fx1 - wall, gf + 0.46f + s * 0.33f, fz1 - wall), matGlassClear, false);
-
+            // Collision walls, open at the front: the clues inside can be aimed at. The look is modelled.
+            Transform carcass = Group("FridgeCarcass", k);
+            Box("FridgeBack", carcass, new Vector3(fx1 - wall, gf, fz0), new Vector3(fx1, gf + h, fz1), enamel);
+            Box("FridgeSideS", carcass, new Vector3(fx0, gf, fz0), new Vector3(fx1, gf + h, fz0 + wall), enamel);
+            Box("FridgeSideN", carcass, new Vector3(fx0, gf, fz1 - wall), new Vector3(fx1, gf + h, fz1), enamel);
+            Box("FridgeTop", carcass, new Vector3(fx0, gf + h - wall, fz0), new Vector3(fx1, gf + h, fz1), enamel);
+            Box("FridgeBottom", carcass, new Vector3(fx0, gf, fz0), new Vector3(fx1, gf + 0.12f, fz1), enamel);
+            Unseen(carcass.gameObject);
+            GameObject model = Model("fridge", k, new Vector3((fx0 + fx1) * 0.5f, gf, (fz0 + fz1) * 0.5f), -90f);
             // Door hinged on the north edge, swinging out into the room (clear of the room door).
-            var hinge = new GameObject("FridgeHinge").transform;
-            hinge.SetParent(k, false);
-            hinge.position = new Vector3(fx0 - 0.01f, gf + 0.02f, fz1);
-            LBox("FridgeDoor", hinge, new Vector3(-0.05f, 0f, fz0 - fz1), new Vector3(0f, h - 0.04f, 0f), enamel);
-            LBox("FridgeHandle", hinge, new Vector3(-0.09f, h * 0.45f, fz0 - fz1 + 0.05f), new Vector3(-0.05f, h * 0.7f, fz0 - fz1 + 0.08f), matChrome);
+            Transform hinge = Part(model, "FridgeDoor");
 
             Light inner = PointLight("FridgeLight", k, new Vector3(fx0 + 0.3f, gf + h - 0.15f, (fz0 + fz1) * 0.5f), new Color(0.85f, 0.95f, 1f), 0.6f, 1.6f);
             inner.enabled = false;
 
             // Contents: beer bottles, milk gone off, a moldy dish, and the clues.
             for (int i = 0; i < 4; i++)
-                Cylinder("Bottle", k, new Vector3(fx0 + 0.12f + i * 0.08f, gf + 0.46f, fz0 + 0.15f), 0.028f, 0.22f, 8, i == 3 ? matGlassClear : matCarGreen, Quaternion.identity);
+                Model("bottle", k, new Vector3(fx0 + 0.16f + i * 0.085f, gf + 0.455f, fz0 + 0.13f), 250f + i * 25f);
+            Model("jug", k, new Vector3(fx0 + 0.2f, gf + 0.785f, (fz0 + fz1) * 0.5f), 200f);
             Box("MilkCarton", k, new Vector3(fx0 + 0.1f, gf + 0.79f, fz1 - 0.2f), new Vector3(fx0 + 0.18f, gf + 1.0f, fz1 - 0.12f), matPaper);
             Cylinder("MoldyDish", k, new Vector3(fx0 + 0.35f, gf + 0.79f, fz0 + 0.25f), 0.11f, 0.05f, 10, enamel, Quaternion.identity);
             Cylinder("Mold", k, new Vector3(fx0 + 0.35f, gf + 0.84f, fz0 + 0.25f), 0.095f, 0.012f, 10, mold, Quaternion.identity);
@@ -110,15 +100,15 @@ namespace Yanki.EditorTools
                 "Kahve\nFasulye konservesi x6\nPil (büyük)\nKibrit\nTUZ — çok\n\n(Tuz neden? Hatırlamıyorum yazdığımı.)");
 
             AudioSource hum = ChoreSource(hinge.gameObject, 6f);
-            var fridgeDoor = hinge.Find("FridgeDoor").gameObject;
+            var fridgeDoor = hinge.gameObject;
             fridgeDoor.AddComponent<BoxCollider>();
             fridgeDoor.AddComponent<SwitchableProp>().Configure("Buzdolabını aç", "Buzdolabını kapat", null, new[] { inner }, hinge,
                 new Vector3(0f, 100f, 0f), hum, SwitchableProp.Hum.Fridge);
 
             // Microwave on top of the fridge: runs, lights up, dings, stops.
             float mt = gf + h;
-            GameObject micro = Box("Microwave", k, new Vector3(fx0 + 0.08f, mt, fz0 + 0.08f), new Vector3(fx1 - 0.08f, mt + 0.3f, fz1 - 0.1f), matMetalDark);
-            GameObject window = Box("MicroWindow", k, new Vector3(fx0 + 0.075f, mt + 0.06f, fz0 + 0.12f), new Vector3(fx0 + 0.08f, mt + 0.24f, fz1 - 0.28f), matGlass, false);
+            GameObject micro = Model("microwave", k, new Vector3((fx0 + fx1) * 0.5f, mt, (fz0 + fz1) * 0.5f), -90f, true);
+            micro.name = "Microwave";
             Light microLight = PointLight("MicroLight", k, new Vector3(fx0 + 0.25f, mt + 0.15f, (fz0 + fz1) * 0.5f), new Color(1f, 0.9f, 0.6f), 0.3f, 0.8f);
             microLight.enabled = false;
             micro.AddComponent<SwitchableProp>().Configure("Mikrodalgayı çalıştır", "Mikrodalgayı durdur", null, new[] { microLight }, null, Vector3.zero,
@@ -131,19 +121,14 @@ namespace Yanki.EditorTools
             Transform n = Group("Nightstand", root);
             float gf = GroundFloor;
             const float x0 = 4.25f, x1 = 4.7f, z0 = 6.15f, z1 = 6.58f, h = 0.55f;
-            Box("Body", n, new Vector3(x0, gf, z0), new Vector3(x1, gf + h, z1), matWoodDark);
-            Box("Drawer", n, new Vector3(x0 + 0.03f, gf + h - 0.18f, z1), new Vector3(x1 - 0.03f, gf + h - 0.04f, z1 + 0.015f), matWoodDark, false);
-            Box("Knob", n, new Vector3((x0 + x1) * 0.5f - 0.015f, gf + h - 0.12f, z1 + 0.015f), new Vector3((x0 + x1) * 0.5f + 0.015f, gf + h - 0.09f, z1 + 0.035f), matBrass, false);
+            Model("nightstand", n, new Vector3((x0 + x1) * 0.5f, gf, (z0 + z1) * 0.5f), 0f, true);
             float top = gf + h;
 
             // Twin-bell alarm clock.
             var clock = new GameObject("AlarmClock");
             clock.transform.SetParent(n, false);
-            clock.transform.SetPositionAndRotation(new Vector3(4.38f, top, 6.42f), Quaternion.Euler(0f, 150f, 0f));
-            Cylinder("Face", clock.transform, new Vector3(4.38f, top + 0.08f, 6.42f) + Quaternion.Euler(0f, 150f, 0f) * new Vector3(0f, 0f, -0.02f), 0.06f, 0.04f, 14, matRedMetal, Quaternion.Euler(0f, 150f, 0f) * Quaternion.Euler(90f, 0f, 0f));
-            for (int i = -1; i <= 1; i += 2)
-                Cylinder("Bell", clock.transform, new Vector3(4.38f, top + 0.14f, 6.42f) + Quaternion.Euler(0f, 150f, 0f) * new Vector3(i * 0.04f, 0f, 0f), 0.03f, 0.02f, 10, matBrass, Quaternion.identity);
-            Beam("LegL", clock.transform, new Vector3(4.36f, top, 6.42f), new Vector3(4.37f, top + 0.03f, 6.42f), 0.01f, 0.01f, matBrass);
+            clock.transform.SetPositionAndRotation(new Vector3(4.38f, top, 6.42f), Quaternion.Euler(0f, -30f, 0f));
+            Model("alarm_clock", clock.transform, clock.transform.position, -30f);
             var alarmSource = clock.AddComponent<AudioSource>();
             alarmSource.playOnAwake = false;
             alarmSource.spatialBlend = 0.6f;
@@ -156,9 +141,8 @@ namespace Yanki.EditorTools
                 "Komodindeki defter",
                 "Önceki operatörün uyku defteri. Her sayfada aynı saat.",
                 "03:12 — uyandım\n03:12 — uyandım\n03:12 — kapı\n03:12 — uyandım\n03:12 — yatağın yanında biri\n\nArtık saati kurmuyorum. O kuruyor.");
-            Cylinder("Glass", n, new Vector3(4.62f, top, 6.5f), 0.03f, 0.1f, 10, matGlassClear, Quaternion.identity);
-            Cylinder("WaterBottle", n, new Vector3(4.66f, top, 6.22f), 0.035f, 0.24f, 10, matGlassClear, Quaternion.identity);
-            Cylinder("BottleCap", n, new Vector3(4.66f, top + 0.24f, 6.22f), 0.016f, 0.02f, 8, matFabricRed, Quaternion.identity);
+            Model("glass", n, new Vector3(4.62f, top, 6.5f));
+            Model("glass_jug", n, new Vector3(4.63f, top, 6.2f), 160f).transform.localScale = Vector3.one * 0.9f;
         }
 
         private static GameObject Effectless(Transform parent, string name, Vector3 floorCentre, Vector3 size, Material mat, float yaw)
@@ -178,11 +162,8 @@ namespace Yanki.EditorTools
             var set = new GameObject("RadioSet");
             set.transform.SetParent(r, false);
             set.transform.SetPositionAndRotation(new Vector3(2.4f, y, 10.95f), Quaternion.Euler(0f, 90f, 0f));
-            LBox("Case", set.transform, new Vector3(-0.2f, 0f, -0.1f), new Vector3(0.2f, 0.22f, 0.1f), matWoodDark);
-            LBox("Grille", set.transform, new Vector3(-0.17f, 0.04f, 0.1f), new Vector3(0.02f, 0.18f, 0.105f), matFabricBeige);
-            LBox("Dial", set.transform, new Vector3(0.05f, 0.1f, 0.1f), new Vector3(0.17f, 0.17f, 0.106f), matBulb);
-            LBox("KnobL", set.transform, new Vector3(0.06f, 0.03f, 0.1f), new Vector3(0.09f, 0.06f, 0.12f), matBrass);
-            LBox("KnobR", set.transform, new Vector3(0.13f, 0.03f, 0.1f), new Vector3(0.16f, 0.06f, 0.12f), matBrass);
+            Model("table_radio", set.transform, set.transform.position, 90f);
+            LBox("Dial", set.transform, new Vector3(0.078f, 0.108f, 0.105f), new Vector3(0.138f, 0.112f, 0.107f), matBulb);
             var col = set.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.11f, 0f);
             col.size = new Vector3(0.4f, 0.22f, 0.2f);
@@ -214,7 +195,7 @@ namespace Yanki.EditorTools
                 "Madde 14: Operatör, kimliği doğrulanmamış hiçbir istasyona konum bildirmez.\n\n(Biri bu maddeyi kırmızıyla üç kez çizmiş.)");
 
             // Candle in a saucer on the work desk, with a small living flame light.
-            Cylinder("Saucer", d, new Vector3(7.6f, gf + 0.76f, 8.85f), 0.06f, 0.01f, 12, Lit("M_Enamel", Enamel, texGrime, 1f, 0f), Quaternion.identity);
+            Model("plate", d, new Vector3(7.6f, gf + 0.76f, 8.85f)).transform.localScale = Vector3.one * 0.7f;
             Cylinder("Candle", d, new Vector3(7.6f, gf + 0.77f, 8.85f), 0.02f, 0.12f, 10, matPaper, Quaternion.identity);
             Light flame = PointLight("CandleFlame", d, new Vector3(7.6f, gf + 0.92f, 8.85f), new Color(1f, 0.6f, 0.25f), 0.35f, 2.2f);
             flame.gameObject.AddComponent<Yanki.Atmosphere.LightFlicker>();
@@ -224,17 +205,20 @@ namespace Yanki.EditorTools
             Material paint = SaveMaterial("M_Painting_Lake", Shader.Find("Yanki/PropLit"), m =>
             {
                 m.SetTexture("_BaseMap", picture);
-                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.8f, 0.78f, 0.72f));
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
                 m.SetFloat("_SnowAmount", 0f);
                 m.SetFloat("_Roughness", 0.9f);
             });
             const float px0 = 2.45f, px1 = 3.95f, py0 = 1.25f, py1 = 2.2f, pz = 6.135f;
             Box("PaintingFrame", d, new Vector3(px0 - 0.06f, gf + py0 - 0.06f, pz), new Vector3(px1 + 0.06f, gf + py1 + 0.06f, pz + 0.035f), matWoodDark, false);
-            GameObject canvas = Box("PaintingCanvas", d, new Vector3(px0, gf + py0, pz + 0.035f), new Vector3(px1, gf + py1, pz + 0.04f), paint, false);
-            canvas.GetComponent<MeshFilter>().sharedMesh = FlatQuad();
-            canvas.transform.position = new Vector3((px0 + px1) * 0.5f, gf + (py0 + py1) * 0.5f, pz + 0.04f);
-            canvas.transform.rotation = Quaternion.Euler(-90f, 0f, 180f);
-            canvas.transform.localScale = new Vector3(px1 - px0, 1f, py1 - py0);
+            // A plain quad: a ProBuilder box with its mesh swapped turned back into the box on reload.
+            GameObject canvas = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            canvas.name = "PaintingCanvas";
+            Object.DestroyImmediate(canvas.GetComponent<Collider>());
+            canvas.transform.SetParent(d, false);
+            canvas.transform.SetPositionAndRotation(new Vector3((px0 + px1) * 0.5f, gf + (py0 + py1) * 0.5f, pz + 0.04f), Quaternion.Euler(0f, 180f, 0f));
+            canvas.transform.localScale = new Vector3(px1 - px0, py1 - py0, 1f);
+            canvas.GetComponent<MeshRenderer>().sharedMaterial = paint;
         }
 
         /// <summary>A small hardback lying flat, with its title printed on the cover; inspectable.</summary>
@@ -267,7 +251,7 @@ namespace Yanki.EditorTools
             Color c = v > treeTop ? sky : v > 0.4f ? trees : lake;
             // A single pale figure standing at the edge of the trees, very small.
             if (Mathf.Abs(u - 0.68f) < 0.006f && v > 0.4f && v < 0.47f) c = new Color(0.55f, 0.55f, 0.52f);
-            return c * (0.85f + n * 0.3f);
+            return c * (1.35f + n * 0.5f);
         }
     }
 }
