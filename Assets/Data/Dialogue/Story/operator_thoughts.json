@@ -3,6 +3,13 @@
   "name": "Operatör (iç ses)",
   "notes": "Oyuncu karakteri sesli konuşmaz. Bu satırlar alt yazı olarak gösterilen iç sesidir.",
   "lines": {
+    "lookout.note.desk": [
+      "Biri buradan, bu pencereden bakarken yazmış. Cümle yarıda kalmış."
+    ],
+    "lookout.note.drawer": [
+      "Kapak... Merdivenin üstündeki kapak mı?",
+      "Neden kapanmadan bakmamalıyım?"
+    ],
     "wakeface.after": [
       "Yatağın başındaydı. Yüzü yüzümün üstündeydi... Rüya mıydı?",
       "Kapıyı açık bırakmıştım. Bir daha bırakmayacağım."
@@ -59,12 +66,10 @@
       "Jeneratör. Ses kesildi. Bodrum."
     ],
     "day2.fuseRoom.noise": [
-      "Sigorta odasının kapısı... kendi kendine açıldı.",
-      "İçeride bir sandalye sürüklendi. Bunu duydum. Eminim."
+      "Sigorta odası..."
     ],
     "day3.props.moved": [
-      "Bu dolabın kapağı açık değildi. Eminim.",
-      "Biri burada oturmuş. Koltuk hâlâ hafif sıcak."
+      "Bu kapak açık değildi."
     ],
     "day4.deer.found": [
       "Orada. Ağaçların dibinde. Kırmızı bir yığın.",
@@ -91,21 +96,19 @@
       "Telsiz. Birine haber vermeliyim. Birine."
     ],
     "event.windowShadow": [
-      "Camda biri vardı. Bakınca eğildi. Ben görmeden önce bakıyordu."
+      "Camda biri vardı."
     ],
     "event.treeWatcher": [
-      "Ağaçların arasında biri duruyor. Bana bakıyor. Geri geri gidiyor.",
-      "Gitti. Ama ayak izleri hâlâ orada değil."
+      "...Gitti."
     ],
     "event.campfire": [
       "Orada bir ateş var. Kimse orada kamp kuramaz. Kimse oraya ulaşamaz."
     ],
     "event.runningShadow": [
-      "Bir şey koştu. Ağaçların arasında. Çok hızlı. Çok uzun."
+      "Ne..."
     ],
     "wood.shadow.alone": [
       "Ne... neydi o?",
-      "Ağaçların arasında bir şey koşuyordu. İki ayak üzerinde. Sonra bir ağacın arkasında kayboldu.",
       "Odunları bitir. Hızlı."
     ],
     "day8.chase.start": [
@@ -140,7 +143,7 @@
       "Telsiz cızırdıyor. Biri çağırıyor."
     ],
     "day1.yard.go": [
-      "Bahçeye de bakmalıyım. Thomas bir iz bırakmış olabilir."
+      "Bahçeye de bir bakayım."
     ],
     "day1.clue.woodshed": [
       "Arka tahtaya çentik atılmış. Beşerli gruplar... Gün mü saymış? Neyi bekliyordu?",
@@ -155,8 +158,7 @@
       "Biri içeride mi saklandı? Peki kapıyı dışarıdan zorlayan neydi?"
     ],
     "day1.upstairs.steps": [
-      "...Yukarıda biri yürüyor.",
-      "Kulede benden başka kimse yok. Olmaması lazım."
+      "...Yukarıda biri mi var?"
     ],
     "day1.yard.done": [
       "Thomas tuvalete mi saklanmış? Bir şeyden mi kaçıyordu? Sonra ormana mı yürüdü... çıplak ayakla mı? Yoksa o izler onun değil mi?"
@@ -171,7 +173,7 @@
       "Çalıştı. Şimdilik."
     ],
     "day2.fuseRoom.empty": [
-      "Kimse yok. Ama biri buradaydı. Sandalye hâlâ sallanıyor."
+      "Kimse yok."
     ],
     "day3.fuse.trip": [
       "Sigorta attı. Aşağı inmem lazım.",
@@ -182,7 +184,7 @@
       "Şerif. Bu saatte."
     ],
     "day4.binoculars": [
-      "Gözetleme kulesine çıkıp dürbünle ormana bakmalıyım. Geyik iki yüz metre kadar ötede olmalı."
+      "Şerifin dediği yer... Kuleden ormana bir bakayım."
     ],
     "day5.stove": [
       "Soba yandı. Biraz ısınacağız."
@@ -230,15 +232,13 @@
       "Kimseye adımı söylemedim. Bu kulede kimseye."
     ],
     "day3.blackout.after": [
-      "Orada biri vardı. Koridorun sonunda. Işık gelince... yoktu.",
-      "Gözüm mü oynadı? Uzun boyluydu. Çok uzun."
+      "Orada biri vardı."
     ],
     "day4.binocular.figure": [
-      "Geyiğin yanında biri duruyordu. Bana baktı. Dürbüne. Bana.",
-      "Sonra koştu. Hiçbir şey öyle koşmaz. Hiçbir insan."
+      "Bana baktı."
     ],
     "event.windowFace.hint": [
-      "Cama bir şey vurdu. Tık. Tık. Tık."
+      "...Cam?"
     ],
     "wood.shadow.hint": [
       "Bir dal kırıldı. Yakında. Ağaçların arasında."
@@ -273,7 +273,7 @@
       "Kolunu sakladı. Ama gördüm. Bir ısırık. Taze."
     ],
     "day1.binoculars": [
-      "Thomas'ın dürbünü pencerenin önünde. Orman sınırına bir göz atayım. Alışkanlık edinsem iyi olur."
+      "Gözetleme kulübesine bir çıkayım. Yukarıdan etraf daha iyi görünür."
     ],
     "day1.binoculars.after": [
       "...Bir ağacın arkasında biri vardı. Yarım beden. Bana bakıyordu.",
@@ -285,7 +285,7 @@
       "Gülümsemesi hâlâ gözümün önünde."
     ],
     "day3.flashlight.need": [
-      "Zifiri karanlık. Telsiz masasında bir el feneri vardı. Önce onu almalıyım."
+      "Zifiri karanlık. Bir ışık lazım."
     ],
     "flashlight.taken": [
       "Pilleri soğuktan zayıf ama yanıyor. [L ile aç/kapat]"
@@ -327,19 +327,19 @@
       "Son gece. Uyumak istemiyorum."
     ],
     "bed.exit.2": [
-      "Saat çalıyor. Ellerim buz gibi. Yatağın yanındaki bardaktaki su donmuş."
+      "Saat çalıyor. Ellerim buz gibi. Bu kulede sabahlar hep böyle mi olacak?"
     ],
     "bed.exit.3": [
       "Uyandım. Rüyamda telsiz konuşuyordu. Ya da rüya değildi."
     ],
     "bed.exit.4": [
-      "Sabah. Defter komodinin üstünde açık. Ben açık bırakmamıştım."
+      "Sabah. Gece bir ara defterin sayfaları hışırdadı sandım. Rüyaydı herhalde."
     ],
     "bed.exit.5": [
       "Saat çaldı ama ben zaten uyanıktım. Bütün gece biri koridorda yürüdü."
     ],
     "bed.exit.6": [
-      "Yatağın ayak ucunda karla ıslanmış ayak izleri. Benim ayaklarımdan büyük."
+      "Uyandım. Gece biri yatağın ayak ucunda durdu sandım. Şimdi kimse yok."
     ],
     "bed.exit.7": [
       "Kalkıyorum. Bugün kimseye arkamı dönmeyeceğim."

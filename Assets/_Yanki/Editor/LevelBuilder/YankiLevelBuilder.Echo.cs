@@ -393,6 +393,22 @@ namespace Yanki.EditorTools
             // Still to flat out in an instant: the snap is the scare.
             link(idle, run, AnimatorConditionMode.Greater, 2.6f, 0.08f);
             link(run, walk, AnimatorConditionMode.Less, 2.2f, 0.2f);
+            // Down behind cover, and slowly up out of it (a head over a rock, below a window sill).
+            controller.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
+            AnimatorState crouch = sm.AddState("Crouch", new Vector3(300f, 200f));
+            crouch.motion = QuaterniusClip("UAL1_Standard", "Rig|Crouch_Idle_Loop");
+            crouch.speed = idleSpeed > 0f ? 0.6f : 0.2f;
+            foreach (AnimatorState from in new[] { idle, walk })
+            {
+                AnimatorStateTransition down = from.AddTransition(crouch);
+                down.hasExitTime = false;
+                down.duration = 0.3f;
+                down.AddCondition(AnimatorConditionMode.If, 0f, "Crouch");
+            }
+            AnimatorStateTransition up = crouch.AddTransition(idle);
+            up.hasExitTime = false;
+            up.duration = 0.7f;
+            up.AddCondition(AnimatorConditionMode.IfNot, 0f, "Crouch");
             return controller;
         }
 

@@ -140,6 +140,11 @@
     }
   ],
   "lines": {
+    "thought.radio.after": [
+      "Köpekler kaçmış. Bir avcının köpekleri kolay kaçmaz.",
+      "Az konuşuyor. Ya alışkın ya bir şey saklıyor.",
+      "Yaralı değilim dedi. Sormamıştım."
+    ],
     "story.1.echo": [
       "Babam Métis'ti. 'Ormanda adını yüksek sesle söyle, duysunlar' derdi.",
       "Adını söylersen yalnız kalmazsın. [Gülümser.] Senin adın neydi, operatör?"
@@ -230,6 +235,13 @@
     ],
     "wood.shadow": [
       "Gördüm. Koşuşu insan değil."
+    ],
+    "double.door": [
+      "Aç şu kapıyı! Hank! Tuzakları kontrole çıktım, yolu kaybettim!",
+      "İçerideki ben değilim, operatör. Tüfeğime bak. O tüfeği ben taşırım."
+    ],
+    "double.inside": [
+      "Benim sesimle konuşuyor. Kapıyı açma, evlat."
     ],
     "bark.echo.slip": [
       "Kurt tuzağına kunduz kuyruğu koyarsın. Herkes bilir.",

@@ -38,6 +38,7 @@ namespace Yanki.Scenario.Days
             // so the far end of it is right in front of them.
             if (Scares != null)
             {
+                yield return BeforeTask();
                 yield return Scares.WaitUntilStepOut("radio", 90f);
                 yield return Scares.BlackoutFigure("day3.blackout.after");
             }
@@ -45,14 +46,12 @@ namespace Yanki.Scenario.Days
             GameObject cupboard = StoryProps.Instance != null ? StoryProps.Instance.Get("FuseCupboardDoor") : null;
             if (cupboard != null) cupboard.transform.localRotation = Quaternion.Euler(0f, -72f, 0f);
             yield return Think("day3.fuse.trip");
-            // Dark tower: without the flashlight, getting it is the first thing to do.
-            if (!global::Yanki.World.Flashlight.Owned)
-            {
-                yield return Think("day3.flashlight.need");
-                yield return DoTemp("take_flashlight", "Telsiz masasındaki el fenerini al", TaskCompletion.Interact, "flashlight", 1, 1f);
-            }
+            // Dark tower: the flashlight is in the operator's pocket.
+            yield return FlashlightHint("Zifiri karanlık. Fenerimi yakmalıyım.");
             foreach (string id in Residents)
             {
+                // Only those who are here to hear it (not someone gone missing in the dark).
+                if (!Available(id)) continue;
                 // A human heard the bang too; the Echo saw nothing at all. One more thing to weigh.
                 if (IsEcho(id)) yield return Lines(id, Dialogue.DialogueMode.Face, "Ne gördün? Ben bir şey görmedim. Sadece ışıklar gitti.");
                 else yield return NpcSay(id, "bark.react.noise");

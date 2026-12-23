@@ -361,7 +361,10 @@ namespace Yanki.Scenario
             foreach (string other in Residents.Where(r => r != id))
             {
                 int relation = echo ? (IsEcho(other) ? 2 : -1) : Relation(id, other);
-                string view = relation >= 1 ? "{o}: güvenirim. Şimdilik."
+                NpcRecord self = World.Get(id);
+                bool newcomer = !echo && self != null && self.arrivalDay >= World.day;
+                string view = newcomer ? "{o}: bilmiyorum. Daha yeni tanıştık."
+                    : relation >= 1 ? "{o}: güvenirim. Şimdilik."
                     : relation <= -1 ? "{o}: hayır. Ona sırtımı dönmem."
                     : "{o}: bilmiyorum. Her gün başka biri gibi.";
                 lines.Add(view.Replace("{o}", Name(other)));
@@ -379,19 +382,32 @@ namespace Yanki.Scenario
             bool echo = IsEcho(id);
             int day = World.day;
             var lines = new List<string>();
-            string missing = World.flags.Where(f => f.StartsWith("event:missing:") && f.EndsWith(":" + day)).Select(f => f.Split(':')[2]).FirstOrDefault();
-            string accusation = World.flags.FirstOrDefault(f => f.StartsWith("accused:") && f.EndsWith(":" + day));
+            // Only what they were here to see: someone gone and found while they were in the tower.
+            string missing = World.flags.Where(f => f.StartsWith("event:missing:") && f.EndsWith(":" + day)).Select(f => f.Split(':')[2])
+                .FirstOrDefault(m => m == id || (World.HasFlag("knowsfound:" + id + ":" + day) && World.flags.Any(f => f.StartsWith("event:found:" + m + ":"))));
+            NpcRecord self = World.Get(id);
+            bool newcomer = self != null && self.arrivalDay >= day;
+            // Arrived today: the morning (whoever waited at the door) happened before they came.
+            string accusation = newcomer ? null : World.flags.FirstOrDefault(f => f.StartsWith("accused:") && f.EndsWith(":" + day));
+            bool below = missing != null && InBasement(FoundAt(missing, day));
             if (missing == id)
-                lines.Add(echo ? "Bodrumda mıydım? Hatırlamıyorum. Merdivenden indiğimi hatırlıyorum. Sonra sen geldin."
-                               : "Bodruma neden indiğimi bilmiyorum. Biri adımı çağırdı. Aşağıdan. Senin sesindi, operatör.");
+                lines.Add(below
+                    ? (echo ? "Bodrumda mıydım? Hatırlamıyorum. Merdivenden indiğimi hatırlıyorum. Sonra sen geldin."
+                            : "Bodruma neden indiğimi bilmiyorum. Biri adımı çağırdı. Aşağıdan. Senin sesindi, operatör.")
+                    : (echo ? "O odada mıydım? Hatırlamıyorum. Kapıyı kapattığımı hatırlıyorum. Sonra sen geldin."
+                            : "O odaya neden girdiğimi bilmiyorum. Biri adımı çağırdı. Senin sesindi, operatör."));
             else if (missing != null)
-                lines.Add(Name(missing) + " kayboldu. Sonra bodrumda bulundu. " + (echo ? "Bulunan kişi kaybolan kişi miydi? Bunu kimse sormadı." : "Kimse bodruma tek başına inmez. Bunu herkes biliyor."));
+                lines.Add(Name(missing) + " kayboldu. Sonra " + (below ? "bodrumda" : "küçük odada") + ", bir kapının arkasında bulundu. "
+                          + (echo ? "Bulunan kişi kaybolan kişi miydi? Bunu kimse sormadı." : "Kimse orada tek başına saklanmaz. Neden saklandı?"));
             if (accusation != null)
             {
                 string[] p = accusation.Split(':');
                 if (p.Length >= 3 && p[1] != id && p[2] != id)
                     lines.Add(Name(p[1]) + " sabah seni kapıda bekliyordu. " + Name(p[2]) + " hakkında konuştu, değil mi? Herkes duydu.");
             }
+            if (lines.Count == 0 && newcomer)
+                lines.Add(echo ? "Yeni geldim. Ama herkesi çabucak öğreniyorum. Sesleri, adları."
+                               : "Daha yeni geldim. Isınmaya çalıştım, o kadar. Kimseyi tanımıyorum henüz.");
             if (lines.Count == 0)
             {
                 string[] calm = Awareness == 0

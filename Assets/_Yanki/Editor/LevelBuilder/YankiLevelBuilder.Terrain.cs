@@ -243,7 +243,7 @@ namespace Yanki.EditorTools
             unityTerrain.treeDistance = 1300f;           // the fog has swallowed them well before this
             unityTerrain.treeBillboardDistance = 110f;        // beyond: billboards out to the far ridges
             unityTerrain.treeCrossFadeLength = 30f;
-            unityTerrain.treeMaximumFullLODCount = 90;
+            unityTerrain.treeMaximumFullLODCount = 60;
             unityTerrain.detailObjectDistance = 0f;
             go.AddComponent<SnowSurface>();
             go.layer = 0;

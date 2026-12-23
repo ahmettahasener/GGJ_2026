@@ -55,6 +55,78 @@ namespace Yanki.Scenario
             new[] { "{third}'a güveniyor musun?", "Kimseye güvenmiyorum. Sana da.", "Dürüstsün en azından." },
         };
 
+        // Two who do not get on (one accused the other, or they just grate): short, sharp.
+        private static readonly string[][] Hostile =
+        {
+            new[] { "Benim yatağıma oturma.", "Senin yatağın mı? Burada kimsenin bir şeyi yok.", "Benim olan bir şey varsa o yatak. Kalk." },
+            new[] { "Dün gece kapını kilitledin.", "Evet. Kilitledim.", "Kimden korkuyorsun? ...Benden mi?" },
+            new[] { "Operatöre benim hakkımda ne söyledin?", "Bir şey söylemedim.", "Bana bakarken bir şey söylemiş gibi bakıyordu." },
+            new[] { "Konuşma benimle.", "Ben sadece—", "Konuşma dedim." },
+            new[] { "Senin hikâyen her gün biraz değişiyor, biliyor musun?", "Herkesinki değişir. Yorgunuz.", "Benimki değişmiyor." },
+            new[] { "Yemeğini neden hiç bitirmiyorsun?", "Aç değilim.", "Kimse bu kadar uzun aç kalmadan duramaz." },
+        };
+
+        // Two who lean on each other.
+        private static readonly string[][] Friendly =
+        {
+            new[] { "Uyudun mu biraz?", "Bir saat kadar. Sen nöbet tuttun, değil mi?", "Biri tutmalıydı. Bu gece sen tut, ben yatarım." },
+            new[] { "Elin titriyor.", "Soğuktan.", "Ver bakayım. ...Soğuktan değil bu." },
+            new[] { "Buradan çıkınca ilk ne yapacaksın?", "Sıcak bir duş. Saatlerce.", "Ben bir daha karı görmek istemiyorum. Hiç." },
+            new[] { "Bir şey olursa yanımda dur, olur mu?", "Dururum.", "Söz mü?", "Söz." },
+            new[] { "Sana bir şey söyleyeceğim ama gülme.", "Gülmem.", "Rüyamda bu kuleyi gördüm. Gelmeden önce." },
+        };
+
+        // The day after a body: what is left of the morning.
+        private static readonly string[][] AfterDeath =
+        {
+            new[] { "Dün geceki çığlığı duydun mu?", "Duymadım. Uyuyordum.", "Uyuyor muydun gerçekten? Yatağın boştu." },
+            new[] { "Kimin yaptığını düşünüyorsun?", "Burada olmayan biri.", "Burada olmayan kimse yok ki." },
+            new[] { "Kanı temizlemedi kimse.", "Ben ona dokunmam.", "Ben de. Orada öylece duruyor işte." },
+            new[] { "Bu gece sıra kimde sence?", "Öyle konuşma.", "Ama düşünüyorsun. Ben de düşünüyorum." },
+            new[] { "Operatör bir şey biliyor. Ceset bulunca hiç şaşırmadı.", "Şaşırmayı unutmuştur. Ben de unutuyorum.", "Bu daha kötü." },
+        };
+
+        // Someone went off by themselves today ({third}).
+        private static readonly string[][] AboutMissing =
+        {
+            new[] { "{third} bugün bir saat kayboldu.", "Aşağıdaydı galiba.", "Aşağıda ne işi var? Orada ışık bile yok." },
+            new[] { "{third} döndüğünde üstü tozluydu.", "Bodrum toz dolu.", "Bodruma inmediğini söyledi ama." },
+            new[] { "{third}'ı küçük odada buldular. Yatakta oturuyormuş. Karanlıkta.", "Dinleniyordur.", "Gözleri açıkmış." },
+        };
+
+        // The Echo, second in the exchange, gives itself away by a hair.
+        private static readonly string[][] EchoSlip =
+        {
+            new[] { "Dün bana ne demiştin? Unuttum.", "\"Sabah olsun yeter. Sadece sabah olsun.\"", "...Ben bunu sana demedim. Kendi kendime söylemiştim." },
+            new[] { "{third} nerede?", "Merdivende. Sola dönüyor. Duruyor. Şimdi oturdu.", "Buradan nasıl görüyorsun onu?" },
+            new[] { "Çocukken nerede oturuyordun?", "Bir evde. Penceresi olan.", "Hangi şehir yani?", "...Penceresi olan bir evde." },
+            new[] { "Üşüyor musun?", "Evet. Üşüyorum. [Ellerini ovuşturur, biraz geç.]", "Ellerin hiç kızarmamış ama." },
+            new[] { "Adın neydi senin, tam olarak? Soyadın?", "Herkes beni ilk adımla çağırır.", "Ben soyadını sordum." },
+        };
+
+        /// <summary>-1 at odds, 0 nothing much, 1 close. Accusations between them make it worse.</summary>
+        private int Stance(string a, string b)
+        {
+            if (World.flags.Any(f => f.StartsWith("accused:" + a + ":" + b + ":") || f.StartsWith("accused:" + b + ":" + a + ":"))) return -1;
+            string pair = string.CompareOrdinal(a, b) < 0 ? a + b : b + a;
+            int bias = (int)(Dialogue.DialogueText.StableHash(pair + "stance") % 3) - 1;
+            // Days wear people down: from day four, the neutral ones tip towards odds now and then.
+            if (bias == 0 && World.day >= 4 && Random.value < 0.4f) return -1;
+            return bias;
+        }
+
+        private string MissingToday(string not1, string not2)
+        {
+            string prefix = "event:missing:";
+            foreach (string flag in World.flags)
+            {
+                if (!flag.StartsWith(prefix) || !flag.EndsWith(":" + World.day)) continue;
+                string id = flag.Split(':')[2];
+                if (id != not1 && id != not2 && Residents.Contains(id)) return id;
+            }
+            return null;
+        }
+
         private static readonly HashSet<string> mutterUsed = new HashSet<string>();
 
         // Said to nobody. Fine / worn down; the Echo's own are a shade off (it talks like someone
@@ -136,6 +208,25 @@ namespace Yanki.Scenario
 
             string[] lines = null;
             bool echoSecond = IsEcho(second) && World.day >= 3;
+            // What happened first: a body yesterday, someone gone off today, then who they are to each other.
+            if (!aboutPlayer)
+            {
+                string missing = MissingToday(first, second);
+                if (World.HasFlag("death:" + (World.day - 1)) && Witnessed(first, World.day - 1) && Witnessed(second, World.day - 1)
+                    && Random.value < 0.5f) lines = Take(AfterDeath, 400);
+                if (lines == null && missing != null && Random.value < 0.6f)
+                {
+                    lines = Take(AboutMissing, 500);
+                    if (lines != null) third = missing;
+                }
+                if (lines == null && echoSecond && Random.value < 0.3f) lines = Take(EchoSlip, 600);
+                if (lines == null)
+                {
+                    int stance = Stance(first, second);
+                    if (stance < 0 && Random.value < 0.7f) lines = Take(Hostile, 700);
+                    else if (stance > 0 && Random.value < 0.6f) lines = Take(Friendly, 800);
+                }
+            }
             if (aboutPlayer)
             {
                 if (echoSecond && Random.value < 0.5f) lines = Take(AboutPlayerEchoTurn, 100);

@@ -28,9 +28,7 @@ namespace Yanki.Scenario.Days
 
             // Somewhere in the day, at work inside, someone will be standing right behind the player.
             ArmQuietScare(QuietScare.BehindWhileWorking);
-            // Waking: a face at the window, from the side the player is not facing.
-            // It waits (in the background) until the player is near a window and looking away.
-            if (Scares != null) Director.StartCoroutine(Scares.WindowFace("event.windowFace.hint", "event.windowShadow"));
+            // (The face at the window is tonight's, at bedtime: RestlessNight.)
 
             // Whoever is waiting at the radio-room door this morning, and what they have to say.
             yield return MorningEvent();
@@ -50,7 +48,7 @@ namespace Yanki.Scenario.Days
             yield return EveningRound();
             // Lying down does not bring sleep tonight.
             yield return RestlessNight();
-            yield return Think("bed.prompt");
+            yield return Lines(Yanki.Dialogue.DialogueRunner.OperatorId, Yanki.Dialogue.DialogueMode.Thought, "Bir daha deneyeceğim. Gözlerimi kapatıp pencereye sırtımı döneceğim.");
         }
 
         private IEnumerator Alone()
@@ -85,7 +83,7 @@ namespace Yanki.Scenario.Days
             var music = Yanki.Atmosphere.TensionMusic.Instance;
             if (Scares != null)
             {
-                if (Cast != null) Director.StartCoroutine(Scares.LockOn(corpse, 0.7f, 2.6f, 10f));
+                if (Cast != null) Director.StartCoroutine(Scares.LockOn(corpse, 0.3f, 0.7f, 10f));
                 if (Scares.Audio != null) Scares.Audio.Stinger(Yanki.Scenario.Scares.StingerKind.Big, 1f);
                 Scares.Cam.Pulse(0.7f, 5f, 150f);
                 if (Scares.Audio != null) Scares.Audio.Heart = 0.9f;
@@ -98,7 +96,7 @@ namespace Yanki.Scenario.Days
             // Run back. Something keeps pace between the trees. If the player stays out here (does
             // not head for the tower), it comes for them out of the forest.
             if (Game.Weather != null) Game.Weather.SetOverride(1f, 3f);
-            if (Scares != null) Director.StartCoroutine(Scares.TreeFigure(22f, true, null, null));
+            if (Scares != null) Director.StartCoroutine(Scares.RustleAndRunner(18f, new Ref<bool>()));
             if (music != null) music.Panic = 0.7f;
             if (Scares != null) Scares.Cam.ShakeFloor = 0.03f;
             var inside = new Ref<bool>();
@@ -159,13 +157,16 @@ namespace Yanki.Scenario.Days
                     yield break;
                 }
                 float d = Game.Player != null ? Vector3.Distance(Game.Player.transform.position, door) : 0f;
+                // Held (the view locked on the body, a line on screen): not the player lingering.
+                bool held = (Game.Player != null && Game.Player.IsHeld)
+                            || (Game.Dialogue != null && Game.Dialogue.IsBusy);
                 if (d < bestDistance - 1.5f)
                 {
                     bestDistance = d;
                     sinceProgress = 0f;
                 }
-                else sinceProgress += Time.deltaTime;
-                if (sinceProgress > 10f) break;
+                else if (!held) sinceProgress += Time.deltaTime;
+                if (sinceProgress > 12f) break;
                 yield return null;
             }
             inside.Value = run == null || run.IsFinished;

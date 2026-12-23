@@ -38,7 +38,7 @@ namespace Yanki.Scenario
         protected IEnumerator BigManAtDoorIfDue()
         {
             if (World.HasFlag(BigManSeenFlag) || Cast == null || Cast.Body(BigManId) == null) yield break;
-            yield return BigManAtDoor();
+            yield return Scene(BigManAtDoor());
         }
 
         protected IEnumerator BigManAtDoor()
@@ -47,6 +47,7 @@ namespace Yanki.Scenario
             Door door = Door.Find(EntranceId);
             if (body == null || door == null) yield break;
             World.SetFlag(BigManSeenFlag);
+            yield return WaitUntilPlayerInside();
 
             // Already there: on the porch, square to the glass, smiling, watching.
             door.SetOpenImmediate(false);
@@ -113,10 +114,10 @@ namespace Yanki.Scenario
             Transform shoulder = body.GetComponent<Animator>() != null ? body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightUpperArm) : null;
             Vector3 sideways = shoulder != null ? Vector3.ProjectOnPlane(handle - shoulder.position, outward) : Vector3.zero;
             sideways.y = 0f;
-            Vector3 close = door.OutsidePoint(stand + sideways * 0.9f, 0.42f);
+            Vector3 close = door.OutsidePoint(stand + sideways * 0.9f, ReachStand);
             close.y = stand.y;
             Quaternion leaning = upright * Quaternion.Euler(LeanToHandle, 0f, 0f);
-            if (acting != null) acting.GrabHandle(handle);
+            if (acting != null) acting.GrabHandle(handle, door);
             for (float t = 0f; t < 0.45f; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 0.45f);
@@ -131,7 +132,6 @@ namespace Yanki.Scenario
                 Director.StartCoroutine(Scares.Hit(0.55f));
                 Transform head = HeadOf(body);
                 // A second on his face as it starts, then the player may look away (or not).
-                Director.StartCoroutine(Scares.Glimpse(() => head != null ? head.position : body.transform.position + Vector3.up * 1.8f));
             }
 
             float duration = Random.Range(7f, 8f);
@@ -141,12 +141,21 @@ namespace Yanki.Scenario
             {
                 // Harder as it goes on: the door knocks back and forth in its frame.
                 float force = Mathf.Lerp(0.6f, 1.4f, t / duration);
-                door.Jiggle = (Mathf.Sin(t * 19f) * 0.9f + Mathf.Sin(t * 7.3f) * 0.6f) * force;
-                if (acting != null) acting.MoveHandle(handle + Vector3.up * Mathf.Sin(t * 19f) * 0.012f);
+                // Yanks: the whole weight thrown back on the handle, again and again, faster and
+                // harder as it goes; between them the body comes forward to the door.
+                float yankRate = Mathf.Lerp(4.2f, 6.4f, t / duration);
+                float yank = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * yankRate)), 2.5f) * Mathf.Clamp01(force);
+                float slam = Mathf.Max(0f, 1f - Mathf.Abs(nextBang - 0.12f) / 0.12f) * (nextBang < 0.24f ? 1f : 0f);
+                float offset = yank * 0.09f - slam * 0.06f;
+                body.transform.position = close + outward.normalized * offset;
+                if (acting != null) acting.Strain = yank - slam;
+                door.Jiggle = (yank * 2.4f - 0.4f + Mathf.Sin(t * 19f) * 0.35f) * force;
+                if (acting != null) acting.MoveHandle(handle + outward.normalized * yank * 0.012f + Vector3.up * Mathf.Sin(t * 19f) * 0.008f);
                 checkInside -= Time.deltaTime;
                 if (checkInside <= 0f)
                 {
                     KeepOutside(body, door);
+                    close = body.transform.position - outward.normalized * offset;
                     checkInside = 0.4f;
                 }
                 nextRattle -= Time.deltaTime;
@@ -222,7 +231,11 @@ namespace Yanki.Scenario
             if (brain != null) brain.Scripted = false;
         }
 
-        private const float LeanToHandle = 11f;
+        // How he stands while he works at the handle: close enough for the arm to reach it, with a
+        // small lean from the waist. A deeper lean put his head and chest through the door, and
+        // being pushed back off it left the hand hanging in the air short of the handle.
+        private const float LeanToHandle = 5f;
+        private const float ReachStand = 0.52f;
 
         /// <summary>
         /// Pushes the body straight back out from the door until no part of the skinned mesh is on
@@ -250,9 +263,11 @@ namespace Yanki.Scenario
                 }
             }
             Object.Destroy(baked);
-            // Keep 4 cm of air between him and the door.
-            float push = deepest + 0.04f;
-            if (push > 0f) body.transform.position = door.OutsidePoint(body.transform.position, -door.SideOf(body.transform.position) + push);
+            // Keep 2 cm of air between him and the door, but never back off so far that the arm
+            // cannot reach the handle.
+            float push = deepest + 0.02f;
+            float standing = -door.SideOf(body.transform.position);
+            if (push > 0f) body.transform.position = door.OutsidePoint(body.transform.position, Mathf.Min(standing + push, 0.62f));
         }
 
         /// <summary>Waits until the player, out of the radio room, has him in view (through the glass counts).</summary>

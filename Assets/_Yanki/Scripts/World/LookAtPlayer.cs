@@ -41,6 +41,17 @@ namespace Yanki.World
 
         public void ClearLook() => hasOverride = false;
 
+        /// <summary>
+        /// Straight onto the player, with no turn from where the eyes were (after a cut, when the
+        /// player has just been put somewhere else).
+        /// </summary>
+        public void Snap()
+        {
+            Camera cam = Camera.main;
+            if (cam != null) lookPoint = cam.transform.position;
+            weight = 1f;
+        }
+
         /// <summary>True while a LookAt point is set.</summary>
         public bool HasLook => hasOverride;
 

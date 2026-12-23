@@ -43,11 +43,12 @@ namespace Yanki.EditorTools
         private static readonly Vector3 MainCenter = new Vector3(0f, 0f, 0f);
         private static readonly Vector3 RadioCenter = new Vector3(5f, 0f, 8.75f);
         private static readonly Vector3 LookoutOffset = new Vector3(-2.0f, 0f, -1.9f);
-        private static readonly Vector3 LookoutCenter = new Vector3(-4.5f, 0f, -2f) + LookoutOffset;
+        private static readonly Vector3 LookoutCenter = new Vector3(-4.7f, 0f, -2.05f) + LookoutOffset;
 
         private static Transform towerRoot;
         private static Transform radioTarget, notesTarget, bedTarget;
         private static Transform wakeSpot, roofArrival, hallArrival;
+        private static LadderTeleporter climbUp;
         private static Door entranceDoor, lookoutDoor;
         private static GameObject binocularUseBox, binocularProp;
         private static Transform fuseCabinetDoor;
@@ -80,7 +81,8 @@ namespace Yanki.EditorTools
             source.minDistance = 2f;
             source.maxDistance = entrance ? 40f : 22f;
             source.dopplerLevel = 0f;
-            door.ConfigureAudio(source, Clip("kapi sesi.ogg"), Clip("Lock door.wav"), Clip("Lock door.wav"),
+            // Shutting: one wooden knock of leaf into frame (CC0, OpenGameArt), not the lock rattle.
+            door.ConfigureAudio(source, Clip("kapi sesi.ogg"), WoodClip("wood_close_01.ogg"), Clip("Lock door.wav"),
                 entrance ? Clip("kapi tiktik2.wav") : null);
             return door;
         }
@@ -318,7 +320,8 @@ namespace Yanki.EditorTools
             hallArrival = new GameObject("HallArrival").transform;
             hallArrival.SetParent(ladder, false);
             hallArrival.SetPositionAndRotation(new Vector3(3.9f, GroundFloor + 1.05f, 4.8f), Quaternion.Euler(0f, 180f, 0f));
-            ladderUse.AddComponent<LadderTeleporter>().Configure("Çatıya tırman", roofArrival, true);
+            climbUp = ladderUse.AddComponent<LadderTeleporter>();
+            climbUp.Configure("Çatıya tırman", roofArrival, true);
 
             // The luggage sits in the small room beside the bed (not in the doorway).
             Prop("old_military_crate", root, new Vector3(-6.2f, GroundFloor, 4.35f), 2f, 0.8f);
@@ -431,6 +434,16 @@ namespace Yanki.EditorTools
 
         // ------------------------------------------------------------------ roof and lookout
 
+        private static void RoofGuard(Transform parent, string name, Vector3 min, Vector3 max)
+        {
+            var go = new GameObject("Guard_" + name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = (min + max) * 0.5f;
+            go.layer = 2; // Ignore Raycast
+            var box = go.AddComponent<BoxCollider>();
+            box.size = max - min;
+        }
+
         private static void BuildRoof(Transform root)
         {
             const float ox = BX + 0.3f, oz = BZ + 0.3f;
@@ -452,16 +465,46 @@ namespace Yanki.EditorTools
             BoxFaces("RN", parapet, new Vector3(rx0, p0, rz1 - 0.2f), new Vector3(ox - 0.2f, p1, rz1), matTrim, matSiding, matSiding, null, RadioCenter);
             BoxFaces("RW", parapet, new Vector3(rx0, p0, oz), new Vector3(rx0 + 0.2f, p1, rz1 - 0.2f), matTrim, matSiding, matSiding, null, RadioCenter);
 
+            // The parapet is knee high: an invisible wall over it keeps the player from jumping off
+            // the roof. On Ignore Raycast, so sight lines (and the scares' line-of-sight checks)
+            // pass straight through it.
+            Transform guard = Group("RoofGuard", parapet);
+            float g1 = p1 + 2.2f;
+            RoofGuard(guard, "S", new Vector3(-ox, p1, -oz), new Vector3(ox, g1, -oz + 0.2f));
+            RoofGuard(guard, "W", new Vector3(-ox, p1, -oz), new Vector3(-ox + 0.2f, g1, oz));
+            RoofGuard(guard, "E", new Vector3(ox - 0.2f, p1, -oz), new Vector3(ox, g1, rz1));
+            RoofGuard(guard, "N", new Vector3(-ox, p1, oz - 0.2f), new Vector3(rx0 + 0.2f, g1, oz));
+            RoofGuard(guard, "RN", new Vector3(rx0, p1, rz1 - 0.2f), new Vector3(ox, g1, rz1));
+            RoofGuard(guard, "RW", new Vector3(rx0, p1, oz - 0.2f), new Vector3(rx0 + 0.2f, g1, rz1));
+
             // Hatch frame and lid over the ladder
             Transform hatch = Group("Hatch", root);
             Box("FrameS", hatch, new Vector3(hx0 - 0.05f, RoofTop, hz0 - 0.1f), new Vector3(hx1 + 0.05f, RoofTop + 0.25f, hz0), matMetal);
             Box("FrameW", hatch, new Vector3(hx0 - 0.05f, RoofTop, hz0), new Vector3(hx0 + 0.05f, RoofTop + 0.25f, hz1), matMetal);
             Box("FrameE", hatch, new Vector3(hx1 - 0.05f, RoofTop, hz0), new Vector3(hx1 + 0.05f, RoofTop + 0.25f, hz1), matMetal);
-            Beam("Lid", hatch, new Vector3((hx0 + hx1) * 0.5f, RoofTop + 0.25f, hz1), new Vector3((hx0 + hx1) * 0.5f, RoofTop + 1.2f, hz1 + 0.3f), 1.0f, 0.06f, matMetal, true);
+            // The lid lies shut on the frame, hinged on its north edge; it swings up while someone
+            // climbs through and drops shut behind them (both ladder ends drive it).
+            var lidHinge = new GameObject("LidHinge").transform;
+            lidHinge.SetParent(hatch, false);
+            lidHinge.position = new Vector3((hx0 + hx1) * 0.5f, RoofTop + 0.25f, hz1);
+            GameObject lid = Box("Lid", hatch, new Vector3(hx0 - 0.02f, RoofTop + 0.2f, hz0 - 0.08f), new Vector3(hx1 + 0.02f, RoofTop + 0.26f, hz1), matMetal, false);
+            lid.transform.SetParent(lidHinge, true);
+            Box("Handle", lidHinge, new Vector3((hx0 + hx1) * 0.5f - 0.12f, RoofTop + 0.26f, hz0 + 0.04f), new Vector3((hx0 + hx1) * 0.5f + 0.12f, RoofTop + 0.3f, hz0 + 0.08f), matIron, false);
+            var lidAudio = lidHinge.gameObject.AddComponent<AudioSource>();
+            lidAudio.playOnAwake = false;
+            lidAudio.spatialBlend = 1f;
+            lidAudio.rolloffMode = AudioRolloffMode.Linear;
+            lidAudio.minDistance = 1.5f;
+            lidAudio.maxDistance = 18f;
+            lidAudio.dopplerLevel = 0f;
+            AudioClip lidOpen = WoodClip("wood_squeak_01.ogg"), lidShut = WoodClip("wood_slam_02.ogg");
             GameObject down = Box("HatchUse", hatch, new Vector3(hx0 + 0.05f, RoofTop, hz0), new Vector3(hx1 - 0.05f, RoofTop + 0.3f, hz1), matMetal, false);
             down.GetComponent<MeshRenderer>().enabled = false;
             down.AddComponent<BoxCollider>();
-            down.AddComponent<LadderTeleporter>().Configure("Aşağı in", hallArrival);
+            var climbDown = down.AddComponent<LadderTeleporter>();
+            climbDown.Configure("Aşağı in", hallArrival);
+            climbDown.ConfigureHatch(lidHinge, new Vector3(105f, 0f, 0f), lidAudio, lidOpen, lidShut);
+            if (climbUp != null) climbUp.ConfigureHatch(lidHinge, new Vector3(105f, 0f, 0f), lidAudio, lidOpen, lidShut);
 
             // Chimney for the stove and vent pipe for the generator
             Box("Chimney", root, new Vector3(-7.55f, RoofTop, -0.5f), new Vector3(-7.05f, RoofTop + 1.3f, 0.0f), matFoundation);
@@ -477,29 +520,33 @@ namespace Yanki.EditorTools
         {
             const float floorTop = RoofTop + 11 * 0.19f; // 7.39
             const float cabinTop = floorTop + 2.2f;
+            // Cabin footprint (local, before LookoutOffset): x -6.0..-3.4, z -3.5..-0.6. The east
+            // wall (door onto the steps) stays put; it grew west and to both sides.
+            const float x0 = -6.0f, x1 = -3.4f, z0 = -3.5f, z1 = -0.6f;
+            const float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
             Vector3 o = LookoutOffset;
-            foreach (Vector2 p in new[] { new Vector2(-5.45f, -2.95f), new Vector2(-3.55f, -2.95f), new Vector2(-5.45f, -1.05f), new Vector2(-3.55f, -1.05f) })
+            foreach (Vector2 p in new[] { new Vector2(x0 + 0.15f, z0 + 0.15f), new Vector2(x1 - 0.15f, z0 + 0.15f), new Vector2(x0 + 0.15f, z1 - 0.15f), new Vector2(x1 - 0.15f, z1 - 0.15f) })
                 Box("Post", root, L(p.x - 0.07f, RoofTop, p.y - 0.07f), L(p.x + 0.07f, floorTop - 0.2f, p.y + 0.07f), matWoodOutdoor);
-            Beam("BraceA", root, L(-5.45f, RoofTop + 0.2f, -2.95f), L(-3.55f, floorTop - 0.3f, -2.95f), 0.06f, 0.06f, matWoodOutdoor);
-            Beam("BraceB", root, L(-5.45f, RoofTop + 0.2f, -1.05f), L(-3.55f, floorTop - 0.3f, -1.05f), 0.06f, 0.06f, matWoodOutdoor);
-            BoxFaces("Floor", root, L(-5.6f, floorTop - 0.2f, -3.1f), L(-3.4f, floorTop, -0.9f), matFloor, matWoodOutdoor, matSiding, null, LookoutCenter);
+            Beam("BraceA", root, L(x0 + 0.15f, RoofTop + 0.2f, z0 + 0.15f), L(x1 - 0.15f, floorTop - 0.3f, z0 + 0.15f), 0.06f, 0.06f, matWoodOutdoor);
+            Beam("BraceB", root, L(x0 + 0.15f, RoofTop + 0.2f, z1 - 0.15f), L(x1 - 0.15f, floorTop - 0.3f, z1 - 0.15f), 0.06f, 0.06f, matWoodOutdoor);
+            BoxFaces("Floor", root, L(x0, floorTop - 0.2f, z0), L(x1, floorTop, z1), matFloor, matWoodOutdoor, matSiding, null, LookoutCenter);
 
             Transform walls = Group("Walls", root);
-            Opening s = Window(-4.5f + o.x, 1.5f, 0.9f, 2.0f), n = Window(-4.5f + o.x, 1.5f, 0.9f, 2.0f), w = Window(-2f + o.z, 1.5f, 0.9f, 2.0f);
-            Opening eDoor = Door(-2.35f + o.z, 0.8f), eWin = Window(-1.45f + o.z, 0.6f, 0.9f, 2.0f);
-            Wall("South", walls, true, -3.05f + o.z, -5.6f + o.x, -3.4f + o.x, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, s);
-            Wall("North", walls, true, -0.95f + o.z, -5.6f + o.x, -3.4f + o.x, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, n);
-            Wall("West", walls, false, -5.55f + o.x, -3.0f + o.z, -1.0f + o.z, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, w);
-            Wall("East", walls, false, -3.45f + o.x, -3.0f + o.z, -1.0f + o.z, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, eDoor, eWin);
+            Opening s = Window(cx + o.x, 1.5f, 0.9f, 2.0f), n = Window(cx + o.x, 1.5f, 0.9f, 2.0f), w = Window(cz + o.z, 1.5f, 0.9f, 2.0f);
+            Opening eDoor = Door(-2.35f + o.z, 0.8f), eWin = Window(-1.25f + o.z, 0.6f, 0.9f, 2.0f);
+            Wall("South", walls, true, z0 + 0.05f + o.z, x0 + o.x, x1 + o.x, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, s);
+            Wall("North", walls, true, z1 - 0.05f + o.z, x0 + o.x, x1 + o.x, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, n);
+            Wall("West", walls, false, x0 + 0.05f + o.x, z0 + 0.1f + o.z, z1 - 0.1f + o.z, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, w);
+            Wall("East", walls, false, x1 - 0.05f + o.x, z0 + 0.1f + o.z, z1 - 0.1f + o.z, floorTop, 2.2f, 0.1f, matPaint, matSiding, LookoutCenter, eDoor, eWin);
             Transform windows = Group("Windows", root);
-            WindowPane("S", windows, true, -3.05f + o.z, s, floorTop, false);
-            WindowPane("N", windows, true, -0.95f + o.z, n, floorTop, false);
-            WindowPane("W", windows, false, -5.55f + o.x, w, floorTop, false);
-            WindowPane("E", windows, false, -3.45f + o.x, eWin, floorTop, false);
-            lookoutDoor = MakeDoor("lookout", root, false, -3.45f + o.x, eDoor, floorTop, -95f, matWoodOutdoor, Vector3.left);
+            WindowPane("S", windows, true, z0 + 0.05f + o.z, s, floorTop, false);
+            WindowPane("N", windows, true, z1 - 0.05f + o.z, n, floorTop, false);
+            WindowPane("W", windows, false, x0 + 0.05f + o.x, w, floorTop, false);
+            WindowPane("E", windows, false, x1 - 0.05f + o.x, eWin, floorTop, false);
+            lookoutDoor = MakeDoor("lookout", root, false, x1 - 0.05f + o.x, eDoor, floorTop, -95f, matWoodOutdoor, Vector3.left);
 
-            BoxFaces("RoofSlab", root, L(-5.8f, cabinTop, -3.3f), L(-3.2f, cabinTop + 0.1f, -0.7f), matRoof, matCeiling, matSiding, null, LookoutCenter);
-            Cone("RoofPeak", root, L(-4.5f, cabinTop + 0.1f, -2f), 1.8f, 0.9f, 4, matRoof, 45f);
+            BoxFaces("RoofSlab", root, L(x0 - 0.2f, cabinTop, z0 - 0.2f), L(x1 + 0.2f, cabinTop + 0.1f, z1 + 0.2f), matRoof, matCeiling, matSiding, null, LookoutCenter);
+            Cone("RoofPeak", root, L(cx, cabinTop + 0.1f, cz), 2.2f, 0.9f, 4, matRoof, 45f);
 
             // 11 steps from the roof up to the cabin door, rising westwards
             Stairs("Steps", root, L(-1.98f, RoofTop + 1.045f, -2.35f), new Vector3(0.8f, 2.09f, 2.86f), 11, -90f, matWoodOutdoor);
@@ -508,18 +555,79 @@ namespace Yanki.EditorTools
             Beam("PostN", root, L(-0.55f, RoofTop, -1.92f), L(-0.55f, RoofTop + 0.97f, -1.92f), 0.06f, 0.06f, matWoodOutdoor);
             Beam("PostS", root, L(-0.55f, RoofTop, -2.78f), L(-0.55f, RoofTop + 0.97f, -2.78f), 0.06f, 0.06f, matWoodOutdoor);
 
-            // Inside: chair, table, binoculars, logbook, lantern
-            Table(root, L(-5.45f, floorTop, -2.9f), L(-4.75f, floorTop + 0.75f, -1.95f));
-            Chair(root, L(-4.35f, floorTop, -2.3f), -90f);
-            binocularProp = Prop("vintage_binocular", root, L(-5.1f, floorTop + 0.75f, -2.5f), 70f, 1f, false);
+            BuildLookoutFurniture(root, floorTop);
+        }
+
+        /// <summary>
+        /// Inside the lookout. Under the west window the watch desk: binoculars, the logbook, a note
+        /// left mid-thought, a plate of food gone green and a glass with a dried ring. Beside it a
+        /// nightstand whose drawer slides out (a folded note inside). Along the north wall a
+        /// separate work desk with its own chair, papers and a mug. No lamp: the cabin gets the
+        /// sky and whatever torch you bring.
+        /// </summary>
+        private static void BuildLookoutFurniture(Transform root, float floorTop)
+        {
+            Transform inside = Group("Furniture", root);
+            float top = floorTop + 0.75f;
+            Material mold = Lit("M_Mold", new Color(0.32f, 0.38f, 0.2f), texNoise, 3f, 0f);
+            Material plate = Lit("M_Enamel", Enamel, texGrime, 1f, 0f);
+
+            // Watch desk under the west window, its chair facing the glass.
+            Table(inside, L(-5.92f, floorTop, -2.6f), L(-5.27f, top, -1.5f));
+            Chair(inside, L(-4.85f, floorTop, -2.2f), -90f);
+            binocularProp = Prop("vintage_binocular", inside, L(-5.6f, top, -2.35f), 70f, 1f, false);
             binocularProp.name = "Binoculars";
-            Box("Logbook", root, L(-5.35f, floorTop + 0.75f, -2.2f), L(-5.05f, floorTop + 0.79f, -1.98f), matFabricGreen, false);
-            Prop("vintage_oil_lamp", root, L(-5.25f, floorTop + 0.75f, -2.05f), 0f, 0.42f, false);
-            Light lantern = PointLight("Lantern", root, L(-5.2f, floorTop + 1.0f, -2.1f), WarmLight, 0.5f, 3f);
-            lantern.gameObject.AddComponent<LightFlicker>();
-            binocularUseBox = Box("BinocularUse", root, L(-5.3f, floorTop + 0.75f, -2.75f), L(-4.9f, floorTop + 0.95f, -2.3f), matIron, false);
+            Box("Logbook", inside, L(-5.88f, top, -2.02f), L(-5.62f, top + 0.04f, -1.84f), matFabricGreen, false);
+            Cylinder("Plate", inside, L(-5.72f, top, -1.68f), 0.1f, 0.016f, 14, plate, Quaternion.identity);
+            Cylinder("MoldyFood", inside, L(-5.73f, top + 0.014f, -1.67f), 0.065f, 0.022f, 9, mold, Quaternion.identity);
+            Cylinder("MoldSpot", inside, L(-5.68f, top + 0.03f, -1.71f), 0.03f, 0.012f, 7, mold, Quaternion.identity);
+            Cylinder("Glass", inside, L(-5.42f, top + 0.001f, -1.62f), 0.032f, 0.1f, 12, matGlassClear, Quaternion.identity);
+            Cylinder("GlassDregs", inside, L(-5.42f, top + 0.004f, -1.62f), 0.028f, 0.008f, 12, mold, Quaternion.identity);
+            Note(inside, "Note_Lookout_Desk", L(-5.45f, top + 0.001f, -1.98f), -90f, new Vector2(0.15f, 0.21f),
+                "Gözetleme masasındaki not",
+                "Dürbünün yanında, yarım kalmış. Kalem izi kâğıdı yırtmış.",
+                "Gözcü kaydı — 21 Kasım\n\n06:10  Kuzey sırtı açık. Duman yok.\n06:40  Batı sınırında bir şey. Geyik sandım.\n          İki ayak üstünde duruyordu.\n07:05  Hâlâ orada. Aynı ağacın arkasında.\n          Ben baktıkça o da\n\n(devamı yok)",
+                null, "lookout.note.desk");
+            binocularUseBox = Box("BinocularUse", inside, L(-5.78f, top, -2.6f), L(-5.38f, top + 0.2f, -2.15f), matIron, false);
             binocularUseBox.GetComponent<MeshRenderer>().enabled = false;
             binocularUseBox.AddComponent<BoxCollider>();
+
+            // Nightstand beside the desk; its drawer faces the room (east) and slides out 28 cm.
+            Transform stand = Group("LookoutNightstand", inside);
+            const float sx0 = -5.92f, sx1 = -5.47f, sz0 = -3.36f, sz1 = -2.92f, sh = 0.55f;
+            Box("Top", stand, L(sx0, floorTop + sh - 0.03f, sz0), L(sx1, floorTop + sh, sz1), matWoodDark);
+            Box("Bottom", stand, L(sx0, floorTop, sz0), L(sx1, floorTop + sh - 0.2f, sz1), matWoodDark);
+            Box("SideS", stand, L(sx0, floorTop + sh - 0.2f, sz0), L(sx1, floorTop + sh - 0.03f, sz0 + 0.03f), matWoodDark);
+            Box("SideN", stand, L(sx0, floorTop + sh - 0.2f, sz1 - 0.03f), L(sx1, floorTop + sh - 0.03f, sz1), matWoodDark);
+            Box("Back", stand, L(sx0, floorTop + sh - 0.2f, sz0), L(sx0 + 0.03f, floorTop + sh - 0.03f, sz1), matWoodDark);
+            Transform drawer = Group("Drawer", stand);
+            drawer.position = L(sx1, floorTop + sh - 0.19f, (sz0 + sz1) * 0.5f);
+            GameObject front = Box("Front", drawer, L(sx1 - 0.015f, floorTop + sh - 0.19f, sz0 + 0.035f), L(sx1 + 0.005f, floorTop + sh - 0.04f, sz1 - 0.035f), matWoodDark);
+            Box("Knob", drawer, L(sx1 + 0.005f, floorTop + sh - 0.13f, (sz0 + sz1) * 0.5f - 0.015f), L(sx1 + 0.025f, floorTop + sh - 0.1f, (sz0 + sz1) * 0.5f + 0.015f), matBrass, false);
+            Box("Tray", drawer, L(sx0 + 0.04f, floorTop + sh - 0.19f, sz0 + 0.035f), L(sx1 - 0.015f, floorTop + sh - 0.18f, sz1 - 0.035f), matWoodDark, false);
+            Box("TraySideS", drawer, L(sx0 + 0.04f, floorTop + sh - 0.18f, sz0 + 0.035f), L(sx1 - 0.015f, floorTop + sh - 0.1f, sz0 + 0.045f), matWoodDark, false);
+            Box("TraySideN", drawer, L(sx0 + 0.04f, floorTop + sh - 0.18f, sz1 - 0.045f), L(sx1 - 0.015f, floorTop + sh - 0.1f, sz1 - 0.035f), matWoodDark, false);
+            Note(drawer, "Note_Lookout_Drawer", L(sx1 - 0.1f, floorTop + sh - 0.178f, (sz0 + sz1) * 0.5f), -90f, new Vector2(0.11f, 0.15f),
+                "Çekmecedeki not",
+                "Dörde katlanmış. Kenarları çok kez açılıp kapanmaktan yumuşamış.",
+                "Kendime not:\n\nPencereden bakarken arkanı dönme.\nDürbünü indirdiğinde o hâlâ oradaysa\nmerdivenden yavaş in. Koşma.\n\nKoşarsan peşinden gelir.\n\nKapak kapanmadan aşağı bakma.",
+                null, "lookout.note.drawer");
+            var drawerAudio = front.AddComponent<AudioSource>();
+            drawerAudio.playOnAwake = false;
+            drawerAudio.spatialBlend = 1f;
+            drawerAudio.maxDistance = 8f;
+            drawerAudio.rolloffMode = AudioRolloffMode.Linear;
+            var slide = drawer.gameObject.AddComponent<SwitchableProp>();
+            slide.Configure("Çekmeceyi aç", "Çekmeceyi kapat", null, null, null, Vector3.zero, drawerAudio, SwitchableProp.Hum.None);
+            slide.ConfigureSlide(drawer, new Vector3(0.28f, 0f, 0f));
+
+            // Work desk along the north wall, under the window, with its own chair.
+            Table(inside, L(-5.25f, floorTop, -1.18f), L(-4.15f, top, -0.72f));
+            Chair(inside, L(-4.7f, floorTop, -1.45f), 0f);
+            Box("Papers", inside, L(-4.95f, top, -1.05f), L(-4.74f, top + 0.012f, -0.82f), matPaper, false);
+            Box("PapersB", inside, L(-4.62f, top, -1.02f), L(-4.44f, top + 0.006f, -0.8f), matPaper, false);
+            Beam("Pencil", inside, L(-4.7f, top + 0.006f, -1.1f), L(-4.56f, top + 0.006f, -1.04f), 0.007f, 0.007f, matWoodOutdoor);
+            Cylinder("Mug", inside, L(-4.3f, top, -0.86f), 0.04f, 0.09f, 12, plate, Quaternion.identity);
         }
 
         // ------------------------------------------------------------------ entrance
@@ -569,7 +677,7 @@ namespace Yanki.EditorTools
             Interior(root, "GroundFloor", new Vector3(-BX, GroundFloor, -BZ), new Vector3(BX, Ceiling, BZ), 0.82f, 0.45f, entranceDoor);
             Interior(root, "RadioRoom", new Vector3(RadioX0, GroundFloor, BZ), new Vector3(BX, Ceiling, RadioZ1), 0.85f, 0.55f, entranceDoor);
             Interior(root, "Basement", new Vector3(BaseX0, BasementFloor, BaseZ0), new Vector3(BaseX1, BasementCeiling, BaseZ1), 0.96f, 0.88f, entranceDoor);
-            Interior(root, "Lookout", L(-5.5f, RoofTop + 2.09f, -3f), L(-3.5f, RoofTop + 4.3f, -1f), 0.45f, 0.18f, lookoutDoor);
+            Interior(root, "Lookout", L(-5.9f, RoofTop + 2.09f, -3.4f), L(-3.5f, RoofTop + 4.3f, -0.7f), 0.45f, 0.18f, lookoutDoor);
         }
 
         private static void Interior(Transform parent, string name, Vector3 min, Vector3 max, float closed, float opened, Door leak)

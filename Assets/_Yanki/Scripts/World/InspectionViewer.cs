@@ -26,10 +26,18 @@ namespace Yanki.World
 
         public bool IsInspecting => item != null;
 
+        /// <summary>Puts the item back, as the exit key does (the autopilot uses it).</summary>
+        public void Close()
+        {
+            if (item != null) returning = true;
+        }
+
         private InspectableItem item;
         private Transform originalParent;
         private Vector3 originalPosition;
         private Quaternion originalRotation;
+        private Vector3 originalLocalPosition;
+        private Quaternion originalLocalRotation;
         private Collider[] colliders;
         private bool[] colliderStates;
         private Quaternion held;           // item rotation relative to the camera
@@ -64,6 +72,8 @@ namespace Yanki.World
             originalParent = t.parent;
             originalPosition = t.position;
             originalRotation = t.rotation;
+            originalLocalPosition = t.localPosition;
+            originalLocalRotation = t.localRotation;
             colliders = item.GetComponentsInChildren<Collider>();
             colliderStates = new bool[colliders.Length];
             for (int i = 0; i < colliders.Length; i++)
@@ -170,7 +180,9 @@ namespace Yanki.World
             if (item == null) return;
             Transform t = item.transform;
             t.SetParent(originalParent, true);
-            t.SetPositionAndRotation(originalPosition, originalRotation);
+            // Back where it lay in whatever holds it (a drawer may have moved since).
+            if (originalParent != null) t.SetLocalPositionAndRotation(originalLocalPosition, originalLocalRotation);
+            else t.SetPositionAndRotation(originalPosition, originalRotation);
             for (int i = 0; i < colliders.Length; i++)
                 if (colliders[i] != null) colliders[i].enabled = colliderStates[i];
             InspectableItem done = item;
@@ -180,6 +192,9 @@ namespace Yanki.World
             if (inspectLight != null) inspectLight.enabled = false;
             if (Game.Player != null) Game.Player.RemoveLock(this);
             done.OnInspected();
+            // Read and put back in a drawer: the drawer is pushed shut.
+            SwitchableProp holder = originalParent != null ? originalParent.GetComponentInParent<SwitchableProp>() : null;
+            if (holder != null && holder.Slides && holder.IsOn) holder.Set(false);
         }
 
 #if UNITY_EDITOR

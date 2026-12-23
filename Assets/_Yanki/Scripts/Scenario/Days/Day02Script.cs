@@ -19,6 +19,9 @@ namespace Yanki.Scenario.Days
         public override IEnumerator Run()
         {
             PlaceResidents();
+            // The fuse room is shut this morning (whatever was left open yesterday).
+            Door fuseDoor = Door.Find("fuse");
+            if (fuseDoor != null) fuseDoor.SetOpenImmediate(false);
             yield return Wait(3f);
             // The generator is heard dying (and the lights stutter) before the operator thinks of it.
             GeneratorMechanism generator = Object.FindFirstObjectByType<GeneratorMechanism>();
@@ -27,26 +30,18 @@ namespace Yanki.Scenario.Days
             else yield return Wait(2f);
             yield return Wait(0.8f);
             yield return Think("day2.wake.generator");
+            yield return FlashlightHint("Bodrum karanlık olur. Fenerim yanımda.");
             yield return DoTask("fix_generator");
             yield return Think("day2.generator.fixed");
 
-            // First scare: the fuse-room door opens by itself, a chair scrapes behind it.
-            if (Scares != null)
-            {
-                Door fuseDoor = Door.Find("fuse");
-                if (fuseDoor != null) yield return Scares.WaitUntilNear(fuseDoor.transform.position + Vector3.up * 1.2f, 10f, 2.2f, 45f);
-                Scares.StartCoroutine(Scares.ShoveAndRock("FuseChair", new Vector3(0.35f, 0f, 0.3f), 35f, 30f));
-                yield return Scares.DoorOpensBySelf("fuse", ScareSound.ChairScrape, "day2.fuse.hint");
-            }
-            yield return Think("day2.fuseRoom.noise");
-            yield return DoTask("check_fuseroom");
-            yield return Think("day2.fuseRoom.empty");
+            // First scare: the fuse-room door moves by itself, and the operator goes to look.
+            yield return FuseRoomStirs(fuseDoor);
 
             yield return Wait(2f);
             yield return RadioCall(World.NextVisitor());
 
             yield return Wait(2f);
-            yield return TechnicianVisit();
+            yield return Scene(TechnicianVisit());
 
             // Bedtime: the radio whispers. Only a sound, and the operator's own name in it.
             yield return Wait(4f);
@@ -55,6 +50,40 @@ namespace Yanki.Scenario.Days
             yield return Think("day2.night.whisper");
             yield return EveningRound();
             yield return Think("bed.prompt");
+        }
+
+        /// <summary>
+        /// The generator has just caught. Down here, within earshot: the fuse-room door moves by
+        /// itself. Shut (as it was left this morning), it swings slowly open on a long creak, and
+        /// the chair inside scrapes and rocks. If the player opened it before the generator was
+        /// fixed, it swings slowly shut instead, and the chair scrapes behind it. Either way the
+        /// sound comes first, to turn the player round. Going in, the room is empty, and the
+        /// operator says so the moment they step in, before looking at anything.
+        /// </summary>
+        private IEnumerator FuseRoomStirs(Door door)
+        {
+            if (door == null || Scares == null) yield break;
+            Vector3 at = door.FramePosition + Vector3.up * 1.2f;
+            yield return Scares.WaitUntilNear(at, 12f, 2.2f, 90f);
+            yield return Wait(1.4f);
+            Scares.SoundAt(ScareSound.DoorCreak, at, 0.95f, 25f);
+            if (door.IsOpen)
+            {
+                door.CloseBySelf(3.4f);
+                yield return Wait(2.2f);
+                Scares.SoundAt(ScareSound.ChairScrape, at + door.transform.TransformDirection(Vector3.back) * 0.8f, 0.7f, 20f);
+                Scares.StartCoroutine(Scares.ShoveAndRock("FuseChair", new Vector3(0.35f, 0f, 0.3f), 35f, 40f));
+            }
+            else
+            {
+                door.OpenBySelf(3.8f);
+                yield return Wait(1.6f);
+                Scares.SoundAt(ScareSound.ChairScrape, at, 0.7f, 20f);
+                Scares.StartCoroutine(Scares.ShoveAndRock("FuseChair", new Vector3(0.35f, 0f, 0.3f), 35f, 40f));
+            }
+            yield return Wait(2f);
+            yield return DoTemp("check_fuseroom", "Sigorta odasına bak", TaskCompletion.EnterZone, "fuse_room", 1, 4f);
+            yield return Think("day2.fuseRoom.empty");
         }
 
         /// <summary>
@@ -121,13 +150,17 @@ namespace Yanki.Scenario.Days
             // He comes in on foot: up the steps, down the corridor, to the radio desk.
             GameObject tech = Cast != null ? Cast.Body(id) : null;
             ResidentBrain techBrain = tech != null ? tech.GetComponent<ResidentBrain>() : null;
+            GuestActing waiting = Acting(id);
+            if (waiting != null) waiting.EndDoorWait();
             if (techBrain != null)
             {
                 techBrain.Scripted = true;
+                techBrain.KeepEntranceShut = false;
                 Director.StartCoroutine(TechnicianToRadio(techBrain));
             }
             else if (Cast != null) Cast.Show(id, "radio_work");
-            yield return Wait(4f);
+            // The door stays open until he is through it (never shut in his face).
+            yield return WaitThroughEntrance(tech, 25f);
             CloseEntrance();
 
             yield return DoTemp("talk_technician", "Telsiz odasında teknisyenin yanına git", TaskCompletion.Interact, "npc_technician", 1, 45f);
@@ -172,18 +205,10 @@ namespace Yanki.Scenario.Days
             yield return Say(id, "work.advice");
             yield return Say(id, "work.leave");
 
-            // He walks out the way he came; the door is opened for him and shut behind him.
-            if (door != null) door.SetOpen(true);
-            Vector3 porch = Cast != null ? Cast.SpotPosition("door") : Vector3.zero;
-            if (techBrain != null)
-            {
-                // On foot, the way he came, no teleport.
-                yield return Wait(0.8f);
-                yield return techBrain.Go(porch, 1.1f, 0.3f, 40f);
-                techBrain.Scripted = false;
-            }
-            else if (Cast != null) Cast.Show(id, "door");
-            CloseEntrance();
+            // He walks out the way he came, opens the door himself; it shuts behind him.
+            yield return Wait(0.8f);
+            yield return LeaveThroughEntrance(id);
+            if (techBrain != null) techBrain.Scripted = false;
             SendAway(id);
             yield return Think("day2.technician.gone");
             yield return Think("day2.technician.named");

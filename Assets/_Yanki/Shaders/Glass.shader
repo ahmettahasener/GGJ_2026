@@ -85,12 +85,7 @@ Shader "Yanki/Glass"
                 color.rgb += sheen;
                 color.a += sheen;
 
-                // Frost creeping in from the bottom and the corners of the pane (uv runs 0..1).
-                float2 edge = min(input.uv, 1.0 - input.uv);
-                half frostLine = _FrostHeight * _YankiSnowCoverage;
-                half frost = saturate((frostLine - input.uv.y) * 6.0);
-                frost = max(frost, saturate((frostLine * 0.5 - min(edge.x, edge.y)) * 10.0));
-                color = lerp(color, _FrostColor, frost);
+                // No frost round the edges: the view out stays clean to the frame.
 
                 // Frosted (acid-etched) pane: milky and lit like the room around it, so it never
                 // glows in the dark or flares behind on-screen text. Things behind it are shapes.

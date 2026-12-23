@@ -23,6 +23,21 @@ namespace Yanki.Scenario
 
         protected bool DeathToday => World.HasFlag("death:" + World.day);
 
+        /// <summary>
+        /// Everyone in the tower when a death came to light knows about it; someone let in later
+        /// that day (or after) does not, and never talks as if they did.
+        /// </summary>
+        protected void MarkWitnesses()
+        {
+            foreach (string r in Residents) World.SetFlag("witness:" + r + ":" + World.day);
+        }
+
+        /// <summary>True if <paramref name="id"/> was in the tower when that day's death came to light.</summary>
+        protected bool Witnessed(string id, int day) => World.HasFlag("witness:" + id + ":" + day);
+
+        /// <summary>Today's death, as far as this person knows about it.</summary>
+        protected bool KnowsDeathToday(string id) => DeathToday && Witnessed(id, World.day);
+
         /// <summary>Blood stays where it was spilled, every day after (and nowhere else).</summary>
         protected void RestoreBlood()
         {
@@ -68,17 +83,31 @@ namespace Yanki.Scenario
         protected IEnumerator FindTheBodyAt(string victim, string place)
         {
             World.SetFlag("death:" + World.day);
+            MarkWitnesses();
             if (Cast != null) Cast.Hide(victim);
             World.SetFlag("bodyAt:" + victim + ":" + place + ":" + World.day);
 
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Misafirhane çok sessiz. Biri eksik: " + Name(victim) + ".");
-            ActiveTask search = Game.Tasks != null
-                ? Game.Tasks.StartTask(new TaskDefinition { id = "search_body", title = Name(victim) + " nerede? Kuleyi ara", completion = TaskCompletion.Manual, targetId = "none", requiredCount = 1, timeCostMinutes = 10f })
-                : null;
-
-            if (place == "wardrobe") yield return WardrobeBody(victim);
-            else if (place == "roof") yield return RoofBody(victim);
-            else yield return BasementBody(victim);
+            // Where they lie is played out on its own; the player only learns someone is missing by
+            // going into the guest room and not seeing them (or by finding them first).
+            bool found = false;
+            IEnumerator scene = place == "wardrobe" ? WardrobeBody(victim) : place == "roof" ? RoofBody(victim) : BasementBody(victim);
+            Director.StartCoroutine(RunThen(scene, () => found = true));
+            ActiveTask search = null;
+            GameObject guestZone = GameObject.Find("Zone_GuestRoom");
+            Collider guest = guestZone != null ? guestZone.GetComponent<Collider>() : null;
+            int day = World.day;
+            while (!found && World.day == day)
+            {
+                if (search == null && Game.Player != null && guest != null && guest.bounds.Contains(Game.Player.transform.position)
+                    && (Game.Dialogue == null || !Game.Dialogue.IsBusy) && !Door.VisitorWaiting)
+                {
+                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Misafirhane çok sessiz. Biri eksik: " + Name(victim) + ".");
+                    search = Game.Tasks != null
+                        ? Game.Tasks.StartTask(new TaskDefinition { id = "search_body", title = Name(victim) + " nerede? Kuleyi ara", completion = TaskCompletion.Manual, targetId = "none", requiredCount = 1, timeCostMinutes = 10f })
+                        : null;
+                }
+                yield return null;
+            }
 
             if (search != null && Game.Tasks != null) Game.Tasks.CancelTask("search_body");
             yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, Name(victim) + ". Dün akşam benimle konuşuyordu.", "Burada, kulenin içinde. Kapılar kilitliyken.");
@@ -135,7 +164,8 @@ namespace Yanki.Scenario
                 Scares.Cam.Pulse(1f, 3f);
                 Scares.Cam.Dread = 0.6f;
                 Vector3 look = new Vector3(doorCenter.x, spot.position.y, doorCenter.z) + outDir * 0.9f + Vector3.up * 0.2f;
-                yield return Scares.LockOn(() => look, 0.12f, 1.1f, 10f);
+                // A tower resident found dead: the one moment the view is held, for a second.
+                yield return Scares.LockOn(() => look, 0.25f, 0.75f, 10f);
             }
         }
 
@@ -195,7 +225,7 @@ namespace Yanki.Scenario
                 Scares.Cam.Shake(0.7f, 0.5f);
                 Scares.Cam.Pulse(1f, 3f);
                 Scares.Cam.Dread = 0.6f;
-                yield return Scares.LockOn(() => spot.position + Vector3.up * 0.2f, 0.25f, 1.2f, 9f);
+                yield return Scares.LockOn(() => spot.position + Vector3.up * 0.2f, 0.25f, 0.75f, 9f);
             }
         }
 
@@ -395,6 +425,7 @@ namespace Yanki.Scenario
             World.MarkDead(victim, false);
             // A death today: the evening asks about it; tomorrow the roof is only blood to the edge.
             World.SetFlag("death:" + World.day);
+            MarkWitnesses();
             World.SetFlag("bodyAt:" + victim + ":roof:" + World.day);
             World.SetFlag("roofKnock:" + victim);
 

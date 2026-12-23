@@ -32,6 +32,39 @@ namespace Yanki.EditorTools
             return SegmentDistance(p, a, b) < 5f || Vector2.Distance(p, b) < 9f;
         }
 
+        /// <summary>
+        /// A boulder a few metres past the deer, inside the same binocular frame: the Echo crouches
+        /// behind it and lifts its head over the top. "EchoRockPeek" marks where it crouches, on the
+        /// far side from the lookout; its forward faces the lookout.
+        /// </summary>
+        private static void BuildEchoRock(Transform deer)
+        {
+            Vector3 toDeer = new Vector3(DeerPos.x - DeerSightFrom.x, 0f, DeerPos.z - DeerSightFrom.z).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, toDeer);
+            Vector3 at = DeerPos + toDeer * 3.2f + side * 3.4f;
+            at = OnGround(at);
+            GameObject rock = Prop("boulder_01", deer, at - Vector3.up * 0.15f, 20f, 1f, true, 1f);
+            rock.name = "EchoRock";
+            Bounds b = PolyHavenImport.BoundsOf(rock);
+            // About chest height on a man: a crouch behind it hides everything.
+            float scale = b.size.y > 0.01f ? 1.35f / b.size.y : 1f;
+            rock.transform.localScale *= scale;
+            b = PolyHavenImport.BoundsOf(rock);
+            // Its real shape for the sight line over it (a box would put the edge at its top
+            // corners, above the rounded stone, and show the shoulders behind it).
+            MeshFilter shape = System.Array.Find(rock.GetComponentsInChildren<MeshFilter>(), f => f.name.EndsWith("LOD0")) ?? rock.GetComponentInChildren<MeshFilter>();
+            if (shape != null && shape.sharedMesh != null)
+            {
+                foreach (Collider c in rock.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                shape.gameObject.AddComponent<MeshCollider>().sharedMesh = shape.sharedMesh;
+            }
+            var peek = new GameObject("EchoRockPeek").transform;
+            peek.SetParent(deer, true);
+            float behind = Mathf.Max(b.extents.x, b.extents.z) + 0.35f;
+            peek.position = new Vector3(b.center.x, OnGround(b.center).y, b.center.z) + toDeer * behind;
+            peek.rotation = Quaternion.LookRotation(-toDeer);
+        }
+
         private static void BuildStory()
         {
             UpsertStoryTasks();
@@ -47,6 +80,7 @@ namespace Yanki.EditorTools
             var storyProps = story.gameObject.AddComponent<StoryProps>();
             Transform deer = Group("Deer", story);
             BuildDeer(deer);
+            BuildEchoRock(deer);
             storyProps.Register(deer.gameObject, false);
             BuildMurderSites(story, storyProps);
             // Not hidden: the fuse-room cupboard door, opened by day 3's script while nobody looks.
@@ -149,6 +183,8 @@ namespace Yanki.EditorTools
             Zone(root, "Zone_RadioRoom", new Vector3(RadioX0 + 0.1f, gf, BZ + 0.1f), new Vector3(BX - 0.1f, c, RadioZ1 - 0.1f), "room_inspect");
             // Day one's basement check: the fuse room and the generator room (two distinct zones).
             Zone(root, "Zone_FuseRoom", new Vector3(GeneratorWallX + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(-2.4f, BasementCeiling, BaseCorrZ0 - 0.1f), "basement_rooms");
+            // Day two: stepping into the fuse room itself (only that room).
+            Zone(root, "Zone_FuseRoomOnly", new Vector3(GeneratorWallX + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(-2.4f, BasementCeiling, BaseCorrZ0 - 0.1f), "fuse_room");
             Zone(root, "Zone_GeneratorRoom", new Vector3(BaseX0 + 0.1f, BasementFloor, BaseZ0 + 0.1f), new Vector3(GeneratorWallX - 0.1f, BasementCeiling, BaseZ1 - 0.1f), "basement_rooms");
             Zone(root, "Zone_Corridor", new Vector3(CorridorX + 0.1f, gf, -BZ + 0.1f), new Vector3(BX - 0.1f, c, BZ - 0.1f), "room_inspect");
             Zone(root, "Zone_GuestRoom", new Vector3(-BX + 0.1f, gf, -BZ + 0.1f), new Vector3(CorridorX - 0.1f, c, HallZ - 0.1f), "room_inspect");
@@ -456,6 +492,8 @@ namespace Yanki.EditorTools
             var box = go.AddComponent<BoxCollider>();
             box.size = new Vector3(size.x / Mathf.Max(0.01f, go.transform.lossyScale.x), size.y, size.z);
             box.center = Vector3.zero;
+            // Only for the reticle (the interaction ray hits triggers): never in the player's way.
+            box.isTrigger = true;
             go.AddComponent<TaskTarget>().Configure(targetId, prompt, true, remark);
         }
 

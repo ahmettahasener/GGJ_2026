@@ -22,10 +22,13 @@ namespace Yanki.World
 
         private bool on;
         private Quaternion smoothed;
+        private Vector3 restLocal;
+        private readonly RaycastHit[] wallHits = new RaycastHit[8];
         private float flickerTimer = 20f;
 
         public static Flashlight Instance { get; private set; }
-        public static bool Owned => Game.World != null && Game.World.HasFlag(OwnedFlag);
+        /// <summary>The operator always has it on them: L works from the first minute.</summary>
+        public static bool Owned => true;
         public bool IsOn => on;
 
         private void Awake()
@@ -34,6 +37,7 @@ namespace Yanki.World
             if (beam != null) beam.enabled = false;
             if (heldModel != null) heldModel.SetActive(false);
             smoothed = transform.rotation;
+            restLocal = transform.localPosition;
         }
 
         private void OnDestroy()
@@ -63,6 +67,7 @@ namespace Yanki.World
             if (!on && beam != null && beam.enabled) beam.enabled = false;
             if (heldModel != null && heldModel.activeSelf != on) heldModel.SetActive(on);
             if (beam == null || !on) return;
+            KeepOutOfWalls();
 
             // The hand lags the head a touch.
             Transform parent = transform.parent;
@@ -80,6 +85,33 @@ namespace Yanki.World
                     flickerTimer = Random.Range(25f, 70f);
                 }
             }
+        }
+
+        /// <summary>
+        /// The lamp sits a forearm ahead of the eyes. Up against a wall or a door that would put
+        /// it (and its light) on the far side: the hand draws back instead, toward the face.
+        /// </summary>
+        private void KeepOutOfWalls()
+        {
+            Transform parent = transform.parent;
+            if (parent == null) return;
+            Vector3 from = parent.position;
+            Vector3 rest = parent.TransformPoint(restLocal);
+            Vector3 dir = rest - from;
+            float length = dir.magnitude;
+            if (length < 0.01f) return;
+            dir /= length;
+            float allowed = length;
+            int count = Physics.SphereCastNonAlloc(from, 0.06f, dir, wallHits, length + 0.05f, ~0, QueryTriggerInteraction.Ignore);
+            Transform root = transform.root;
+            for (int i = 0; i < count; i++)
+            {
+                if (wallHits[i].collider == null || wallHits[i].collider.transform.IsChildOf(root)) continue;
+                allowed = Mathf.Min(allowed, Mathf.Max(0f, wallHits[i].distance - 0.05f));
+            }
+            float t = allowed / length;
+            Vector3 want = restLocal * t;
+            transform.localPosition = Vector3.Lerp(transform.localPosition, want, t < 1f ? 1f : 1f - Mathf.Exp(-10f * Time.deltaTime));
         }
 
         private float BaseIntensity => beam != null ? beamIntensity : 0f;

@@ -12,6 +12,11 @@
     "truth": "Peace River Gaz'ın Sikanni kampına, ustabaşı Kowalski'nin yanına."
   },
   "lines": {
+    "thought.radio.after": [
+      "Kibriti ıslakmış. Elleri donmuştur.",
+      "Bir yön verin yeter, dedi. Yardım istemeyen birinin sesi.",
+      "Otuz dördüncü kilometre. O yolu bilirim. Kapalıydı."
+    ],
     "vote.against_player.direct": [
       "Önceki operatör kaybolduğunda kulede tek başınaydı. Sen de tek başınaydın. Kimin yerini aldığını bilmiyoruz.",
       "Telsize sen konuşuyorsun. Yerimizi, isimlerimizi, korkularımızı. Kime anlatıyorsun?"

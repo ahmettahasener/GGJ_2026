@@ -57,6 +57,7 @@ namespace Yanki.EditorTools
             BuildAtmosphere();
             WireGameplay();
             BakeTowerNavMesh();
+            OptimizeLevel();
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             Debug.Log("[Yanki] Level built.");

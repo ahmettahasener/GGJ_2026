@@ -140,6 +140,11 @@
     }
   ],
   "lines": {
+    "thought.radio.after": [
+      "Ekip arkadaşı kayıp. Adını söylemedi.",
+      "Bir saat yürüyebilirmiş. Ağaç sınırından buraya bir saat mi?",
+      "Devriye. Dağı benden iyi biliyordur."
+    ],
     "story.1.echo": [
       "Babam Zakopane'de dağ rehberiydi. 'Dağ seni öldürmek ister' derdi. 'Sadece sabırlıdır.'"
     ],
@@ -231,6 +236,13 @@
     ],
     "wood.shadow": [
       "Gördün mü? Kayak takımı... Jonas'ın renkleri."
+    ],
+    "double.door": [
+      "Aç! Benim, Marta! Sırttan indim, bütün gün karda yürüdüm!",
+      "İçerideki ben değilim. Devriye kartım bende. Gel bak!"
+    ],
+    "double.inside": [
+      "O benim sesim. Açma. Bir saat daha dayanır, sonra gider."
     ],
     "bark.echo.slip": [
       "Kahvene tuz koyayım mı? Jonas öyle severdi.",

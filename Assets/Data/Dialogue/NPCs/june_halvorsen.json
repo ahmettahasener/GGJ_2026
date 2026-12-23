@@ -12,6 +12,11 @@
     "truth": "İnsülin, yedi yaşındaki Mireille Gauthier için."
   },
   "lines": {
+    "thought.radio.after": [
+      "Bir çocuğun ilacı. Hangi çocuk?",
+      "Kocasından biliyormuş bu kanalı. Eskiden.",
+      "Hemşire. İşe yarar biri. Yeter ki o olsun."
+    ],
     "vote.against_player.direct": [
       "Biz gelmeden önce burada yalnızdın. Kaç gecedir o şeyle konuşuyordun, söyle bana.",
       "Önceki operatör de böyle başlamış. Önce telsiz, sonra camdaki yüzler. Sen hangi aşamadasın?"

@@ -112,6 +112,15 @@ namespace Yanki.Scenario
             // A world beyond the glass: the wind, then the knocking.
             if (entrance != null) entrance.PlayKnock(1f);
             yield return Wait(0.9f);
+            // Only someone who has spent a night here alongside them can be the one they blame.
+            NpcRecord gone = World.Get(id);
+            if (!string.IsNullOrEmpty(other))
+            {
+                NpcRecord blamed = World.Get(other);
+                if (blamed == null || gone == null || blamed.arrivalDay >= World.day || blamed.arrivalDay > gone.arrivalDay)
+                    other = Residents.FirstOrDefault(r => r != id && World.Get(r) != null && gone != null
+                        && World.Get(r).arrivalDay < World.day && World.Get(r).arrivalDay <= gone.arrivalDay);
+            }
             string otherName = !string.IsNullOrEmpty(other) ? Name(other) : null;
             yield return NpcSayThroughDoor(id, otherName != null ? "banished.door" : "banished.alone", otherName);
             if (entrance != null) entrance.PlayKnock(0.8f);

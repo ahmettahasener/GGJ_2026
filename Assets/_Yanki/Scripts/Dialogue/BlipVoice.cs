@@ -100,15 +100,18 @@ namespace Yanki.Dialogue
             }
             if (lastSynth != null && lastSynth != target) lastSynth.EndLine();
             lastSynth = target;
-            float volume = mode == DialogueMode.Thought ? innerVolume
+            VoiceProfile profile = VoiceProfiles.For(speakerId);
+            // The operator (thinking or talking): his own murmur, louder than anyone's thoughts.
+            float volume = profile.inner ? operatorVolume
+                         : mode == DialogueMode.Thought ? innerVolume
                          : mode == DialogueMode.Radio ? radioVolume
                          : mode == DialogueMode.Bark ? (target == roomSynth ? 1f : barkVolume)
                          : faceVolume;
-            VoiceProfile profile = VoiceProfiles.For(speakerId);
             target.BeginLine(profile, volume, mode == DialogueMode.Radio, mode == DialogueMode.Thought && !profile.inner);
         }
 
         [SerializeField, Range(0f, 1f)] private float innerVolume = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float operatorVolume = 0.85f;
 
         private void EnsureRoomSynth()
         {

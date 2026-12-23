@@ -112,6 +112,10 @@ namespace Yanki.EditorTools
             cast.AddSpot("seat_sofa1", Spot(spots, "seat_sofa1", new Vector3(0.1f, gf, -5.3f), 0f), true);
             cast.AddSpot("seat_sofa2", Spot(spots, "seat_sofa2", new Vector3(0.9f, gf, -5.3f), 0f), true);
             cast.AddSpot("seat_rocking", Spot(spots, "seat_rocking", new Vector3(-4.33f, gf, -4.56f), 25f), true);
+            // Where someone gone missing is found: the fuse room's chair (facing the fuse box wall),
+            // the edge of the small room's bed (facing the wall).
+            cast.AddSpot("seat_fusechair", Spot(spots, "seat_fusechair", new Vector3(-2.95f, BasementFloor, 1.2f), -90f), true);
+            cast.AddSpot("seat_smallbed", Spot(spots, "seat_smallbed", new Vector3(-7.08f, gf, 4.6f), 90f), true);
         }
 
         /// <summary>
@@ -154,6 +158,8 @@ namespace Yanki.EditorTools
                 if (!c.isTrigger || c.GetComponent<NavMeshModifier>() != null) continue;
                 c.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             }
+            KeepFurnitureOffTheNavMesh();
+            AddClimbBlockers();
             SetHumanoidAgentRadius(0.25f, 0.5f);
             surface.BuildNavMesh();
             if (surface.navMeshData != null)
@@ -161,6 +167,76 @@ namespace Yanki.EditorTools
                 string path = GeneratedFolder + "/Yanki_TowerNavMesh.asset";
                 AssetDatabase.DeleteAsset(path);
                 AssetDatabase.CreateAsset(surface.navMeshData, path);
+            }
+        }
+
+        // Floors and steps (walked on); everything else in the tower is something to walk round.
+        private static readonly string[] WalkableNames = { "Flight", "Landing", "Step", "Slab", "Floor", "Porch", "Ramp", "Ground", "Terrain" };
+
+        /// <summary>
+        /// With a 0.5 m climb the NavMesh ran over the chairs, the crates, the wood box and the
+        /// suitcases, and people walked across them. Every solid piece of furniture in and round
+        /// the tower is marked not walkable, so its footprint is a hole people go round.
+        /// </summary>
+        private static void KeepFurnitureOffTheNavMesh()
+        {
+            int notWalkable = NavMesh.GetAreaFromName("Not Walkable");
+            if (notWalkable < 0) notWalkable = 1;
+            foreach (Collider c in Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (c.isTrigger || c.GetComponentInParent<NavMeshModifier>() != null) continue;
+                if (c.GetComponentInParent<Animator>() != null) continue;
+                Bounds b = c.bounds;
+                if (Mathf.Abs(b.center.x) > 10f || b.center.z < -9f || b.center.z > 14f) continue;
+                // Floors: thin or big. Steps and landings: by name.
+                if (b.size.y <= 0.22f || Mathf.Max(b.size.x, b.size.z) > 3f) continue;
+                string name = c.name;
+                bool walkable = false;
+                foreach (string w in WalkableNames)
+                    if (name.Contains(w)) walkable = true;
+                if (walkable) continue;
+                var modifier = c.gameObject.AddComponent<NavMeshModifier>();
+                modifier.applyToChildren = false;
+                modifier.overrideArea = true;
+                modifier.area = notWalkable;
+            }
+        }
+
+        /// <summary>
+        /// Chairs and the stair rails: low enough (or sloped enough, the rails along the basement
+        /// flights) that the player's capsule rode up onto them. Each gets a tall invisible wall
+        /// round it (60 cm over the top), on Ignore Raycast so looking at things goes through it.
+        /// </summary>
+        private static void AddClimbBlockers()
+        {
+            var targets = new List<Collider>();
+            foreach (Collider c in Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (c.isTrigger) continue;
+                string parent = c.transform.parent != null ? c.transform.parent.name : "";
+                bool chair = c.name == "Chair" || c.name == "FuseChair";
+                bool rail = parent == "StairRailing" || (parent == "Stairs" && c.name.StartsWith("Rail"));
+                if (chair || rail) targets.Add(c);
+            }
+            foreach (Collider c in targets)
+            {
+                Bounds b = c.bounds;
+                var go = new GameObject("NoClimb");
+                go.transform.SetParent(c.transform, true);
+                go.layer = 2; // Ignore Raycast
+                go.transform.position = Vector3.zero;
+                go.transform.rotation = Quaternion.identity;
+                go.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, c.transform.lossyScale.x), 1f / Mathf.Max(0.0001f, c.transform.lossyScale.y), 1f / Mathf.Max(0.0001f, c.transform.lossyScale.z));
+                var box = go.AddComponent<BoxCollider>();
+                // Well over a step, still under eye lines (people looking across the room).
+                float top = b.max.y + 0.6f;
+                float bottom = b.min.y + 0.05f;
+                // World-aligned (the parent may be turned): undo the parent's rotation.
+                go.transform.rotation = Quaternion.identity;
+                box.center = go.transform.InverseTransformPoint(new Vector3(b.center.x, (top + bottom) * 0.5f, b.center.z));
+                Vector3 size = new Vector3(Mathf.Max(b.size.x, 0.06f), top - bottom, Mathf.Max(b.size.z, 0.06f));
+                box.size = new Vector3(size.x / go.transform.lossyScale.x, size.y / go.transform.lossyScale.y, size.z / go.transform.lossyScale.z);
+                go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             }
         }
 

@@ -24,7 +24,18 @@ namespace Yanki.Scenario
             World.SetFlag("event:missing:" + id + ":" + World.day);
         }
 
-        protected void ClearMissing(string id) => World.ClearFlag(MissingPrefix + id);
+        protected void ClearMissing(string id)
+        {
+            World.ClearFlag(MissingPrefix + id);
+            World.ClearFlag(NoticedMissingPrefix + id);
+            World.ClearFlag(AbortMissingPrefix + id);
+        }
+
+        /// <summary>The player has seen that someone is gone (a search is now on).</summary>
+        protected void NoticeMissing(string id) => World.SetFlag(NoticedMissingPrefix + id);
+
+        /// <summary>The story needs everyone back before the player ever noticed: give the hiding place up.</summary>
+        protected bool MissingCalledOff(string id) => World.HasFlag(AbortMissingPrefix + id);
 
         protected bool IsMissing(string id) => World.HasFlag(MissingPrefix + id);
 
@@ -58,9 +69,24 @@ namespace Yanki.Scenario
         {
             if (!AnyoneMissing) yield break;
             string who = World.flags.Where(f => f.StartsWith(MissingPrefix)).Select(f => f.Substring(MissingPrefix.Length)).FirstOrDefault();
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Önce " + Name(who) + "'i bulmalıyım. Gerisi bekleyebilir.");
+            if (!World.HasFlag(NoticedMissingPrefix + who))
+            {
+                // The player never found out they were gone: no search to finish. They are quietly
+                // back with the others (the hiding place is given up), and the day goes on.
+                World.SetFlag(AbortMissingPrefix + who);
+                for (float t = 0f; t < 20f && AnyoneMissing; t += Time.deltaTime) yield return null;
+                yield break;
+            }
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Önce " + NameAcc(who) + " bulmalıyım. Gerisi bekleyebilir.");
             for (float t = 0f; t < giveUp && AnyoneMissing; t += Time.deltaTime) yield return null;
+            if (!AnyoneMissing) yield break;
+            // Not found in time: they turn up on their own, and only then does the day go on.
+            World.SetFlag(AbortMissingPrefix + who);
+            for (float t = 0f; t < 30f && AnyoneMissing; t += Time.deltaTime) yield return null;
         }
+
+        private const string NoticedMissingPrefix = "noticed:missing:";
+        private const string AbortMissingPrefix = "missing.abort:";
 
         /// <summary>
         /// The chosen companion comes over to the player before saying anything: on foot through
@@ -101,7 +127,7 @@ namespace Yanki.Scenario
         /// Moves (or hides) a person the moment neither they nor the place they go can be seen:
         /// nobody blinks out of an armchair in front of the player. Result: false if it gave up.
         /// </summary>
-        protected IEnumerator MoveWhenUnseen(string id, Vector3 position, Quaternion rotation, float giveUp, Ref<bool> moved = null)
+        protected IEnumerator MoveWhenUnseen(string id, Vector3 position, Quaternion rotation, float giveUp, Ref<bool> moved = null, bool seated = false)
         {
             if (moved != null) moved.Value = false;
             if (Cast == null) yield break;
@@ -122,7 +148,7 @@ namespace Yanki.Scenario
             if (brain != null)
             {
                 brain.Scripted = true;
-                brain.Warp(anchor, false);
+                brain.Warp(anchor, seated);
             }
             else body.transform.SetPositionAndRotation(position, rotation);
             body.SetActive(true);

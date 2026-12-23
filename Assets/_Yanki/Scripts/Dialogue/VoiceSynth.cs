@@ -148,10 +148,13 @@ namespace Yanki.Dialogue
             inner = profile.inner;
             if (inner)
             {
-                baseF0 = 104f;
-                formantScale = 0.94f;
-                breath = 0.08f;
-                slowness = 1.1f;
+                // The operator: a low, hoarse, half-swallowed murmur. Nobody else sounds like this,
+                // so whenever it is heard the player knows it is him.
+                baseF0 = 92f;
+                formantScale = 0.9f;
+                breath = 0.16f;
+                jitter = 0.018f;
+                slowness = 1.15f;
             }
             StartLine(lineVolume, overRadio, whispered && !inner);
         }
@@ -342,7 +345,7 @@ namespace Yanki.Dialogue
             float envAttack = 1f / (sampleRate * 0.012f);
             float envRelease = 1f / (sampleRate * 0.05f);
             float volSmooth = 1f / (sampleRate * 0.08f);
-            float lpCoef = radio ? 0f : 1f - Mathf.Exp(-2f * Mathf.PI * (inner ? 1050f : 2400f) / sampleRate);
+            float lpCoef = radio ? 0f : 1f - Mathf.Exp(-2f * Mathf.PI * (inner ? 1500f : 2400f) / sampleRate);
             float radioHpCoef = 1f - Mathf.Exp(-2f * Mathf.PI * 450f / sampleRate);
             float radioLpCoef = 1f - Mathf.Exp(-2f * Mathf.PI * 2700f / sampleRate);
 

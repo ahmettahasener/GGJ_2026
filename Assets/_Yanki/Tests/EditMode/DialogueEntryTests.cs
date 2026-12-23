@@ -48,12 +48,28 @@ namespace Yanki.Tests
         }
 
         [Test]
-        public void Format_ReplacesOtherAndStyleStageNotes()
+        public void Format_ReplacesOtherAndDropsPlainStageNotes()
         {
             string text = DialogueText.Format("[Susar.] {other} yalan söylüyor.", "Walt");
-            StringAssert.Contains("Walt yalan söylüyor.", text);
+            Assert.AreEqual("Walt yalan söylüyor.", text);
+        }
+
+        [Test]
+        public void Format_MovesCluesToTheEnd()
+        {
+            string text = DialogueText.Format("[Ellerinde kurumuş bir şey var.] Merhaba.", null);
+            StringAssert.StartsWith("Merhaba.", text);
             StringAssert.Contains("<i>", text);
+            StringAssert.Contains("kurumuş", text);
             StringAssert.DoesNotContain("[", text);
+        }
+
+        [Test]
+        public void Format_KeepsVoiceCuesInPlace()
+        {
+            string text = DialogueText.Format("[Misafirhaneden:] Açma.", null);
+            StringAssert.StartsWith("<i>", text);
+            StringAssert.EndsWith("Açma.", text);
         }
     }
 }

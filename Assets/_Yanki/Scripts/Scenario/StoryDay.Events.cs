@@ -131,7 +131,7 @@ namespace Yanki.Scenario
                     break;
             }
             Cast.SetTalking(accuser, false);
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Biri yalan söylüyor. Ya o, ya hakkında konuştuğu.");
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "İkisinden biri yalan söylüyor olabilir. Ya o, ya hakkında konuştuğu.");
             if (brain != null)
             {
                 brain.Scripted = false;
@@ -182,9 +182,10 @@ namespace Yanki.Scenario
         private const string TechWindowFlag = "event:techWindow";
 
         /// <summary>
-        /// Once, on a morning from day six (or right after getting up on day three): the
-        /// technician's face at one of the radio-room windows, dark against the snow, watching. The
-        /// moment he is seen, a second, then he drops out of sight.
+        /// Once on day three and once more from day six: after someone has called on the radio
+        /// that day, the next time the player walks into the radio room from outside, the
+        /// technician's face is at one of the windows on their left, dark against the snow. A second
+        /// after he is seen he goes down below the sill and is gone. No words for it.
         /// </summary>
         protected IEnumerator TechnicianAtWindowIfDue(bool wakingDayThree = false)
         {
@@ -194,18 +195,66 @@ namespace Yanki.Scenario
             NpcRecord tech = World.Get(TechnicianId);
             if (tech != null && tech.status == NpcStatus.Dead) yield break;
             if (!wakingDayThree && Random.value < 0.5f && World.day < 7) yield break;
-            World.SetFlag(flag);
-            yield return Wait(wakingDayThree ? 2f : Random.Range(4f, 9f));
+            int day = World.day;
+            Door door = Door.Find("radio");
+            Transform desk = Scares.TryAnchor("radio_desk", out Transform d) ? d : null;
+            if (door == null || desk == null) yield break;
+            float roomSide = Mathf.Sign(door.SideOf(desk.position));
 
-            // Just up: the window the player is looking at; otherwise one off to the side.
-            Transform window = wakingDayThree ? WindowInView(9f) ?? WindowBesideView(9f) : WindowBesideView(9f);
+            // Someone has been on the radio today.
+            while (World.day == day && !World.HasFlag(RadioContactFlag + day)) yield return new WaitForSeconds(1f);
+            if (World.day != day) yield break;
+            // The player out of the room...
+            while (World.day == day && (Game.Player == null || door.SideOf(Game.Player.transform.position) * roomSide > -0.4f))
+                yield return new WaitForSeconds(0.5f);
+            // ...and walking back in through the door, at a calm moment.
+            while (World.day == day)
+            {
+                yield return null;
+                if (Game.Player == null || InScene || (Game.Dialogue != null && Game.Dialogue.IsBusy)) continue;
+                // Daytime only: walking in to go to bed is not the moment (the bed is in this room).
+                if (Game.Flow != null && Game.Flow.Phase != GamePhase.Day) continue;
+                Vector3 p = Game.Player.transform.position;
+                float side = door.SideOf(p) * roomSide;
+                if (side < 0.35f || side > 1.6f) continue;
+                if (Vector3.Distance(new Vector3(p.x, 0f, p.z), new Vector3(door.FramePosition.x, 0f, door.FramePosition.z)) > 2.6f) continue;
+                break;
+            }
+            if (World.day != day) yield break;
+            Transform window = WindowOnTheLeft(10f);
             if (window == null) yield break;
+            World.SetFlag(flag);
             var seen = new Ref<bool>();
-            yield return PeerThroughWindow(TechnicianId, window, false, seen, 150f, wakingDayThree, false);
-            if (!seen.Value) yield break;
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, tech != null && tech.IsResident
-                ? new[] { "Pencerede biri vardı. Yüzünü seçemedim. Ama o omuzlar, o tulum...", "Teknik servisçi. Ama o aşağıda, misafirhanede olmalı." }
-                : new[] { "Pencerede biri vardı. Yüzünü seçemedim. Ama o omuzlar, o tulum...", "O pencere yerden üç metre yukarıda." });
+            yield return PeerThroughWindow(TechnicianId, window, false, seen, 40f, true, false);
+            if (!seen.Value || World.day != day) yield break;
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Camda biri vardı. Beni izliyordu.", "Bu pencere yerden üç metre yukarıda...");
+        }
+
+        /// <summary>Set for the day once a radio call (scripted or a guest's) has been taken.</summary>
+        protected const string RadioContactFlag = "radiocontact:";
+
+        /// <summary>A radio-room window off to the player's left (ahead-left to beside), if any.</summary>
+        protected Transform WindowOnTheLeft(float maxDistance)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || Scares == null) return null;
+            Transform window = null;
+            float best = 0.15f;
+            Vector3 left = -Flat(cam.transform.right).normalized;
+            Vector3 ahead = Flat(cam.transform.forward).normalized;
+            foreach (string name in new[] { "window_radio_west", "window_radio_east", "window_radio_north_a", "window_radio_north_b" })
+            {
+                if (!Scares.TryAnchor(name, out Transform w)) continue;
+                Vector3 to = Flat(w.position - cam.transform.position);
+                if (to.magnitude > maxDistance) continue;
+                to.Normalize();
+                // On the left, and not behind: where a glance to the side finds it.
+                float score = Vector3.Dot(to, left) + 0.35f * Vector3.Dot(to, ahead);
+                if (Vector3.Dot(to, ahead) < -0.3f || score <= best) continue;
+                best = score;
+                window = w;
+            }
+            return window;
         }
 
         /// <summary>The radio-room window nearest the middle of the view (within 60 degrees), if any.</summary>
@@ -234,12 +283,15 @@ namespace Yanki.Scenario
             if (cam == null || Scares == null) return null;
             Transform window = null;
             float best = 0f;
+            // Behind the way the player faces (lying in bed the camera looks at the ceiling, so the
+            // body's heading, not the view, decides what is behind).
+            Vector3 facing = Game.Player != null ? Flat(Game.Player.transform.forward) : Flat(cam.transform.forward);
             foreach (string name in new[] { "window_radio_west", "window_radio_east", "window_radio_north_a", "window_radio_north_b" })
             {
                 if (!Scares.TryAnchor(name, out Transform w)) continue;
-                Vector3 to = w.position - cam.transform.position;
-                float angle = Vector3.Angle(cam.transform.forward, to);
-                if (to.magnitude > maxDistance || angle <= best) continue;
+                Vector3 to = Flat(w.position - cam.transform.position);
+                float angle = Vector3.Angle(facing, to);
+                if ((w.position - cam.transform.position).magnitude > maxDistance || angle <= best) continue;
                 best = angle;
                 window = w;
             }
@@ -299,9 +351,8 @@ namespace Yanki.Scenario
             float eye = 1.62f;
             if (animator != null && animator.isHuman && animator.GetBoneTransform(HumanBodyBones.Head) != null)
                 eye = animator.GetBoneTransform(HumanBodyBones.Head).position.y - body.transform.position.y + 0.06f;
-            // Pressed to the window from outside: only the head and shoulders over the sill, leaning
-            // in with the face in the opening close to the glass, the right hand flat on the pane and
-            // the left gripping the wall beside the frame. The feet are below the sill, out of sight.
+            // At the window from outside: only the head and the tops of the shoulders over the
+            // sill, close to the glass. Everything else of them is below the sill, out of sight.
             Renderer pane = PaneOf(window);
             Vector3 outward = Flat(window.forward).normalized;
             Vector3 across = Vector3.Cross(Vector3.up, outward).normalized; // window.right, horizontal
@@ -309,12 +360,13 @@ namespace Yanki.Scenario
             float halfWidth = pane != null ? Mathf.Abs(across.x) * pane.bounds.extents.x + Mathf.Abs(across.z) * pane.bounds.extents.z : 0.6f;
             Vector3 glass = pane != null ? pane.bounds.center : window.position - outward * 0.3f;
             float glassDepth = Vector3.Dot(window.position - glass, outward); // how far the glass sits in
-            Vector3 face = new Vector3(window.position.x, sill + 0.56f, window.position.z)
-                           + across * (halfWidth * 0.5f) - outward * Mathf.Clamp(glassDepth - 0.18f, 0f, 0.25f);
-            const float LeanIn = 13f;
-            Quaternion facing = Quaternion.LookRotation(-outward) * Quaternion.Euler(LeanIn, 0f, 0f);
+            Vector3 face = new Vector3(window.position.x, sill + 0.24f, window.position.z)
+                           + across * (halfWidth * 0.35f) - outward * Mathf.Clamp(glassDepth - 0.22f, 0f, 0.25f);
+            Quaternion facing = Quaternion.LookRotation(-outward) * Quaternion.Euler(6f, 0f, 0f);
             Vector3 feet = face - facing * (Vector3.up * eye);
-            body.transform.SetPositionAndRotation(rise ? feet - Vector3.up * 1.4f : feet, facing);
+            // Hidden: the whole head a hand below the sill.
+            Vector3 down = feet - Vector3.up * (0.24f + 0.42f);
+            body.transform.SetPositionAndRotation(rise ? down : feet, facing);
             Shade(body, true);
             // Frost thinned on that pane while they are there, so the shape reads through it.
             ThinFrost(pane, true);
@@ -322,22 +374,17 @@ namespace Yanki.Scenario
             Cast.SetBreath(id, false);
             GuestActing acting = body.GetComponent<GuestActing>();
             if (acting == null) acting = body.AddComponent<GuestActing>();
-            // The glass hand beside the face, fingers spread on the pane; the other grips the outer frame.
-            Vector3 handOnGlass = new Vector3(glass.x, sill + 0.5f, glass.z) + across * (halfWidth * 0.08f) + outward * 0.04f;
-            Vector3 handOnWall = new Vector3(window.position.x, sill + 0.6f, window.position.z) + across * (halfWidth + 0.07f) + outward * 0.03f;
+            if (acting != null) acting.Perform("stare");
             if (rise)
             {
-                // Slowly up from under the sill until the eyes clear it; the hands find their hold.
-                Vector3 low = body.transform.position;
-                for (float t = 0f; t < 1.1f; t += Time.deltaTime)
+                // Slowly up from under the sill until the eyes clear it.
+                for (float t = 0f; t < 0.9f; t += Time.deltaTime)
                 {
-                    body.transform.position = Vector3.Lerp(low, feet, Mathf.SmoothStep(0f, 1f, t / 1.1f));
-                    if (t > 0.5f && acting != null && !acting.IsPeeking) acting.Peek(handOnGlass, handOnWall);
+                    body.transform.position = Vector3.Lerp(down, feet, Mathf.SmoothStep(0f, 1f, t / 0.9f));
                     yield return null;
                 }
                 body.transform.position = feet;
             }
-            if (acting != null && !acting.IsPeeking) acting.Peek(handOnGlass, handOnWall);
 
             for (float t = 0f; t < giveUp; t += Time.deltaTime)
             {
@@ -350,69 +397,33 @@ namespace Yanki.Scenario
             }
             if (seen.Value)
             {
-                // A second on the face, so the player takes in who it is; then the view is theirs.
-                Director.StartCoroutine(Scares.Glimpse(face));
-                if (echoVersion)
+                // The jolt and the strings, every time: someone is out there, looking in.
+                if (Scares.Audio != null)
                 {
-                    if (Scares.Audio != null)
-                    {
-                        Scares.Audio.Stinger(StingerKind.Dread, 1f);
-                        Scares.Audio.Heart = 0.9f;
-                    }
-                    Scares.Cam.Shake(1.1f, 0.9f);
-                    Scares.Cam.Pulse(1f, 3.5f);
-                    Scares.Cam.Dread = 0.7f;
+                    Scares.Audio.Stinger(echoVersion ? StingerKind.Echo : StingerKind.Big, 1f);
+                    Scares.Audio.Heart = echoVersion ? 0.95f : 0.8f;
                 }
-                else
-                {
-                    if (Scares.Audio != null)
-                    {
-                        Scares.Audio.Stinger(StingerKind.Soft, 0.9f);
-                        Scares.Audio.Heart = 0.55f;
-                    }
-                    Scares.Cam.Dread = 0.35f;
-                }
-                yield return Wait(1f);
-                // Out of the window. The hands let go first; then either a dive sideways behind the
-                // wall (pushing off the frame, the body tipping into it), or a drop: bending at the
-                // waist and sinking below the sill. Gone where the player cannot see it happen.
+                Director.StartCoroutine(Scares.MusicSurge(echoVersion ? 0.75f : 0.6f, 7f));
+                Scares.Cam.Shake(echoVersion ? 1.1f : 0.7f, 0.7f);
+                Scares.Cam.Pulse(1f, 3.5f);
+                Scares.Cam.Dread = echoVersion ? 0.7f : 0.5f;
+                // Half a second of it looking back; then straight down below the sill, fast, and
+                // only gone once the head is out of sight.
+                yield return Wait(0.5f);
                 if (acting != null) acting.EndPerform();
-                yield return Wait(0.18f);
                 Vector3 from = body.transform.position;
-                Quaternion fromRot = body.transform.rotation;
-                if (slideAway)
+                Transform headBone = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+                for (float t = 0f; t < 0.5f; t += Time.deltaTime)
                 {
-                    Vector3 to = from + across * (halfWidth + 1.3f) - Vector3.up * 0.25f;
-                    Quaternion tipped = Quaternion.AngleAxis(-24f, outward) * fromRot;
-                    for (float t = 0f; t < 0.42f; t += Time.deltaTime)
-                    {
-                        float k = t / 0.42f;
-                        float move = k * k * (3f - 2f * k);
-                        body.transform.SetPositionAndRotation(Vector3.Lerp(from, to, move), Quaternion.Slerp(fromRot, tipped, Mathf.Sin(k * Mathf.PI)));
-                        yield return null;
-                    }
-                    body.SetActive(false);
+                    float k = Mathf.Min(1f, t / 0.22f);
+                    body.transform.position = Vector3.Lerp(from, down - Vector3.up * 0.2f, k * k);
+                    Vector3 headNow = headBone != null ? headBone.position : body.transform.position + Vector3.up * eye;
+                    if (k >= 1f && headNow.y + 0.14f < sill) break;
+                    yield return null;
                 }
-                else
-                {
-                    // Pushes back off the wall first (upright, away from it), then the knees go: slow,
-                    // then quick. Never tipping forward: leaning in while sinking put the head and
-                    // chest through the wall below the sill.
-                    float drop = face.y - (sill - 0.25f);
-                    Quaternion upright = Quaternion.LookRotation(-outward);
-                    for (float t = 0f; t < 0.85f; t += Time.deltaTime)
-                    {
-                        float k = t / 0.85f;
-                        float back = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, k * 2.2f));
-                        body.transform.SetPositionAndRotation(from - Vector3.up * drop * (k * k) + outward * 0.45f * back,
-                            Quaternion.Slerp(fromRot, upright, back));
-                        // Below the sill: out of sight, so gone (no limbs sinking through the wall).
-                        if (k > 0.5f && !Scares.IsSeen(body.transform.position + Vector3.up * eye, false)) break;
-                        yield return null;
-                    }
-                    body.SetActive(false);
-                }
+                body.SetActive(false);
             }
+            if (animator != null && animator.runtimeAnimatorController != null) animator.SetBool(CrouchParam, false);
             Shade(body, false);
             ThinFrost(pane, false);
             Cast.SetBreath(id, !IsEcho(id));
@@ -426,6 +437,8 @@ namespace Yanki.Scenario
             Scares.Cam.Dread = 0f;
             if (Scares.Audio != null) Scares.Audio.Heart = 0f;
         }
+
+        private static readonly int CrouchParam = Animator.StringToHash("Crouch");
 
         /// <summary>The glass of a window anchor (the anchor is at the outer face of the wall).</summary>
         private static Renderer PaneOf(Transform window)
@@ -498,17 +511,21 @@ namespace Yanki.Scenario
             string face = echo != null && Cast.Has(echo.id) ? echo.id : Cast.Has(TechnicianId) ? TechnicianId : null;
             if (face == null) yield break;
             var seen = new Ref<bool>();
-            Director.StartCoroutine(PeerThroughWindow(face, window, true, seen, 60f, false, true));
-            yield return Wait(0.4f);
-            Scares.SoundAt(ScareSound.GlassTap, window.position, 0.9f, 15f);
-            yield return Wait(1.1f);
-            Scares.SoundAt(ScareSound.GlassTap, window.position, 1f, 15f);
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Arkamda. Pencerede.");
-            for (float t = 0f; t < 62f && !seen.Value; t += Time.deltaTime) yield return null;
+            yield return Wait(Random.Range(1.2f, 2f));
+            // Never put there while the player is looking at that window.
+            for (float t = 0f; t < 30f && Scares.IsSeen(window.position, false); t += Time.deltaTime) yield return null;
+            Director.StartCoroutine(PeerThroughWindow(face, window, true, seen, 45f, false, false));
+            yield return Wait(0.15f);
+            // Something against the glass behind: one sharp crack, and a smaller one after.
+            Scares.SoundAt(ScareSound.GlassTap, window.position, 1f, 25f);
+            yield return Wait(0.18f);
+            Scares.SoundAt(ScareSound.GlassTap, window.position, 0.45f, 25f);
+            yield return Wait(1.2f);
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Cam... Arkamdaki pencere.");
+            for (float t = 0f; t < 47f && !seen.Value; t += Time.deltaTime) yield return null;
             if (!seen.Value) yield break;
-            yield return Wait(3.4f);
-            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought,
-                "O yüz... " + Name(face) + ". Ama gülümsüyordu. Kimse bu soğukta gülümsemez.", "Duvarın arkasına geçti. Orada tutunacak bir yer yok. Yerden üç metre yukarıda.");
+            yield return Wait(1.6f);
+            yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Pencerede bir yüz vardı.", "Bu oda yerden üç metre yukarıda. Orada kimse duramaz.", "Bu gece uyuyabilecek miyim bilmiyorum.");
         }
 
         // ------------------------------------------------------------------ after a radio call
@@ -607,23 +624,39 @@ namespace Yanki.Scenario
             var used = new HashSet<int>();
             float idle = 0f;
             int fired = 0;
-            while (World != null && World.day == day && fired < 5)
+            while (World != null && World.day == day && fired < 3)
             {
                 yield return new WaitForSeconds(1f);
                 bool calm = QuietMoment() && !BinocularView.Active && !Game.Player.IsLookLocked;
                 bool noTask = Game.Tasks == null || Game.Tasks.Active.Count == 0;
-                idle = !calm ? 0f : idle + (noTask ? 1f : 0.12f);
+                // Only in a real lull: nothing to do and nobody talking. Never on top of a task.
+                idle = !calm || !noTask ? 0f : idle + 1f;
                 if (idle < 16f) continue;
                 idle = 0f;
                 var kinds = new List<int>();
-                for (int k = 0; k < 7; k++) if (!used.Contains(k) && UneaseFits(k)) kinds.Add(k);
+                for (int k = 0; k < 6; k++) if (!used.Contains(k) && !UneaseSpent(k) && UneaseFits(k)) kinds.Add(k);
                 if (kinds.Count == 0) yield break;
                 int kind = kinds[Random.Range(0, kinds.Count)];
                 used.Add(kind);
+                uneaseRunUsed.Add(kind);
+                if (kind == 2) missingThisRun++;
                 fired++;
-                yield return UneaseEvent(kind, day);
+                yield return Aside(UneaseEvent(kind, day));
             }
         }
+
+        // Once a run each (the knock from below, the roof, the radio...): heard twice, it is just
+        // the tower. Someone gone missing can happen twice, on different days, never more.
+        private static readonly HashSet<int> uneaseRunUsed = new HashSet<int>();
+        private static int missingThisRun;
+
+        private static void ResetUnease()
+        {
+            uneaseRunUsed.Clear();
+            missingThisRun = 0;
+        }
+
+        private static bool UneaseSpent(int kind) => kind == 2 ? missingThisRun >= 2 : uneaseRunUsed.Contains(kind);
 
         private bool UneaseFits(int kind)
         {
@@ -638,7 +671,6 @@ namespace Yanki.Scenario
                 case 3: return indoors && y > 1.5f && y < 5f;              // steps on the roof
                 case 4: return Residents.Count >= 2;                       // whispering
                 case 5: return indoors;                                    // the stove going out
-                case 6: return indoors;                                    // something at the glass
                 default: return false;
             }
         }
@@ -648,70 +680,29 @@ namespace Yanki.Scenario
             switch (kind)
             {
                 case 0:
-                {
-                    Vector3 below = new Vector3(-3.7f, 0.6f, 1.4f);
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Scares.SoundAt(ScareSound.Knock, below, 1f, 40f);
-                        yield return Wait(0.55f);
-                    }
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Aşağıdan. Bodrumdan. Üç kere.");
-                    yield return DoTemp("unease_knock_" + day, "Bodrumdaki sesi kontrol et", TaskCompletion.EnterZone, "basement_rooms", 1, 4f);
-                    if (World.day != day) yield break;
-                    Scares.SoundAt(ScareSound.FloorCreak, Game.Player.transform.position - Camera.main.transform.forward * 2f, 0.7f, 8f);
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Kimse yok. Ama raftaki kutular yere inmiş. Biri dizmiş gibi. Kapıya dönük.");
+                    yield return KnockFromBelow(day);
                     break;
-                }
                 case 1:
                 {
                     Scares.SoundAtAnchor(ScareSound.RadioCall, "radio_desk", 0.6f);
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Telsiz. Kimse çağrı yapmadı ama kanal açıldı.");
+                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "...Telsiz?");
                     yield return DoTemp("unease_radio_" + day, "Telsizi kontrol et", TaskCompletion.Interact, "radio", 1, 4f);
-                    if (World.day != day) yield break;
+                    if (World.day != day || InScene) yield break;
                     if (Scares.Audio != null) Scares.Audio.Heart = 0.4f;
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Cızırtının içinde bir ses. Benim sesim.", "\"...Kapıyı açma. Kim gelirse gelsin.\"", "Ben bunu hiç söylemedim. Telsize değil.");
+                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Radio, "...Kapıyı açma. Kim gelirse gelsin.");
+                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Benim sesim.");
                     if (Scares.Audio != null) Scares.Audio.Heart = 0f;
                     break;
                 }
                 case 2:
-                {
-                    string id = PickUnseenResident();
-                    Transform stair = Cast.SpotPoint("basement_stair");
-                    if (id == null || stair == null) yield break;
-                    GameObject body = Cast.Body(id);
-                    var brain = body.GetComponent<ResidentBrain>();
-                    // Down in the dark, facing the wall, back to the stairs; taken there only once
-                    // nobody is looking at them (or at the stairs).
-                    var moved = new Ref<bool>();
-                    yield return MoveWhenUnseen(id, stair.position + stair.forward * 1.2f, stair.rotation, 90f, moved);
-                    if (!moved.Value)
-                    {
-                        if (brain != null) brain.Scripted = false;
-                        yield break;
-                    }
-                    MarkMissing(id);
-                    // Noticed a little later, when the player happens to look at the empty seat.
-                    yield return Wait(Random.Range(6f, 12f));
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, Name(id) + " misafirhanede değil. Az önce oradaydı.");
-                    yield return DoTemp("unease_missing_" + day, Name(id) + "'i bul", TaskCompletion.Interact, "npc_" + id, 1, 5f);
-                    ClearMissing(id);
-                    if (World.day != day) yield break;
-                    Cast.SetTalking(id, true);
-                    yield return Lines(id, DialogueMode.Face, "[Sırtı sana dönük. Bir süre kıpırdamıyor.]", IsEcho(id)
-                        ? "Burada sesler daha net. Herkesin sesi. Seninki de."
-                        : "Duvarın içinde bir ses var. Bir saattir dinliyorum. Sen de duyuyor musun?");
-                    Cast.SetTalking(id, false);
-                    if (brain != null)
-                    {
-                        brain.Scripted = false;
-                        brain.WalkHome();
-                    }
+                    yield return GoneMissing(day);
                     break;
-                }
                 case 3:
                 {
+                    // Just the steps. Nothing comes of it; the operator counts heads.
                     yield return Scares.FootstepsOverhead(new Vector3(-2.5f, 6f, -2f), new Vector3(2.5f, 6f, 3f), 6);
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Çatıda biri yürüyor.", "Çatı kapağı içeriden sürgülü. Ben sürgülemiştim.");
+                    if (QuietMoment() && !InScene)
+                        yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Yukarıda biri yürüyor. Ama herkes aşağıda...");
                     break;
                 }
                 case 4:
@@ -721,7 +712,7 @@ namespace Yanki.Scenario
                     string b = residents.First(r => r != a);
                     yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Misafirhaneden fısıltılar geliyor.");
                     yield return DoTemp("unease_whisper_" + day, "Misafirhanedeki konuşmayı dinle", TaskCompletion.EnterZone, "room_inspect", 1, 3f);
-                    if (World.day != day) yield break;
+                    if (World.day != day || InScene) yield break;
                     yield return OverheardLines(a, new[] { AccusationLine(a, b) }, b);
                     World.SetFlag("distrusts:" + a + ":" + b);
                     yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Beni görünce sustular.");
@@ -731,7 +722,7 @@ namespace Yanki.Scenario
                 {
                     yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Soba sönmek üzere. Oda soğuyor.");
                     yield return DoTemp("unease_stove_" + day, "Sobaya odun at", TaskCompletion.Interact, "stove", 1, 4f);
-                    if (World.day != day) yield break;
+                    if (World.day != day || InScene) yield break;
                     string id = PickUnseenResident();
                     Camera cam = Camera.main;
                     if (id == null || cam == null) break;
@@ -755,31 +746,8 @@ namespace Yanki.Scenario
                     Cast.SetTalking(id, true);
                     yield return Lines(id, DialogueMode.Face, IsEcho(id) ? "Ateşin sesi güzel. Konuşuyor gibi." : "Ben de bakıyordum ateşe. Uyuyamadım.");
                     Cast.SetTalking(id, false);
+                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Ne zamandır arkamda duruyordu? Adımını hiç duymadım.");
                     yield return SettleAfterJolt(id);
-                    break;
-                }
-                case 6:
-                {
-                    Camera cam = Camera.main;
-                    Transform nearest = null;
-                    float best = float.MaxValue;
-                    foreach (string name in new[] { "window_guest_south_a", "window_guest_south_b", "window_guest_south_c", "window_guest_west", "window_small_west", "window_small_north", "window_radio_west", "window_radio_east", "window_radio_north_a", "window_radio_north_b" })
-                    {
-                        if (!Scares.TryAnchor(name, out Transform w) || cam == null) continue;
-                        float d = Vector3.Distance(w.position, cam.transform.position);
-                        if (d < best && !Scares.IsSeen(w.position, false))
-                        {
-                            best = d;
-                            nearest = w;
-                        }
-                    }
-                    if (nearest == null || best > 10f) yield break;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Scares.SoundAt(ScareSound.GlassTap, nearest.position, 0.9f, 20f);
-                        yield return Wait(Random.Range(0.5f, 0.9f));
-                    }
-                    yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought, "Cama vuruldu. Üç kere. Pencere yerden üç metre yukarıda.");
                     break;
                 }
             }

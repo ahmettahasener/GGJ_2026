@@ -131,6 +131,11 @@
     }
   ],
   "lines": {
+    "thought.radio.after": [
+      "Okulda tek başınaymış. Sanırım, dedi. Neden sanırım?",
+      "Bir öğretmen. Çocukları sordum mu ona?",
+      "Soba sönmüş, odun bitmiş. Bizimki de bitiyor."
+    ],
     "story.1.echo": [
       "İlk sınıfım dört çocuktu. Şimdi on bir. Her yıl biri daha.",
       "Bu yıl biri eksik. [Parmaklarıyla sayar.] Hayır. Bir fazla."
@@ -220,6 +225,13 @@
     ],
     "wood.shadow": [
       "O kadar küçük müydü? Bir çocuk kadar?"
+    ],
+    "double.door": [
+      "Aç! Aç, benim, Irene! Bütün gün dışarıdaydım, karda kayboldum!",
+      "İçerideki ben değilim. Çocuklarımın adına yemin ederim, o ben değilim!"
+    ],
+    "double.inside": [
+      "O benim sesim. Açma. Sakın açma."
     ],
     "bark.echo.slip": [
       "Çocuklar, sıraya girin. Sıraya.",

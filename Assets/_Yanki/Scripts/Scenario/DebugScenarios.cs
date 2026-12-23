@@ -52,6 +52,11 @@ namespace Yanki.Scenario
             new Entry { id = "bigman_door", title = "İri adam giriş kapısında, kapıyı zorlar (3. gün)", build = () => { WorldState w = NewWorld(3); Resident(w, Guest(w, 0), false, 2); return w; } },
             new Entry { id = "alone_chore", title = "Sigortaya yalnız gitmek (3. gün)", build = AloneChore },
             new Entry { id = "unease", title = "Boş anlarda tedirginlik olayları (4. gün)", build = ThreeInside },
+            // The real day scripts, from the morning, for the autopilot and quick checks.
+            new Entry { id = "day_2", title = "Gerçek gün: 2. gün", build = () => NewWorld(2) },
+            new Entry { id = "day_3", title = "Gerçek gün: 3. gün", build = () => NewWorld(3) },
+            new Entry { id = "day_4", title = "Gerçek gün: 4. gün", build = () => { WorldState w = ThreeInside(); w.day = 4; return w; } },
+            new Entry { id = "day_5", title = "Gerçek gün: 5. gün", build = ThreeInside },
         };
 
         public static void Start(Entry entry)

@@ -28,9 +28,10 @@ namespace Yanki.World
             foreach (Behaviour b in copy.GetComponentsInChildren<Behaviour>(true))
                 if (!(b is Animator)) b.enabled = false;
             foreach (Collider c in copy.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            // Scripts first, at once (the resident brain requires the agent), then the agent.
+            foreach (MonoBehaviour m in copy.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(m);
             var agent = copy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-            if (agent != null) Object.Destroy(agent);
-            foreach (MonoBehaviour m in copy.GetComponentsInChildren<MonoBehaviour>(true)) Object.Destroy(m);
+            if (agent != null) Object.DestroyImmediate(agent);
 
             Animator animator = copy.GetComponent<Animator>();
             Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);

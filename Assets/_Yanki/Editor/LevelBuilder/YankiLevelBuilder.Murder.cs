@@ -65,7 +65,7 @@ namespace Yanki.EditorTools
             source.minDistance = 1.5f;
             source.maxDistance = 16f;
             source.dopplerLevel = 0f;
-            door.ConfigureAudio(source, Clip("kapi sesi.ogg"), Clip("Lock door.wav"), Clip("Lock door.wav"), null);
+            door.ConfigureAudio(source, Clip("kapi sesi.ogg"), WoodClip("wood_close_02.ogg"), Clip("Lock door.wav"), null);
         }
 
         /// <summary>The blood for each place a body can turn up. Hidden; the story shows it.</summary>
@@ -101,6 +101,20 @@ namespace Yanki.EditorTools
             FloorDecal(roof.transform, new Vector3(-6.9f, rf + 0.001f, 2.6f), 2.2f, -60f, matBloodDried, texBloodSmear, 0.3f);
             FloorDecal(roof.transform, new Vector3(-4.8f, rf + 0.002f, 4.3f), 0.7f, 0f, matBloodWetDecal(), texBloodDrops, 1f);
             props.Register(roof, false);
+
+            // After a death: a hatchet that was not there before, pushed under the storage
+            // workbench, dried dark on the blade, a few drops on the concrete beside it.
+            GameObject axe = Group("Clue_BloodyAxe", root).gameObject;
+            float sf = BasementFloor + 0.004f;
+            GameObject hatchet = Prop("hatchet", axe.transform, new Vector3(1.55f, BasementFloor + 0.03f, 1.15f), 200f, 1.35f, false);
+            hatchet.transform.Rotate(0f, 0f, 90f);
+            FloorDecal(axe.transform, new Vector3(1.6f, sf, 1.05f), 0.5f, 40f, matBloodDried, texBloodSplat, 0.8f);
+            FloorDecal(axe.transform, new Vector3(1.1f, sf + 0.001f, 1.35f), 0.45f, -10f, matBloodWetDecal(), texBloodDrops, 1f);
+            FloorDecal(axe.transform, new Vector3(0.4f, sf + 0.002f, 1.7f), 0.35f, 70f, matBloodWetDecal(), texBloodDrops, 1f);
+            var focus = new GameObject("ClueFocus").transform;
+            focus.SetParent(axe.transform, false);
+            focus.position = new Vector3(1.55f, BasementFloor + 0.1f, 1.15f);
+            props.Register(axe, false);
         }
 
         private static Material matBloodWetFloor;

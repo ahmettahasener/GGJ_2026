@@ -139,7 +139,7 @@ namespace Yanki.Scenario.Days
             bool deerOpen = true;
             var shadowShown = new Ref<bool>();
             bool shadowOver = deer == null || Scares == null;
-            if (!shadowOver) Director.StartCoroutine(RunThen(Scares.BinocularTreeShadow(deer.transform.position, shadowShown), () => shadowOver = true));
+            if (!shadowOver) Director.StartCoroutine(RunThen(Scares.BinocularRockPeek(deer.transform.position, shadowShown), () => shadowOver = true));
             bool behindRunning = Residents.Count > 0;
             if (behindRunning) Director.StartCoroutine(RunThen(BehindYou(() => deerOpen, () => shadowOver), () => behindRunning = false));
             yield return DoTask("find_deer");
@@ -147,8 +147,8 @@ namespace Yanki.Scenario.Days
             // Whoever came up behind has had their say before the day goes on.
             for (float t = 0f; behindRunning && t < 90f; t += Time.deltaTime) yield return null;
             yield return Think("day4.deer.found");
-            if (shadowShown.Value) yield return Lines(Dialogue.DialogueRunner.OperatorId, Dialogue.DialogueMode.Thought,
-                "Ağacın arkasında biri vardı. Bana bakıyordu. Dürbüne, bana.", "Geyiğe değil. Bana.");
+            // What rose behind the rock: the operator saw a head, and it saw them.
+            if (shadowShown.Value) yield return Lines(Dialogue.DialogueRunner.OperatorId, Dialogue.DialogueMode.Thought, "Kayanın arkasından bir baş yükseldi. Geyiğe değil, bana bakıyordu.", "Dürbünün içinden... beni gördü.");
             yield return Wait(3f);
 
             // Two at the door: whoever is due, plus someone nobody invited.

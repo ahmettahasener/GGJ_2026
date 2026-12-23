@@ -57,18 +57,47 @@ namespace Yanki.Scenario.Scares
             {
                 yield break;
             }
-            world.SetFlag(CountFlag + (Count(world) + 1));
-            JustHappened = true;
 
             Transform body = who.transform;
             Vector3 oldPos = body.position;
             Quaternion oldRot = body.rotation;
+            bool wasSitting = who.IsSitting;
             var agent = who.GetComponent<UnityEngine.AI.NavMeshAgent>();
             bool agentWas = agent != null && agent.enabled;
             who.Scripted = true;
+            // Out of the chair first (the seated pose and its seat fitting would put the head
+            // anywhere but over the bed), and given the time to come up to standing in the dark.
+            who.ForceStand();
             if (agent != null) agent.enabled = false;
-
+            Animator animator = who.GetComponent<Animator>();
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime)
+            {
+                Pose(who, cam.transform);
+                yield return null;
+            }
             Pose(who, cam.transform);
+            yield return null;
+
+            // Only if the face really is there, a hand's width in front of the eyes: what the
+            // player is told in the morning must be what they saw.
+            Transform headBone = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            Vector3 want = cam.transform.position + cam.transform.forward * 0.5f;
+            if (headBone == null || Vector3.Distance(headBone.position, want) > 0.35f
+                || Vector3.Dot(cam.transform.forward, headBone.position - cam.transform.position) < 0.2f)
+            {
+                Debug.LogWarning("[Yanki] WakeFace: the face did not land in front of the camera; skipped.");
+                body.SetPositionAndRotation(oldPos, oldRot);
+                if (agent != null && agentWas)
+                {
+                    agent.enabled = true;
+                    agent.Warp(oldPos);
+                }
+                who.Scripted = false;
+                if (wasSitting) who.BackInSeat();
+                yield break;
+            }
+            world.SetFlag(CountFlag + (Count(world) + 1));
+            JustHappened = true;
             var look = who.GetComponent<LookAtPlayer>();
             bool stareWas = look != null && look.FixedStare;
             if (look != null) look.FixedStare = true;
@@ -91,6 +120,7 @@ namespace Yanki.Scenario.Scares
                 agent.Warp(oldPos);
             }
             who.Scripted = false;
+            if (wasSitting) who.BackInSeat();
             yield return new WaitForSeconds(1.4f);
         }
 

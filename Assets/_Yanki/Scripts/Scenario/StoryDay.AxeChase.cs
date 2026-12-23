@@ -100,7 +100,6 @@ namespace Yanki.Scenario
             yield return Say(TechnicianId, "axe.behind");
             Vector3 face = body.transform.position + Vector3.up * 1.65f;
             for (float t = 0f; t < 5f && Scares != null && !Scares.IsSeen(face); t += Time.deltaTime) yield return null;
-            if (Scares != null) yield return Scares.Glimpse(face);
 
             // The jolt of seeing him there.
             if (Scares != null)

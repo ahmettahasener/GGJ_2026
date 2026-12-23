@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Yanki.Scenario.Scares
@@ -39,7 +40,12 @@ namespace Yanki.Scenario.Scares
         /// <summary>Someone suddenly right in front of the player: a shrill bowed screech, very short.</summary>
         Jolt,
         /// <summary>The creature itself, seen: a long sour string swell under a deep hit.</summary>
-        Dread
+        Dread,
+        /// <summary>
+        /// The Echo glimpsed: short and nasty. A bowed screech and a hard hit, cut off after about
+        /// a second and a half (no long tail: the silence after it does the rest).
+        /// </summary>
+        Echo
     }
 
     /// <summary>
@@ -222,6 +228,11 @@ namespace Yanki.Scenario.Scares
                     Play2D(HorrorSounds.Pick(library.stringStings), volume * 0.9f, Random.Range(0.82f, 0.9f));
                     Play2D(StringStab(), volume * 0.5f, 0.6f);
                     break;
+                case StingerKind.Echo:
+                    Cut(Play2D(StringStab(), volume, Random.Range(0.94f, 1.04f)), 1.5f);
+                    Cut(Play2D(HorrorSounds.Pick(library.highHits), volume * 0.8f, 1.08f), 1.2f);
+                    Cut(Play2D(HorrorSounds.Pick(library.bigHits), volume * 0.75f, 1.1f), 1.4f);
+                    break;
                 case StingerKind.Mid:
                     Play2D(HorrorSounds.Pick(library.hits), volume * 0.95f);
                     // A low boom under it, so it lands in the chest and not only the ears.
@@ -281,6 +292,25 @@ namespace Yanki.Scenario.Scares
         }
 
         /// <summary>A sound in the player's own head (not placed): stingers, their own breath and screams.</summary>
+        /// <summary>Fades a playing one-shot out after a set time (a stinger with its tail cut).</summary>
+        public void Cut(AudioSource source, float afterSeconds, float fade = 0.25f)
+        {
+            if (source != null) StartCoroutine(CutRoutine(source, afterSeconds, fade));
+        }
+
+        private static IEnumerator CutRoutine(AudioSource source, float after, float fade)
+        {
+            yield return new WaitForSeconds(after);
+            if (source == null) yield break;
+            float start = source.volume;
+            for (float t = 0f; t < fade && source != null; t += Time.deltaTime)
+            {
+                source.volume = start * (1f - t / fade);
+                yield return null;
+            }
+            if (source != null) source.Stop();
+        }
+
         public AudioSource Play2D(AudioClip clip, float volume = 1f, float pitch = 1f)
         {
             if (clip == null) return null;

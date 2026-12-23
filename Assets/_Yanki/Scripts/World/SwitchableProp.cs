@@ -22,19 +22,25 @@ namespace Yanki.World
         [SerializeField] private AudioSource source;
         [SerializeField] private Hum hum;
         [SerializeField] private float autoOffSeconds;
+        [Tooltip("Optional: slides out by slideOffset (parent space) while on: a drawer.")]
+        [SerializeField] private Transform slider;
+        [SerializeField] private Vector3 slideOffset;
 
         private bool on;
         private Quaternion closed;
+        private Vector3 slideHome;
         private float openAmount;
         private Coroutine timer;
 
         public string Prompt => on ? promptOff : promptOn;
         public bool CanInteract => true;
         public bool IsOn => on;
+        public bool Slides => slider != null;
 
         private void Awake()
         {
             if (hinge != null) closed = hinge.localRotation;
+            if (slider != null) slideHome = slider.localPosition;
             Apply();
         }
 
@@ -79,10 +85,12 @@ namespace Yanki.World
 
         private void Update()
         {
-            if (hinge == null) return;
-            openAmount = Mathf.MoveTowards(openAmount, on ? 1f : 0f, Time.deltaTime / 0.5f);
+            if (hinge == null && slider == null) return;
+            float next = Mathf.MoveTowards(openAmount, on ? 1f : 0f, Time.deltaTime / 0.5f);
+            openAmount = next;
             float k = openAmount * openAmount * (3f - 2f * openAmount);
-            hinge.localRotation = closed * Quaternion.Euler(openEuler * k);
+            if (hinge != null) hinge.localRotation = closed * Quaternion.Euler(openEuler * k);
+            if (slider != null) slider.localPosition = slideHome + slideOffset * k;
         }
 
         private static AudioClip HumClip(Hum kind)
@@ -110,6 +118,13 @@ namespace Yanki.World
             source = audio;
             hum = sound;
             autoOffSeconds = autoOff;
+        }
+
+        /// <summary>Makes it a drawer: <paramref name="moving"/> slides out by <paramref name="offset"/> when opened.</summary>
+        public void ConfigureSlide(Transform moving, Vector3 offset)
+        {
+            slider = moving;
+            slideOffset = offset;
         }
 #endif
     }

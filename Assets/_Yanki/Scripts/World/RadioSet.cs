@@ -97,7 +97,7 @@ namespace Yanki.World
                 if (demonicCheck <= 0f)
                 {
                     demonicCheck = 4f;
-                    if (NearPlayer(6f) && Random.value < 0.25f) StartCoroutine(SinkIntoSomethingElse());
+                    if (NearPlayer(6f) && Yanki.Scenario.StoryDay.CalmForSmallScare && Random.value < 0.25f) StartCoroutine(SinkIntoSomethingElse());
                 }
             }
 
@@ -108,7 +108,7 @@ namespace Yanki.World
                 if (scareCheck <= 0f)
                 {
                     scareCheck = 5f;
-                    if (NearPlayer(7f) && Random.value < 0.12f) StartCoroutine(TurnOnByItself());
+                    if (NearPlayer(7f) && Yanki.Scenario.StoryDay.CalmForSmallScare && Random.value < 0.12f) StartCoroutine(TurnOnByItself());
                 }
             }
         }

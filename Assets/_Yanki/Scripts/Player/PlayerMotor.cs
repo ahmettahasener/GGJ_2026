@@ -50,6 +50,7 @@ namespace Yanki.Player
         public Transform CameraPivot => cameraPivot;
         public float Pitch => pitch;
         public bool IsLookLocked => (CurrentLock & PlayerLock.Look) != 0;
+        public bool IsHeld => CurrentLock != PlayerLock.None;
 
         /// <summary>Multiplies mouse look (binoculars slow it down with the zoom).</summary>
         public float LookScale { get; set; } = 1f;
@@ -117,9 +118,16 @@ namespace Yanki.Player
             verticalVelocity = 0f;
         }
 
+        /// <summary>Test hook (autopilot): movement input instead of the keyboard (x strafe, y forward).</summary>
+        public Vector2 AutoInput { get; set; }
+
+        /// <summary>Test hook (autopilot): run while moving forward.</summary>
+        public bool AutoRun { get; set; }
+
         public void SetPitch(float degrees)
         {
-            pitch = Mathf.Clamp(degrees, -pitchLimit, pitchLimit);
+            float limit = pitchCap > 0f ? Mathf.Min(pitchLimit, pitchCap) : pitchLimit;
+            pitch = Mathf.Clamp(degrees, -limit, limit);
             if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
@@ -130,7 +138,44 @@ namespace Yanki.Player
 
             Vector2 delta = mouse.delta.ReadValue() * (mouseSensitivity * LookScale);
             transform.Rotate(0f, delta.x, 0f);
+            if (yawLimit > 0f) ClampYaw();
             SetPitch(pitch - delta.y);
+        }
+
+        private float yawLimit;
+        private float yawCentre;
+        private float pitchCap;
+
+        /// <summary>
+        /// Keeps the head within reach of where it faces now (seated in the car, standing before
+        /// someone questioned): at most yawDegrees either way, pitchDegrees up or down. Seated
+        /// (parented to a seat), the seat's forward is the centre.
+        /// </summary>
+        public void LimitLook(float yawDegrees, float pitchDegrees)
+        {
+            yawLimit = Mathf.Max(0f, yawDegrees);
+            yawCentre = transform.eulerAngles.y;
+            pitchCap = Mathf.Max(0f, pitchDegrees);
+            if (yawLimit > 0f) ClampYaw();
+            SetPitch(pitch);
+        }
+
+        public void ClearLookLimit()
+        {
+            yawLimit = 0f;
+            pitchCap = 0f;
+        }
+
+        private void ClampYaw()
+        {
+            if (transform.parent != null)
+            {
+                float off = Mathf.Clamp(Mathf.DeltaAngle(0f, transform.localEulerAngles.y), -yawLimit, yawLimit);
+                transform.localRotation = Quaternion.Euler(0f, off, 0f);
+                return;
+            }
+            float worldOff = Mathf.Clamp(Mathf.DeltaAngle(yawCentre, transform.eulerAngles.y), -yawLimit, yawLimit);
+            transform.rotation = Quaternion.Euler(0f, yawCentre + worldOff, 0f);
         }
 
         private void HandleMovement(bool inputAllowed)
@@ -147,6 +192,12 @@ namespace Yanki.Player
                 if (keyboard.aKey.isPressed) input.x -= 1f;
                 input = Vector2.ClampMagnitude(input, 1f);
                 IsRunning = keyboard.leftShiftKey.isPressed && input.y > 0.1f;
+            }
+            // The autopilot walks with the same controller (collisions, steps, doors) as a player.
+            if (inputAllowed && AutoInput.sqrMagnitude > 0.0001f)
+            {
+                input = Vector2.ClampMagnitude(AutoInput, 1f);
+                IsRunning = AutoRun && input.y > 0.1f;
             }
 
             // Seated (car intro) or mid-teleport: the controller is off, nothing to move.

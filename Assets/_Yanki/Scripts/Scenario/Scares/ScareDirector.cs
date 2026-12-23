@@ -34,7 +34,6 @@ namespace Yanki.Scenario.Scares
         [SerializeField] private float hintAfter = 6f;
         // Kept referenced here so the build includes it (ScreenBlood is made at runtime).
         [SerializeField] private Shader screenBloodShader;
-        [SerializeField] private float nudgeAfter = 14f;
 
         private Volume punchVolume;
         private Vignette punchVignette;
@@ -159,7 +158,7 @@ namespace Yanki.Scenario.Scares
 
         /// <summary>
         /// Waits until the player looks at the point. Lures meanwhile: the sound repeats from there,
-        /// the inner voice points it out, and at last the view is drawn round. Result false only if
+        /// and the inner voice points it out; the view itself is never turned. Result false only if
         /// it gave up (the player could not be turned, e.g. in a locked cut-scene).
         /// </summary>
         public IEnumerator WaitUntilSeen(Vector3 point, ScareSound? lure, string hintKey, Ref<bool> seen, float giveUp = 30f,
@@ -167,7 +166,7 @@ namespace Yanki.Scenario.Scares
         {
             seen.Value = false;
             float nextLure = 0f;
-            bool hinted = false, nudged = false;
+            bool hinted = false;
             for (float t = 0f; t < giveUp; t += Time.deltaTime)
             {
                 if (IsSeen(point, needClearLine))
@@ -187,11 +186,7 @@ namespace Yanki.Scenario.Scares
                     if (scareAudio != null) scareAudio.Heart = 0.35f;
                     if (!string.IsNullOrEmpty(hintKey) && Game.Dialogue != null) StartCoroutine(Game.Dialogue.Think(hintKey));
                 }
-                if (!nudged && t >= nudgeAfter)
-                {
-                    nudged = true;
-                    yield return TurnViewTo(point, 1.1f);
-                }
+                // The view is never dragged round: the sound and the inner voice have to do it.
                 yield return null;
             }
         }
@@ -352,7 +347,6 @@ namespace Yanki.Scenario.Scares
                 yield break;
             }
 
-            StartCoroutine(Glimpse(() => figure.HeadPosition));
             // A beat of it simply standing there, looking back.
             yield return new WaitForSeconds(runs ? 0.6f : 1.6f);
             StartCoroutine(Hit(runs ? 0.8f : 0.6f));
@@ -388,6 +382,117 @@ namespace Yanki.Scenario.Scares
                 yield return figure.RetreatIntoTrees(player, 2.6f, () => IsSeen(figure.transform.position + Vector3.up * 1.4f));
             }
             if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+        }
+
+        /// <summary>
+        /// Out at the woodpile: a branch goes, then something moving through the undergrowth, off to
+        /// the left at the edge of hearing. Nothing is there when the player turns to it. Then, just
+        /// outside the edge of the view (further round, where they are not looking), it breaks
+        /// cover and sprints across in front of them into the trees, and is gone once it is lost
+        /// among the trunks. No lock, no words: a short stinger the moment it is seen. seen tells
+        /// whether the player caught it.
+        /// </summary>
+        public IEnumerator RustleAndRunner(float distance, Ref<bool> seen)
+        {
+            if (seen != null) seen.Value = false;
+            Camera cam = Camera.main;
+            if (figure == null || Game.Player == null || cam == null) yield break;
+            Vector3 player = Game.Player.transform.position;
+            Vector3 fwd = Flat(cam.transform.forward);
+            Vector3 left = -Flat(cam.transform.right);
+            Vector3 toSound = (left * 0.85f + fwd * 0.35f).normalized;
+            Vector3 sound = player + toSound * distance;
+            for (int i = 0; i < 12 && new Vector2(sound.x, sound.z).magnitude < 24f; i++) sound += toSound * 2f;
+            sound.y = GroundAt(sound, player.y);
+            if (scareAudio != null)
+            {
+                scareAudio.PlayAt(ScareSound.BranchSnap, sound, 1f);
+                scareAudio.PlayAt(ScareSound.Footsteps, sound + toSound * 1.5f, 0.55f);
+            }
+
+            // Until the player turns that way (the sound comes again if they do not).
+            bool looking = false;
+            float again = 8f;
+            for (float t = 0f; t < 26f; t += Time.deltaTime)
+            {
+                Vector3 to = Flat(sound - cam.transform.position);
+                if (Vector3.Angle(Flat(cam.transform.forward), to) < 28f)
+                {
+                    looking = true;
+                    break;
+                }
+                if (t >= again && scareAudio != null)
+                {
+                    again += 8f;
+                    scareAudio.PlayAt(ScareSound.BranchSnap, sound + UnityEngine.Random.insideUnitSphere * 2f, 0.8f);
+                }
+                yield return null;
+            }
+            if (!looking) yield break;
+            // A moment of nothing there.
+            yield return new WaitForSeconds(UnityEngine.Random.Range(0.6f, 1.1f));
+
+            Vector3 eye = cam.transform.position;
+            Vector3 look = Flat(cam.transform.forward);
+            float halfWidth = Mathf.Atan(Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect) * Mathf.Rad2Deg;
+            // Just past the edge of the view: the left first (where the sound was), else the right.
+            Vector3 start = Vector3.zero;
+            float side = -1f;
+            bool found = false;
+            foreach (float trySide in new[] { -1f, 1f })
+            {
+                foreach (float range in new[] { 16f, 20f, 13f, 24f })
+                {
+                    for (float extra = 10f; extra < 40f && !found; extra += 6f)
+                    {
+                        Vector3 dir = Quaternion.Euler(0f, trySide * (halfWidth + extra), 0f) * look;
+                        Vector3 p = new Vector3(eye.x, 0f, eye.z) + dir * range;
+                        p.y = GroundAt(p, player.y);
+                        if (new Vector2(p.x, p.z).magnitude < 23f) continue;
+                        if (InView(p + Vector3.up * 1.4f, false, -0.05f)) continue;
+                        start = p;
+                        side = trySide;
+                        found = true;
+                    }
+                    if (found) break;
+                }
+                if (found) break;
+            }
+            if (!found) yield break;
+            // Across the view to the far side, and on into the trees there.
+            Vector3 across = Quaternion.Euler(0f, -side * 10f, 0f) * look;
+            Vector3 mid = new Vector3(eye.x, 0f, eye.z) + across * 22f;
+            Vector3 run = Flat(mid - start).normalized;
+            figure.Place(start, run);
+            bool stung = false;
+            Coroutine dash = StartCoroutine(figure.RetreatIntoTrees(start - run, 7.6f, () => IsSeen(figure.transform.position + Vector3.up * 1.4f, false), 60f));
+            while (figure.IsShown)
+            {
+                if (!stung && IsSeen(figure.transform.position + Vector3.up * 1.4f, false))
+                {
+                    stung = true;
+                    if (seen != null) seen.Value = true;
+                    if (scareAudio != null)
+                    {
+                        scareAudio.Stinger(StingerKind.Echo, 0.9f);
+                        scareAudio.Heart = 0.75f;
+                    }
+                    scareCamera?.Shake(0.35f, 0.5f);
+                    scareCamera.Dread = 0.4f;
+                }
+                yield return null;
+            }
+            if (stung)
+            {
+                scareCamera.Dread = 0f;
+                StartCoroutine(CalmHeart(8f));
+            }
+        }
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
         }
 
         private readonly List<Vector3> coneTrunks = new List<Vector3>();
@@ -474,7 +579,6 @@ namespace Yanki.Scenario.Scares
             }
 
             StartCoroutine(Hit(0.55f));
-            StartCoroutine(Glimpse(headPoint));
             if (scareAudio != null) scareAudio.Heart = 0.6f;
             yield return new WaitForSeconds(1f);
             yield return SlideBehind(peek, behind, 0.4f);
@@ -521,7 +625,6 @@ namespace Yanki.Scenario.Scares
             if (!seen.Value) yield break;
 
             StartCoroutine(Hit(1f));
-            StartCoroutine(Glimpse(window.position));
             figure.TiltHead(-34f);
             yield return new WaitForSeconds(1.4f);
             yield return figure.Duck(1.3f, 0.35f);
@@ -573,7 +676,6 @@ namespace Yanki.Scenario.Scares
                 figure.Place(spot, cam - spot);
                 Vector3 head = spot + Vector3.up * Mathf.Min(1.75f, figure.EyeHeight);
                 SetLights(true);
-                StartCoroutine(Glimpse(head, 9f));
                 if (scareAudio != null) scareAudio.Stinger(StingerKind.Big, 1f);
                 scareCamera.Pulse(0.8f, 4f, 150f);
                 if (scareAudio != null) scareAudio.Heart = 1f;
@@ -591,7 +693,8 @@ namespace Yanki.Scenario.Scares
             if (player != null) player.RemoveLock(holdStill);
             yield return Flicker(0.8f);
             SetLights(true);
-            if (!string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
+            // Only a thought about it if it was really there.
+            if (found && !string.IsNullOrEmpty(afterKey) && Game.Dialogue != null) yield return Game.Dialogue.Think(afterKey);
         }
 
         /// <summary>
@@ -641,7 +744,6 @@ namespace Yanki.Scenario.Scares
                 figure.Hide();
                 yield break;
             }
-            StartCoroutine(Glimpse(spot + Vector3.up * 1.5f, 0f));
             // It stands there and stares back into the lens, dead still (not a breath), for a long
             // moment...
             if (scareAudio != null) scareAudio.Stinger(StingerKind.Soft, 0.8f);
@@ -726,7 +828,6 @@ namespace Yanki.Scenario.Scares
             // On screen in the lens: the corridor hit.
             for (float t = 0f; t < 20f && !(BinocularView.Active && InView(peek + Vector3.up * 1.5f, false)); t += Time.deltaTime) yield return null;
             if (shown != null) shown.Value = true;
-            StartCoroutine(Glimpse(peek + Vector3.up * 1.5f, 0f));
             if (scareAudio != null)
             {
                 scareAudio.Stinger(StingerKind.Big, 1f);
@@ -743,6 +844,169 @@ namespace Yanki.Scenario.Scares
             figure.Hide();
             scareCamera.Dread = 0.3f;
             StartCoroutine(CalmHeart(8f));
+        }
+
+        /// <summary>
+        /// The deer in the lens, and beside it the boulder. A second or two after the deer is in the
+        /// frame, a head comes up over the top of the rock (the Echo, crouched behind it, rising
+        /// slowly), looks into the lens for a moment, and goes back down. Nothing else: no lock, no
+        /// words, a short stinger. Falls back to the tree version if the rock is missing.
+        /// </summary>
+        public IEnumerator BinocularRockPeek(Vector3 near, Ref<bool> shown, float giveUp = 120f)
+        {
+            if (shown != null) shown.Value = false;
+            if (figure == null || Game.Player == null) yield break;
+            GameObject rockGo = GameObject.Find("EchoRock");
+            GameObject peekGo = GameObject.Find("EchoRockPeek");
+            if (rockGo == null || peekGo == null)
+            {
+                yield return BinocularTreeShadow(near, shown, giveUp);
+                yield break;
+            }
+            float waited = 0f;
+            while (waited < giveUp && !(BinocularView.Active && InView(near + Vector3.up * 0.5f, false, -0.1f)))
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            if (waited >= giveUp) yield break;
+            yield return new WaitForSeconds(UnityEngine.Random.Range(1.1f, 1.8f));
+            if (!BinocularView.Active) yield break;
+
+            // The edge of the rock as the lens sees it: its surface on the line from the peek point
+            // towards the tower (the bounds top would be the far, higher back of the boulder).
+            Transform peek = peekGo.transform;
+            Vector3 eyeAt = Camera.main != null ? Camera.main.transform.position : peek.position + peek.forward;
+            // Straight behind the middle of the rock as the lens sees it, so its whole width is in
+            // front of the shoulders (at the peek point's depth behind it).
+            Vector3 feet = peek.position;
+            Renderer rockRenderer = rockGo.GetComponentInChildren<Renderer>();
+            if (rockRenderer != null)
+            {
+                Vector3 centre = rockRenderer.bounds.center;
+                Vector3 away = centre - eyeAt;
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.01f)
+                {
+                    away.Normalize();
+                    Vector3 offset = peek.position - centre;
+                    offset.y = 0f;
+                    float depth = Mathf.Max(0.6f, Vector3.Dot(offset, away));
+                    // Along the rock, where it hides the shoulders best: the stone on both sides of
+                    // the head as high as at the head itself (a rounded boulder drops off sideways).
+                    Vector3 lateral = Vector3.Cross(Vector3.up, away);
+                    Vector3 line = centre + away * depth;
+                    float bestScore = float.MinValue;
+                    feet = line;
+                    for (float o = -1.2f; o <= 1.2f; o += 0.1f)
+                    {
+                        Vector3 at = line + lateral * o;
+                        float mid = RockEdge(rockGo, at, eyeAt, false);
+                        float left = RockEdge(rockGo, at - lateral * 0.28f, eyeAt, false);
+                        float right = RockEdge(rockGo, at + lateral * 0.28f, eyeAt, false);
+                        if (mid == float.MinValue || left == float.MinValue || right == float.MinValue) continue;
+                        float score = Mathf.Min(left, right) - mid - Mathf.Abs(o) * 0.02f;
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            feet = at;
+                        }
+                    }
+                    feet.y = peek.position.y;
+                }
+            }
+            float rockEdge = RockEdge(rockGo, feet, eyeAt);
+            // Only the head ever comes over it: from below the edge, up until the eyes just clear it.
+            Vector3 facing = eyeAt - feet;
+            facing.y = 0f;
+            figure.Place(feet, facing.sqrMagnitude > 0.01f ? facing : peek.forward);
+            figure.SetCrouch(false);
+            float eyes = figure.EyeHeight;
+            Vector3 hidden = new Vector3(feet.x, rockEdge - 0.4f - eyes, feet.z);
+            Vector3 up = new Vector3(feet.x, rockEdge + 0.09f - eyes, feet.z);
+            figure.transform.position = hidden;
+            figure.TiltHead(6f);
+            for (float t = 0f; t < 1.4f; t += Time.deltaTime)
+            {
+                figure.transform.position = Vector3.Lerp(hidden, up, Mathf.SmoothStep(0f, 1f, t / 1.4f));
+                yield return null;
+            }
+            figure.transform.position = up;
+            Vector3 head = up + Vector3.up * eyes;
+            // Waits for the lens to find it, then half a second of it looking back.
+            for (float t = 0f; t < 3f && !(BinocularView.Active && InView(head, false)); t += Time.deltaTime) yield return null;
+            if (shown != null) shown.Value = true;
+            if (scareAudio != null)
+            {
+                scareAudio.Stinger(StingerKind.Echo, 1f);
+                scareAudio.Heart = 0.85f;
+            }
+            StartCoroutine(MusicSurge(0.7f, 6f));
+            scareCamera.Pulse(0.7f, 3f, 120f);
+            scareCamera.Dread = 0.6f;
+            yield return new WaitForSeconds(0.5f);
+            // Straight back down behind the rock, fast; gone once the head is below the edge.
+            Vector3 from = figure.transform.position;
+            for (float t = 0f; t < 0.22f; t += Time.deltaTime)
+            {
+                float k = t / 0.22f;
+                figure.transform.position = Vector3.Lerp(from, hidden, k * k);
+                yield return null;
+            }
+            figure.Hide();
+            scareCamera.Dread = 0.25f;
+            StartCoroutine(CalmHeart(7f));
+        }
+
+        /// <summary>The height of the rock's surface between the peek point and the eye (its silhouette edge from there).</summary>
+        /// <summary>
+        /// How high the rock hides, at the peek point, as seen from <paramref name="eye"/>: the line
+        /// of sight over its top, carried on to the peek point. Seen from the tower (well above),
+        /// that line drops behind the rock, so the hidden height there is lower than the rock.
+        /// </summary>
+        private static float RockEdge(GameObject rock, Vector3 peek, Vector3 eye, bool fallBack = true)
+        {
+            Collider[] colliders = rock.GetComponentsInChildren<Collider>();
+            Vector3 toEye = eye - peek;
+            toEye.y = 0f;
+            float far = toEye.magnitude;
+            toEye = far > 0.001f ? toEye / far : Vector3.forward;
+            float top = float.MinValue;
+            for (float d = 0f; d <= 3f; d += 0.1f)
+            {
+                float fromEye = far - d;
+                if (fromEye < 0.5f) break;
+                Vector3 from = peek + toEye * d + Vector3.up * 12f;
+                foreach (Collider c in colliders)
+                {
+                    if (c == null || !c.Raycast(new Ray(from, Vector3.down), out RaycastHit hit, 30f)) continue;
+                    // The sight line from the eye over this point of the rock, at the peek point.
+                    top = Mathf.Max(top, eye.y + (hit.point.y - eye.y) * (far / fromEye));
+                }
+            }
+            if (top > float.MinValue || !fallBack) return top;
+            foreach (Renderer r in rock.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            return top;
+        }
+
+        /// <summary>The tension score jumps (strings) and falls away again over a few seconds.</summary>
+        public IEnumerator MusicSurge(float peak, float seconds)
+        {
+            var music = Yanki.Atmosphere.TensionMusic.Instance;
+            if (music == null) yield break;
+            float before = music.Panic;
+            if (before >= peak) yield break;
+            float mine = peak;
+            music.Panic = mine;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                yield return null;
+                // Someone else (a chase) took the score over: leave it to them.
+                if (!Mathf.Approximately(music.Panic, mine)) yield break;
+                mine = Mathf.Lerp(peak, before, t / seconds);
+                music.Panic = mine;
+            }
+            if (Mathf.Approximately(music.Panic, mine)) music.Panic = before;
         }
 
         /// <summary>
@@ -795,7 +1059,6 @@ namespace Yanki.Scenario.Scares
             }
 
             StartCoroutine(Hit(0.7f));
-            StartCoroutine(Glimpse(peek + Vector3.up * 1.5f, 0f));
             // Steps behind the tree.
             Vector3 behind = trunk - toEye * 0.9f;
             for (float t = 0f; t < 0.7f; t += Time.deltaTime)

@@ -26,6 +26,14 @@ namespace Yanki.UI
             if (interaction != null) interaction.FocusChanged -= HandleFocus;
         }
 
+        // The [E] prompt sits where the answer list appears: it steps aside while one is up.
+        private void Update()
+        {
+            if (prompt == null) return;
+            bool hide = Yanki.Core.Game.Dialogue != null && Yanki.Core.Game.Dialogue.Choosing;
+            prompt.enabled = !hide;
+        }
+
         private void HandleFocus(IInteractable target)
         {
             if (reticle != null)

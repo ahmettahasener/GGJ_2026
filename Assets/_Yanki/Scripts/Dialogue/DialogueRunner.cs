@@ -41,6 +41,12 @@ namespace Yanki.Dialogue
         /// <summary>True while a blocking conversation or choice is on screen.</summary>
         public bool IsBusy { get; private set; }
 
+        /// <summary>Anything in the subtitle box right now (or about to be): other text on screen keeps clear.</summary>
+        public bool TextOnScreen => IsBusy || serving != null || (view != null && view.IsShowing);
+
+        /// <summary>The answer list is up (centre of the screen).</summary>
+        public bool Choosing { get; private set; }
+
         /// <summary>Frame on which the last conversation closed (so the same key press does not also interact).</summary>
         public int LastClosedFrame { get; private set; } = -1;
 
@@ -119,6 +125,7 @@ namespace Yanki.Dialogue
         public IEnumerator Gossip(string speakerId, string[] lines, string otherName, System.Func<bool> stopWhen)
         {
             if (database == null || lines == null || lines.Length == 0) yield break;
+            if (Yanki.Core.Game.Flow != null && Yanki.Core.Game.Flow.Phase == Yanki.Core.GamePhase.Ending) yield break;
             yield return PlayLines(speakerId, database.GetDisplayName(speakerId), lines, DialogueMode.Bark, otherName, stopWhen);
         }
 
@@ -141,10 +148,18 @@ namespace Yanki.Dialogue
         public void Bark(string speakerId, string key, DialogueTier tier = DialogueTier.Trust, bool isEcho = false, string otherName = null)
         {
             if (IsBusy || database == null) return;
+            // The story is over (the ending is on screen): nobody chats over it.
+            if (Yanki.Core.Game.Flow != null && Yanki.Core.Game.Flow.Phase == Yanki.Core.GamePhase.Ending) return;
+            // One remark at a time from each of them: the same voice again within seconds is a loop, not a person.
+            if (lastBarkAt.TryGetValue(speakerId, out float last) && Time.time - last < BarkGap) return;
             string[] lines = database.GetLines(speakerId, key, tier, isEcho);
             if (lines.Length == 0) return;
+            lastBarkAt[speakerId] = Time.time;
             StartCoroutine(PlayLines(speakerId, database.GetDisplayName(speakerId), lines, DialogueMode.Bark, otherName, null));
         }
+
+        private const float BarkGap = 20f;
+        private readonly System.Collections.Generic.Dictionary<string, float> lastBarkAt = new System.Collections.Generic.Dictionary<string, float>();
 
         public IEnumerator Choose(ChoiceResult result, string prompt, params string[] options)
         {
@@ -161,6 +176,7 @@ namespace Yanki.Dialogue
             // not in the first moments: the release of that click must not pick an answer.
             float shownAt = Time.unscaledTime;
             bool released = Mouse.current == null || !Mouse.current.leftButton.isPressed;
+            Choosing = true;
             view.ShowChoices(prompt, options, index =>
             {
                 if (released && Time.unscaledTime - shownAt > 0.35f) picked = index;
@@ -169,12 +185,14 @@ namespace Yanki.Dialogue
             while (picked < 0)
             {
                 if (!released && (Mouse.current == null || !Mouse.current.leftButton.isPressed)) released = true;
-                int key = AutoChoice >= 0 ? Mathf.Min(AutoChoice, options.Length - 1) : ReadNumberKey(options.Length);
+                int key = AutoChooser != null ? Mathf.Clamp(AutoChooser(prompt, options), 0, options.Length - 1)
+                    : AutoChoice >= 0 ? Mathf.Min(AutoChoice, options.Length - 1) : ReadNumberKey(options.Length);
                 if (key >= 0) picked = key;
                 yield return null;
             }
 
             view.HideChoices();
+            Choosing = false;
             Game.Player?.RemoveLock(this);
             Close();
             EndBox(waiting.Count == 0 && blockingWaiting == 0);
@@ -243,6 +261,8 @@ namespace Yanki.Dialogue
                 if (mode == DialogueMode.Face) FaceLineStarted?.Invoke(speakerId);
                 string raw = lines[i];
                 string shown = DialogueText.Format(raw, otherName);
+                // A line that was only a dropped stage note: nothing to show.
+                if (DialogueText.IsEmpty(shown)) continue;
                 LineShown?.Invoke(speakerId, shown, mode);
                 yield return TypeLine(shown, mode, speakerId, pitch, blocking, LaughIn(raw), from,
                     blocking ? null : (System.Func<bool>)(() => stopWhen != null && stopWhen()));
@@ -379,7 +399,7 @@ namespace Yanki.Dialogue
                     shown++;
 
                     // Stage directions (italic) are read, not spoken.
-                    if ((body.textInfo.characterInfo[shown - 1].style & FontStyles.Italic) == 0) voice?.Character(c);
+                    if (!IsStageNote(body.textInfo.characterInfo[shown - 1], mode)) voice?.Character(c);
                     if (c == '.' || c == '?' || c == '!' || c == '…') budget -= sentencePause * charsPerSecond;
                     else if (c == ',' || c == ';') budget -= commaPause * charsPerSecond;
                 }
@@ -395,7 +415,7 @@ namespace Yanki.Dialogue
                 for (int i = shown; i < total && spoken < 22; i++)
                 {
                     TMP_CharacterInfo info = body.textInfo.characterInfo[i];
-                    if ((info.style & FontStyles.Italic) != 0) continue;
+                    if (IsStageNote(info, mode)) continue;
                     if (i % 2 == 0 || char.IsPunctuation(info.character))
                     {
                         voice.Character(info.character);
@@ -407,6 +427,19 @@ namespace Yanki.Dialogue
             body.maxVisibleCharacters = total;
             voice?.EndLine();
             if (laugh != 0) voice?.Laugh(mode, laugh == 2);
+        }
+
+        /// <summary>
+        /// A stage direction ("[Güler.]") is read, not spoken. They are italic and grey; thoughts are
+        /// italic throughout, so in a thought only the grey ones count. (Testing italics alone
+        /// left every one of the operator's own lines silent.)
+        /// </summary>
+        private static bool IsStageNote(TMP_CharacterInfo info, DialogueMode mode)
+        {
+            if ((info.style & FontStyles.Italic) == 0) return false;
+            if (mode != DialogueMode.Thought) return true;
+            Color32 c = info.color;
+            return c.r == 0x8f && c.g == 0x89 && c.b == 0x7d;
         }
 
         /// <summary>
@@ -462,6 +495,9 @@ namespace Yanki.Dialogue
         /// <summary>Test hook: when 0 or more, choices pick this option (clamped) by themselves.</summary>
         public static int AutoChoice { get; set; } = -1;
 
+        /// <summary>Test hook (the autopilot): picks an option for a prompt; wins over AutoChoice.</summary>
+        public static System.Func<string, string[], int> AutoChooser { get; set; }
+
         // Domain reload is off in this project, so statics outlive a play session: a test hook left
         // on would otherwise skip every line of the next real game.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -469,6 +505,7 @@ namespace Yanki.Dialogue
         {
             AutoAdvance = false;
             AutoChoice = -1;
+            AutoChooser = null;
         }
 
         private static bool AdvancePressed()

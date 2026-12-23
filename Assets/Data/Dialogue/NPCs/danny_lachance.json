@@ -12,6 +12,11 @@
     "truth": "Muskwa Nehri'nin kuzey kolu, kırk iki tuzak."
   },
   "lines": {
+    "thought.radio.after": [
+      "Babasını arıyor. Ben olsam ben de çıkardım.",
+      "On dokuz yaşında. Sesindeki korku gerçekti. Herhalde.",
+      "Kırmızı ışığı görüyorsa yakında."
+    ],
     "vote.against_player.direct": [
       "Kapıyı kim açıyor, kim kapatıyor? Sen. Kimin öleceğine kim karar veriyor? Hep sen.",
       "Önceki operatör kaybolmadı belki. Belki şu an karşımda duruyor ve bana bakıyor."
@@ -327,7 +332,7 @@
       "Danny, buradayım, Danny."
     ],
     "echo.persuade": [
-      "{other}, babam ormanda kaybolmadan önce bana bir şey söyledi: kulede yaşayan adam ışıkları yakar ve insanları çağırır. Neden çağırır sence?",
+      "Babam ormanda kaybolmadan önce bana bir şey söyledi: kuleye sığınanlardan biri hep fazla olur. Bence o fazla olan {other}.",
       "Bu gece onu dışarı çıkaralım. Sadece bu gece. Sabah fikrimizi değiştiririz."
     ],
     "double.door": [

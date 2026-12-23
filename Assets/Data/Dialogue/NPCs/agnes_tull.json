@@ -12,6 +12,11 @@
     "truth": "Biscuit. Sarı, aptal, yaşlı bir dişi köpek."
   },
   "lines": {
+    "thought.radio.after": [
+      "Yetmiş dört yaşında. Bu karda nasıl yürüyecek?",
+      "Köpeğini sordu mu? Hayır. Sadece evini anlattı.",
+      "Elli yıllık ev. Sesi hiç titremedi."
+    ],
     "story.1.echo": [
       "Kayınvalidem bana bu dağın kurallarını öğretti. Kurallar yazılı değil, yavrum.",
       "Bir: kapıyı çalanı soğukta bırakma. İki: ormanda adını çağırana cevap ver, belki yardım istiyordur. Üç... [Durur.] Hayır. Öyle değildi. Karıştırdım. Yaşlandım.",

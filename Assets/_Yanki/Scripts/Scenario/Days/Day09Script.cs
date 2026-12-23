@@ -57,8 +57,11 @@ namespace Yanki.Scenario.Days
                 yield return Choose(choice, "Anteni temizlemesi için kimi çatıya gönderiyorsun?", residents.Select(Name).ToArray());
                 roofVictim = residents[Mathf.Clamp(choice.Index, 0, residents.Count - 1)];
                 // Up to the antenna; a scream; blood on the roof and someone going over the edge.
-                Director.StartCoroutine(RoofFindings(roofVictim));
+                var roofDone = new Ref<bool>();
+                Director.StartCoroutine(RunThen(RoofFindings(roofVictim), () => roofDone.Value = true));
                 yield return RoofDuty(roofVictim);
+                // What the roof shows is seen to the end before anyone comes knocking.
+                for (float t = 0f; t < 90f && !roofDone.Value; t += Time.deltaTime) yield return null;
             }
 
             yield return DoorVisitsDue();

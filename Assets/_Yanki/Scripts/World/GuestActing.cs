@@ -137,11 +137,137 @@ namespace Yanki.World
         }
 
         /// <summary>The right hand on a door handle (outside), wrenching it; held until EndPerform.</summary>
-        public void GrabHandle(Vector3 handleAt)
+        public void GrabHandle(Vector3 handleAt, Door door = null)
         {
             grabAt = handleAt;
+            grabDoor = door;
+            Strain = 0f;
             Perform("grab_handle");
             if (look != null) look.FixedStare = true;
+        }
+
+        private Door grabDoor;
+
+        /// <summary>A hand out to a door handle for a moment (opening a door), then back down.</summary>
+        public void TouchHandle(Door door, float seconds = 0.9f)
+        {
+            if (door == null || act != null) return;
+            // The handle on this side of the leaf.
+            float side = door.SideOf(transform.position) >= 0f ? -0.07f : 0.07f;
+            grabAt = door.OutsidePoint(door.HandlePoint(), side);
+            grabDoor = null;
+            Strain = 0f;
+            Perform("grab_handle");
+            touchUntil = Time.time + seconds;
+        }
+
+        private float touchUntil = -1f;
+
+        /// <summary>
+        /// Wrenching at the handle: positive throws the shoulders back (pulling), negative drives
+        /// them forward into the door (a shoulder against it). Applied to the spine after animation.
+        /// </summary>
+        public float Strain { get; set; }
+
+        /// <summary>
+        /// Knocks on a door in front of them: a half step in, the forearm comes up with the elbow
+        /// bent and out to the side, the hand closes into a fist at face height, and the knuckles
+        /// hit the glass three or four times, each hit making the sound. Ends by itself.
+        /// </summary>
+        public void Knock(Door door)
+        {
+            if (door == null) return;
+            knockDoor = door;
+            if (knocking != null) StopCoroutine(knocking);
+            knocking = StartCoroutine(KnockRoutine(door));
+        }
+
+        /// <summary>True from the hand going up until it is down again.</summary>
+        public bool IsKnocking => knocking != null;
+
+        private Door knockDoor;
+        private Coroutine knocking;
+        private float knockReach;   // 0 = fist held a hand's length off the glass, 1 = on it
+        private Vector3 stepOffset;
+
+        private System.Collections.IEnumerator KnockRoutine(Door door)
+        {
+            Perform("knock");
+            knockReach = 0f;
+            // Close enough that a bent arm reaches: the chest about 45 cm from the glass.
+            var agent = GetComponent<NavMeshAgent>();
+            Vector3 onDoor = door.OutsidePoint(transform.position, 0f);
+            Vector3 flat = onDoor - transform.position;
+            flat.y = 0f;
+            float gap = flat.magnitude;
+            Vector3 step = gap > 0.5f ? flat.normalized * Mathf.Min(gap - 0.42f, 1.2f) : Vector3.zero;
+            bool agentWas = agent != null && agent.enabled;
+            // Square to the door, then the step in (a walk, not a glide).
+            Quaternion fromRot = transform.rotation;
+            Quaternion toRot = flat.sqrMagnitude > 0.001f ? Quaternion.LookRotation(flat.normalized) : fromRot;
+            if (agent != null) agent.enabled = false;
+            Vector3 start = transform.position;
+            float stepTime = 0.3f + step.magnitude * 0.9f;
+            bool walking = step.magnitude > 0.25f && HasParam(SpeedParam);
+            if (walking) animator.SetFloat(SpeedParam, 0.7f);
+            for (float t = 0f; t < stepTime; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / stepTime);
+                transform.SetPositionAndRotation(start + step * k, Quaternion.Slerp(fromRot, toRot, Mathf.Min(1f, t / 0.25f)));
+                yield return null;
+            }
+            transform.SetPositionAndRotation(start + step, toRot);
+            if (walking) animator.SetFloat(SpeedParam, 0f);
+            // The arm comes up (UpdateArmGoals eases the weight in).
+            yield return new WaitForSeconds(0.45f);
+            int raps = Random.value < 0.3f ? 4 : 3;
+            for (int i = 0; i < raps; i++)
+            {
+                bool last = i == raps - 1;
+                // In to the glass fast, the sound at the touch, back a little slower.
+                for (float t = 0f; t < 0.07f; t += Time.deltaTime)
+                {
+                    knockReach = t / 0.07f;
+                    yield return null;
+                }
+                knockReach = 1f;
+                door.PlayRap(last ? 1.1f : Random.Range(0.82f, 0.98f));
+                for (float t = 0f; t < 0.13f; t += Time.deltaTime)
+                {
+                    knockReach = 1f - Mathf.SmoothStep(0f, 1f, t / 0.13f);
+                    yield return null;
+                }
+                knockReach = 0f;
+                yield return new WaitForSeconds(Random.Range(0.05f, 0.11f));
+            }
+            yield return new WaitForSeconds(0.35f);
+            if (act == "knock") EndPerform();
+            // The hand down first, then the half step back to where they stood.
+            yield return new WaitForSeconds(0.4f);
+            if (step.sqrMagnitude > 0.0001f)
+            {
+                Vector3 from = transform.position;
+                for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+                {
+                    transform.position = from - Vector3.ClampMagnitude(step, 0.35f) * Mathf.SmoothStep(0f, 1f, t / 0.4f);
+                    yield return null;
+                }
+            }
+            if (agent != null && agentWas && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 0.8f, NavMesh.AllAreas))
+            {
+                agent.enabled = true;
+                agent.Warp(hit.position);
+            }
+            knocking = null;
+        }
+
+        private static readonly int SpeedParam = Animator.StringToHash("Speed");
+
+        private bool HasParam(int hash)
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return false;
+            foreach (AnimatorControllerParameter p in animator.parameters) if (p.nameHash == hash) return true;
+            return false;
         }
 
         /// <summary>Moves the gripped handle (the door knocking in its frame drags the hand with it).</summary>
@@ -168,6 +294,11 @@ namespace Yanki.World
 
         private void Update()
         {
+            if (touchUntil > 0f && Time.time > touchUntil)
+            {
+                touchUntil = -1f;
+                if (act == "grab_handle") EndPerform();
+            }
             // Idle fidget at the door: a glance back at the trees every few seconds.
             if (idle == "glance_trees" && act == null && look != null)
             {
@@ -203,8 +334,8 @@ namespace Yanki.World
         private bool ArmAct(out bool right, out bool left)
         {
             string a = act ?? (idle == "clutch_arm" ? "clutch_arm" : null);
-            right = a == "show_hands" || a == "raise_axe" || a == "clutch_arm" || a == "lower_axe" || a == "swing" || a == "peek" || a == "grab_handle";
-            left = a == "show_hands" || a == "clutch_arm" || a == "peek";
+            right = a == "show_hands" || a == "raise_axe" || a == "clutch_arm" || a == "lower_axe" || a == "swing" || a == "peek" || a == "grab_handle" || a == "knock";
+            left = a == "show_hands" || a == "clutch_arm" || a == "peek" || (a == "grab_handle" && grabDoor != null);
             return a != null;
         }
 
@@ -239,6 +370,21 @@ namespace Yanki.World
                 }
                 case "grab_handle":
                     rightGoal = grabAt;
+                    // The other hand flat on the glass above it, bracing against the door.
+                    if (grabDoor != null) leftGoal = grabDoor.OutsidePoint(p - r * 0.2f + up * h * 0.8f + f * 0.3f, 0.03f);
+                    break;
+                case "knock":
+                    if (knockDoor != null)
+                    {
+                        // The fist at face height a little right of the middle of the body; the
+                        // wrist stays a fist's length off the glass when the knuckles touch it.
+                        Vector3 at = p + r * 0.1f + up * h * 0.86f;
+                        Vector3 onGlass = knockDoor.OutsidePoint(at, 0.012f);
+                        Vector3 outward = at - onGlass;
+                        outward.y = 0f;
+                        outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : -f;
+                        rightGoal = onGlass + outward * (0.085f + 0.14f * (1f - knockReach));
+                    }
                     break;
                 case "peek":
                     rightGoal = peekRight;
@@ -252,7 +398,7 @@ namespace Yanki.World
                         : p + up * h * 0.56f + f * 0.25f;
                     break;
             }
-            float speed = Time.deltaTime * 2.4f;
+            float speed = Time.deltaTime * (a == "knock" || (a == null && knocking != null) ? 3.2f : 2.4f);
             rightWeight = Mathf.MoveTowards(rightWeight, right ? 1f : 0f, speed);
             leftWeight = Mathf.MoveTowards(leftWeight, left ? 1f : 0f, speed);
         }
@@ -271,8 +417,12 @@ namespace Yanki.World
                 float w = Mathf.SmoothStep(0f, 1f, rightWeight);
                 animator.SetIKPositionWeight(AvatarIKGoal.RightHand, w);
                 animator.SetIKPosition(AvatarIKGoal.RightHand, rightGoal);
-                animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, w * 0.7f);
-                animator.SetIKHintPosition(AvatarIKHint.RightElbow, transform.position + Vector3.up * 1.0f + transform.right * 0.4f - transform.forward * 0.15f);
+                animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, w * (act == "knock" ? 1f : 0.7f));
+                // Knocking: the elbow bent, down and out to the side, under the fist.
+                Vector3 elbow = act == "knock"
+                    ? transform.position + Vector3.up * Height() * 0.66f + transform.right * 0.36f + transform.forward * 0.05f
+                    : transform.position + Vector3.up * 1.0f + transform.right * 0.4f - transform.forward * 0.15f;
+                animator.SetIKHintPosition(AvatarIKHint.RightElbow, elbow);
             }
             if (leftWeight > 0.001f)
             {
@@ -286,6 +436,8 @@ namespace Yanki.World
 
         private void LateUpdate()
         {
+            if (act == "knock" && rightWeight > 0.2f) MakeKnockingFist(rightWeight);
+            if (act == "grab_handle" && Mathf.Abs(Strain) > 0.001f) BendSpine(Strain);
             if (axe == null || !axe.activeSelf || rightHand == null) return;
             Transform middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
             Transform index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
@@ -330,6 +482,56 @@ namespace Yanki.World
             Quaternion rot = Quaternion.LookRotation(edgeOnPlane.normalized, handle);
             Vector3 grip = raised ? RaisedGrip : CarryGrip;
             axe.transform.SetPositionAndRotation(fist - rot * grip, rot);
+        }
+
+        /// <summary>
+        /// The knocking hand: the fingers pointing at the glass and a little up, the palm turned
+        /// down and in, then closed into a fist so the knuckles are what meets the glass.
+        /// </summary>
+        private void MakeKnockingFist(float weight)
+        {
+            if (rightHand == null || knockDoor == null) return;
+            Transform middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+            Transform index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            Transform little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
+            if (middle == null || index == null || little == null) return;
+            Vector3 onGlass = knockDoor.OutsidePoint(rightHand.position, 0f);
+            Vector3 toGlass = onGlass - rightHand.position;
+            toGlass.y = 0f;
+            toGlass = toGlass.sqrMagnitude > 1e-4f ? toGlass.normalized : transform.forward;
+            Vector3 wantFingers = (toGlass + Vector3.up * 0.35f).normalized;
+            Vector3 wantPalm = (Vector3.down * 0.7f - transform.right * 0.7f).normalized;
+
+            Quaternion before = rightHand.rotation;
+            Vector3 fingers = (middle.position - rightHand.position).normalized;
+            rightHand.rotation = Quaternion.FromToRotation(fingers, wantFingers) * rightHand.rotation;
+            Vector3 across = (index.position - little.position).normalized;
+            fingers = (middle.position - rightHand.position).normalized;
+            Vector3 palm = Vector3.Cross(fingers, across).normalized;
+            float twist = Vector3.SignedAngle(Vector3.ProjectOnPlane(palm, fingers), Vector3.ProjectOnPlane(wantPalm, fingers), fingers);
+            rightHand.rotation = Quaternion.AngleAxis(twist, fingers) * rightHand.rotation;
+            rightHand.rotation = Quaternion.Slerp(before, rightHand.rotation, weight);
+            across = (index.position - little.position).normalized;
+            fingers = (middle.position - rightHand.position).normalized;
+            CloseFingers(across, Vector3.Cross(fingers, across).normalized);
+        }
+
+        /// <summary>The back bent about the hips' sideways axis (pulling back / driving in) and the head kept on the glass.</summary>
+        private void BendSpine(float strain)
+        {
+            if (animator == null || !animator.isHuman) return;
+            Vector3 axis = transform.right;
+            // Pulling: the shoulders go back. Driving in: they go forward and down.
+            float degrees = strain > 0f ? -strain * 16f : -strain * 12f;
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            Transform upper = animator.GetBoneTransform(HumanBodyBones.UpperChest);
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (spine != null) spine.rotation = Quaternion.AngleAxis(degrees * 0.4f, axis) * spine.rotation;
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(degrees * 0.35f, axis) * chest.rotation;
+            if (upper != null) upper.rotation = Quaternion.AngleAxis(degrees * 0.25f, axis) * upper.rotation;
+            // The head does not follow the back: the eyes stay on the glass.
+            if (head != null) head.rotation = Quaternion.AngleAxis(-degrees * 0.8f, axis) * head.rotation;
         }
 
         private static readonly HumanBodyBones[][] RightFingers =

@@ -36,9 +36,13 @@ namespace Yanki.Scenario
         public abstract IEnumerator Run();
 
         /// <summary>Starts a task from the library and waits until it is completed or cancelled.</summary>
+        /// <summary>Lets a running side event finish before the day hands out its next task.</summary>
+        protected virtual IEnumerator BeforeTask() { yield break; }
+
         protected IEnumerator DoTask(string taskId)
         {
             if (Game.Tasks == null) yield break;
+            yield return BeforeTask();
             ActiveTask task = Game.Tasks.StartTask(taskId);
             while (task != null && !task.IsFinished) yield return null;
         }
@@ -47,6 +51,7 @@ namespace Yanki.Scenario
         protected IEnumerator DoTasks(params string[] taskIds)
         {
             if (Game.Tasks == null) yield break;
+            yield return BeforeTask();
             var tasks = new List<ActiveTask>();
             foreach (string id in taskIds)
             {
@@ -93,6 +98,8 @@ namespace Yanki.Scenario
         {
             if (Game.Dialogue == null) yield break;
             yield return Game.Dialogue.Say(speakerId, key, DialogueMode.Radio, tier, isEcho);
+            // Someone was on the radio today (the technician's window waits for this).
+            if (World != null) World.SetFlag("radiocontact:" + World.day);
         }
 
         protected IEnumerator Think(string key)

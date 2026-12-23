@@ -134,6 +134,9 @@ namespace Yanki.World
             foreach (Collider c in body.GetComponentsInChildren<Collider>()) c.enabled = !spot.lying;
         }
 
+        /// <summary>The spot a resident was last placed at (their seat in the guest room), or null.</summary>
+        public string SpotOf(string id) => placedAt.TryGetValue(id, out string spot) ? spot : null;
+
         /// <summary>Seats a resident on the first free guest-room spot.</summary>
         public void ShowInGuestRoom(string id)
         {
@@ -191,6 +194,8 @@ namespace Yanki.World
         {
             GameObject body = Body(id);
             if (body == null || !body.activeInHierarchy) return;
+            // On the questioning stage (far below the world) they stand still: no talking gestures.
+            if (body.transform.position.y < -300f) talking = false;
             var animator = body.GetComponent<Animator>();
             if (animator != null && animator.runtimeAnimatorController != null) animator.SetBool(TalkingHash, talking);
         }

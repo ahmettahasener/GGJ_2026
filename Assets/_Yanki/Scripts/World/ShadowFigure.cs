@@ -161,6 +161,23 @@ namespace Yanki.World
             Hide();
         }
 
+        private static readonly int CrouchHash = Animator.StringToHash("Crouch");
+
+        /// <summary>Down on its haunches (eased), or slowly back up.</summary>
+        public void SetCrouch(bool on)
+        {
+            if (animator != null && animator.runtimeAnimatorController != null) animator.SetBool(CrouchHash, on);
+        }
+
+        /// <summary>Already crouched, this very frame (placed behind cover, never seen standing).</summary>
+        public void CrouchNow()
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return;
+            animator.SetBool(CrouchHash, true);
+            animator.Play("Crouch", 0, 0f);
+            animator.Update(0f);
+        }
+
         /// <summary>Sinks out of view (ducking below a window sill).</summary>
         public IEnumerator Duck(float depth, float seconds)
         {

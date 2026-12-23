@@ -269,6 +269,7 @@ namespace Yanki.EditorTools
             controller.AddParameter("Talking", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
             controller.AddParameter("LookAround", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
             AnimatorState idle = sm.AddState("Idle", new Vector3(300f, 0f));
@@ -283,6 +284,10 @@ namespace Yanki.EditorTools
             sit.motion = RocketboxClip(prefix + "_sit_chair_idle_neutral_01");
             AnimatorState look = sm.AddState("LookAround", new Vector3(50f, 80f));
             look.motion = RocketboxClip(prefix + "_idle_look_around_01");
+            // Down on the haunches (out of sight below a window sill, behind a rock).
+            PrepareQuaternius("UAL1_Standard", "Rig|Idle_Loop", "Rig|Sprint_Loop", "Rig|Crouch_Fwd_Loop", "Rig|Crouch_Idle_Loop", "Rig|Jog_Fwd_Loop");
+            AnimatorState crouch = sm.AddState("Crouch", new Vector3(50f, 200f));
+            crouch.motion = QuaterniusClip("UAL1_Standard", "Rig|Crouch_Idle_Loop");
             sm.defaultState = idle;
 
             System.Action<AnimatorState, AnimatorState, AnimatorConditionMode, float, string> link = (from, to, mode, threshold, param) =>
@@ -302,6 +307,14 @@ namespace Yanki.EditorTools
             link(talk, sit, AnimatorConditionMode.If, 0f, "Seated");
             link(sit, idle, AnimatorConditionMode.IfNot, 0f, "Seated");
             link(idle, look, AnimatorConditionMode.If, 0f, "LookAround");
+            foreach (AnimatorState from in new[] { idle, walk, talk, look })
+            {
+                AnimatorStateTransition down = from.AddTransition(crouch);
+                down.hasExitTime = false;
+                down.duration = 0.32f;
+                down.AddCondition(AnimatorConditionMode.If, 0f, "Crouch");
+            }
+            link(crouch, idle, AnimatorConditionMode.IfNot, 0f, "Crouch");
             AnimatorStateTransition back = look.AddTransition(idle);
             back.hasExitTime = true;
             back.exitTime = 0.95f;

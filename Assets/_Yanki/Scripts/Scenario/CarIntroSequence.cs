@@ -125,6 +125,8 @@ namespace Yanki.Scenario
             rider.transform.localPosition = Vector3.zero;
             rider.transform.localRotation = Quaternion.identity;
             rider.SetPitch(4f);
+            // A passenger turns their head, not their whole body: out of the side window at most.
+            rider.LimitLook(105f, 55f);
             IsPrepared = true;
         }
 
@@ -507,6 +509,7 @@ namespace Yanki.Scenario
             rider.transform.localScale = Vector3.one;
             if (riderController != null) riderController.enabled = true;
             if (wakeSpot != null) rider.Teleport(wakeSpot.position, wakeSpot.rotation);
+            rider.ClearLookLimit();
             rider.SetPitch(10f);
             rider.RemoveLock(this);
         }

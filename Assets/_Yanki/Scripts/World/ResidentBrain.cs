@@ -41,7 +41,27 @@ namespace Yanki.World
         public string Id => residentId;
 
         /// <summary>True while a story script owns this person (talking at the door, a scripted scene).</summary>
-        public bool Scripted { get; set; }
+        public bool Scripted
+        {
+            get => scripted;
+            set
+            {
+                if (value && !scripted) scriptedAt = Time.time;
+                scripted = value;
+            }
+        }
+
+        private bool scripted;
+        private float scriptedAt;
+
+        /// <summary>
+        /// Set by the story: true while it still needs this person where a scene left them (a door
+        /// visit, someone gone missing and not yet found, the evening). Anyone else a scene forgot
+        /// about goes back to the guest room on their own after a while.
+        /// </summary>
+        public static System.Func<ResidentBrain, bool> HeldByStory;
+
+        private const float ForgottenAfter = 30f;
 
         public bool CanWalk => agent != null && agent.enabled && agent.isOnNavMesh;
 
@@ -116,6 +136,7 @@ namespace Yanki.World
                 // Straight into the seat.
                 if (agent.enabled) agent.enabled = false;
                 transform.SetPositionAndRotation(spot.position, spot.rotation);
+                FitSeat(spot);
                 home = spot;
                 homeSeated = true;
                 SetSpeed(0f);
@@ -152,6 +173,12 @@ namespace Yanki.World
             following = null;
         }
 
+        /// <summary>Straight back into their own seat, no walk (when a scene took them out of it unseen).</summary>
+        public void BackInSeat()
+        {
+            if (home != null && homeSeated) Warp(home, true);
+        }
+
         /// <summary>Back to wherever they were staying (after a scripted moment).</summary>
         public void WalkHome()
         {
@@ -174,10 +201,23 @@ namespace Yanki.World
         {
             Vector3 goal = StandPoint(spot, seated);
             yield return Go(goal, WalkSpeed, 0.12f, 60f);
-            for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+            // A scene can take its temporary spot away while they are on the way.
+            if (spot == null)
+            {
+                Settle();
+                walk = null;
+                yield break;
+            }
+            for (float t = 0f; t < 0.4f && spot != null; t += Time.deltaTime)
             {
                 transform.rotation = Quaternion.Slerp(transform.rotation, spot.rotation, t / 0.4f);
                 yield return null;
+            }
+            if (spot == null)
+            {
+                Settle();
+                walk = null;
+                yield break;
             }
             transform.rotation = spot.rotation;
             if (seated) yield return SitDown(spot);
@@ -195,17 +235,153 @@ namespace Yanki.World
         private const float SeatedPushBack = 0.05f;
         private float seatDrop, seatDropTarget, seatBlend;
 
+        // The pelvis bone sits about this far above whatever it rests on.
+        private const float HipsAboveSeat = 0.11f;
+        private float seatSurface = float.NaN;
+        private bool seatMeasured;
+
+        /// <summary>
+        /// The top of whatever is under the seat spot (chair seat, sofa cushion, mattress), as a
+        /// height above the feet; NaN when there is nothing believable there.
+        /// </summary>
+        private float MeasureSeat()
+        {
+            Vector3 from = transform.position + Vector3.up * 1.0f - transform.forward * 0.05f;
+            float best = float.NaN;
+            foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 1.1f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(transform)) continue;
+                if (hit.collider.GetComponentInParent<ResidentBrain>() != null) continue;
+                float h = hit.point.y - transform.position.y;
+                if (h < 0.25f || h > 0.8f) continue;
+                if (float.IsNaN(best) || h > best) best = h;
+            }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ fitting the seat
+
+        private bool seatFit;
+        private Vector3 seatHips;
+        private float seatHipY;
+        private Vector3 seatShift;
+        private Vector3 lastSeatOffset;
+
+        /// <summary>
+        /// Reads the piece of furniture at a seat spot (its box: where its back is, how high its
+        /// seat is) and works out where the hips go: back against the backrest, in the middle of
+        /// the seat (or of the nearest place on a sofa), facing straight out of it, so the thighs
+        /// lie along the seat and the back is against the back. A bed: on the edge of the mattress.
+        /// </summary>
+        private void FitSeat(Transform spot)
+        {
+            seatFit = false;
+            seatShift = Vector3.zero;
+            if (spot == null) return;
+            BoxCollider best = null;
+            float bestDistance = 1.2f;
+            foreach (Collider c in Physics.OverlapSphere(spot.position + Vector3.up * 0.45f, 0.9f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!(c is BoxCollider box) || c.GetComponentInParent<ResidentBrain>() != null || c.GetComponentInParent<Animator>() != null) continue;
+                Vector3 s = Vector3.Scale(box.size, c.transform.lossyScale);
+                // Furniture-sized, standing on this floor.
+                if (s.y < 0.35f || s.y > 1.45f || s.x < 0.3f || s.z < 0.3f || s.x > 2.6f || s.z > 2.6f) continue;
+                if (Mathf.Abs(c.bounds.min.y - spot.position.y) > 0.25f) continue;
+                Vector3 d = c.bounds.center - spot.position;
+                d.y = 0f;
+                if (d.magnitude < bestDistance)
+                {
+                    bestDistance = d.magnitude;
+                    best = box;
+                }
+            }
+            if (best == null) return;
+            Transform t = best.transform;
+            Vector3 size = Vector3.Scale(best.size, t.lossyScale);
+            Vector3 centre = t.TransformPoint(best.center);
+            Vector3 fwd = t.forward;
+            fwd.y = 0f;
+            fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : spot.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            float floor = spot.position.y;
+            // A bed has a mattress (a sofa is long too, but you sit on it from its front).
+            bool bed = t.name.ToLowerInvariant().Contains("bed");
+            foreach (Transform child in t) if (child.name.Contains("Mattress")) bed = true;
+            if (bed)
+            {
+                // On the side of the mattress, facing out of the bed the way the spot faces.
+                float top = floor + 0.5f;
+                foreach (Collider c in t.GetComponentsInChildren<Collider>())
+                    if (c != best && c.name.Contains("Mattress")) top = c.bounds.max.y;
+                Vector3 outward = spot.forward;
+                outward.y = 0f;
+                outward.Normalize();
+                // The edge of the bed on that side, then the hips a hand inside it.
+                float half = Mathf.Abs(Vector3.Dot(outward, right)) * size.x * 0.5f + Mathf.Abs(Vector3.Dot(outward, fwd)) * size.z * 0.5f;
+                Vector3 along = spot.position - centre;
+                along -= outward * Vector3.Dot(along, outward);
+                along.y = 0f;
+                seatHips = centre + along + outward * (half - 0.2f);
+                seatHipY = top + HipsAboveSeat - 0.04f;
+                transform.rotation = Quaternion.LookRotation(outward);
+            }
+            else
+            {
+                float room = Mathf.Max(0f, size.x * 0.5f - 0.32f);
+                float along = Mathf.Clamp(Vector3.Dot(spot.position - centre, right), -room, room);
+                seatHips = centre + right * along - fwd * Mathf.Max(0f, size.z * 0.5f - 0.27f);
+                // A plain chair's box is just its seat; an armchair's or a sofa's runs up the back.
+                seatHipY = floor + (size.y < 0.6f ? size.y : Mathf.Clamp(size.y * 0.45f, 0.38f, 0.48f)) + HipsAboveSeat;
+                transform.rotation = Quaternion.LookRotation(fwd);
+            }
+            seatHips.y = 0f;
+            seatFit = true;
+        }
+
         private void OnAnimatorIK(int layerIndex)
         {
             if (animator == null || !animator.isHuman) return;
             seatBlend = Mathf.MoveTowards(seatBlend, sittingNow ? 1f : 0f, Time.deltaTime * 2.5f);
-            if (seatBlend <= 0.001f) return;
+            if (!sittingNow)
+            {
+                seatMeasured = false;
+                if (seatBlend <= 0.001f) seatFit = false;
+            }
+            if (seatBlend <= 0.001f)
+            {
+                lastSeatOffset = Vector3.zero;
+                PlantFeet();
+                return;
+            }
             // The clip's own hip height (the bones here are this frame's pose before the IK pass).
             Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            if (sittingNow && !seatMeasured && seatBlend > 0.95f)
+            {
+                seatMeasured = true;
+                seatSurface = MeasureSeat();
+            }
             if (hips != null)
             {
-                float clipHips = hips.position.y - transform.position.y;
-                seatDropTarget = Mathf.Clamp(clipHips - SeatedHipHeight, 0f, 0.2f);
+                // The bones here are this frame's clip pose, before anything below moves the body.
+                Vector3 clipHipsAt = hips.position;
+                float clipHips = clipHipsAt.y - transform.position.y;
+                // On the seat itself (not hovering over a low cushion, not sunk into a high
+                // mattress); without a seat to measure, the old kitchen-chair height.
+                // Rigs differ in how far the pelvis bone sits above the hip joints: what rests on
+                // the seat is the thighs, so the joints (plus a thigh's thickness) set the height.
+                Transform thigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                float rig = thigh != null ? Mathf.Clamp(hips.position.y - thigh.position.y, 0f, 0.12f) - 0.013f : 0f;
+                float wanted = seatFit ? seatHipY + rig * 1.6f - transform.position.y
+                    : !float.IsNaN(seatSurface) && seatMeasured ? seatSurface + HipsAboveSeat : SeatedHipHeight;
+                seatDropTarget = Mathf.Clamp(clipHips - wanted, -0.2f, 0.35f);
+                // Across the floor: the hips to where the seat wants them (back against the back).
+                Vector3 want = -transform.forward * SeatedPushBack;
+                if (seatFit)
+                {
+                    want = new Vector3(seatHips.x - clipHipsAt.x, 0f, seatHips.z - clipHipsAt.z);
+                    want = Vector3.ClampMagnitude(want, 0.6f);
+                }
+                seatShift = Vector3.MoveTowards(seatShift, want, Time.deltaTime * 1.2f);
             }
             seatDrop = Mathf.MoveTowards(seatDrop, seatDropTarget, Time.deltaTime * 0.5f);
             float w = Mathf.SmoothStep(0f, 1f, seatBlend);
@@ -213,7 +389,10 @@ namespace Yanki.World
             Vector3 rightFoot = animator.GetIKPosition(AvatarIKGoal.RightFoot);
             Quaternion leftRot = animator.GetIKRotation(AvatarIKGoal.LeftFoot);
             Quaternion rightRot = animator.GetIKRotation(AvatarIKGoal.RightFoot);
-            animator.bodyPosition += (Vector3.down * seatDrop - transform.forward * SeatedPushBack) * w;
+            lastSeatOffset = (Vector3.down * seatDrop + seatShift) * w;
+            animator.bodyPosition += lastSeatOffset;
+            leftFoot += seatShift * w;
+            rightFoot += seatShift * w;
             animator.SetIKPositionWeight(AvatarIKGoal.LeftFoot, w);
             animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, w);
             animator.SetIKRotationWeight(AvatarIKGoal.LeftFoot, w);
@@ -222,6 +401,56 @@ namespace Yanki.World
             animator.SetIKPosition(AvatarIKGoal.RightFoot, rightFoot);
             animator.SetIKRotation(AvatarIKGoal.LeftFoot, leftRot);
             animator.SetIKRotation(AvatarIKGoal.RightFoot, rightRot);
+        }
+
+        // ------------------------------------------------------------------ feet on the steps
+
+        private float plantWeight;
+        private float bodyDrop;
+
+        /// <summary>
+        /// On stairs (or any uneven floor) the NavMesh carries the body up a smooth ramp while the
+        /// clip puts the feet on a flat floor: one sinks into the step above, one hangs over the
+        /// one below. Each sole is put on the step under it, and the hips let down as far as the
+        /// lower foot needs.
+        /// </summary>
+        private void PlantFeet()
+        {
+            Vector3 left = animator.GetIKPosition(AvatarIKGoal.LeftFoot);
+            Vector3 right = animator.GetIKPosition(AvatarIKGoal.RightFoot);
+            float root = transform.position.y;
+            bool leftHit = StepBelow(left, out float leftGround);
+            bool rightHit = StepBelow(right, out float rightGround);
+            float leftOff = leftHit ? leftGround - root : 0f;
+            float rightOff = rightHit ? rightGround - root : 0f;
+            // Only where the floor under the two feet is not level with the body (steps).
+            bool uneven = (leftHit || rightHit) && (Mathf.Abs(leftOff) > 0.04f || Mathf.Abs(rightOff) > 0.04f);
+            plantWeight = Mathf.MoveTowards(plantWeight, uneven ? 1f : 0f, Time.deltaTime * 4f);
+            if (plantWeight <= 0.001f) return;
+            float drop = Mathf.Clamp(Mathf.Min(leftOff, rightOff, 0f), -0.25f, 0f);
+            bodyDrop = Mathf.Lerp(bodyDrop, drop, Time.deltaTime * 10f);
+            animator.bodyPosition += Vector3.up * bodyDrop * plantWeight;
+            float w = plantWeight;
+            animator.SetIKPositionWeight(AvatarIKGoal.LeftFoot, w);
+            animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, w);
+            animator.SetIKPosition(AvatarIKGoal.LeftFoot, left + Vector3.up * leftOff);
+            animator.SetIKPosition(AvatarIKGoal.RightFoot, right + Vector3.up * rightOff);
+        }
+
+        private bool StepBelow(Vector3 foot, out float ground)
+        {
+            ground = 0f;
+            Vector3 from = new Vector3(foot.x, transform.position.y + 0.55f, foot.z);
+            float best = float.MinValue;
+            foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 1.0f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(transform) || hit.collider.GetComponentInParent<ResidentBrain>() != null) continue;
+                if (Game.Player != null && hit.transform.IsChildOf(Game.Player.transform)) continue;
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            if (best == float.MinValue) return false;
+            ground = best;
+            return true;
         }
 
         /// <summary>True while sitting in a chair (the agent is off; Go stands up first).</summary>
@@ -240,13 +469,17 @@ namespace Yanki.World
             seatStand = transform.position;
             if (agent.enabled) agent.enabled = false;
             Settle(true);
+            Quaternion keep = transform.rotation;
+            FitSeat(seat);
+            Quaternion seatRot = transform.rotation;
+            transform.rotation = keep;
             Vector3 from = transform.position;
             for (float t = 0f; t < 0.7f; t += Time.deltaTime)
             {
                 transform.position = Vector3.Lerp(from, seat.position, Mathf.SmoothStep(0f, 1f, t / 0.7f));
                 yield return null;
             }
-            transform.SetPositionAndRotation(seat.position, seat.rotation);
+            transform.SetPositionAndRotation(seat.position, seatFit ? seatRot : seat.rotation);
         }
 
         /// <summary>Gets up and steps forward out of the seat, back onto the NavMesh.</summary>
@@ -300,7 +533,9 @@ namespace Yanki.World
             agent.SetDestination(target.position);
             // Inside to inside never goes out: the shortest NavMesh route between two rooms can run
             // out of the entrance and round the yard. Then they are moved there unseen instead.
-            if (Indoors(transform.position) && Indoors(target.position))
+            // Someone on the porch coming in is outside the tower even under the porch roof: their
+            // way in through the entrance is the walk itself, never a jump past the player.
+            if (Indoors(transform.position) && Indoors(target.position) && !OnPorch(transform.position))
             {
                 for (float w = 0f; agent.pathPending && w < 1f; w += Time.deltaTime) yield return null;
                 if (RouteLeavesTower())
@@ -310,12 +545,28 @@ namespace Yanki.World
                     yield break;
                 }
             }
-            float stuck = 0f, ghostUntil = 0f;
+            float stuck = 0f, ghostUntil = 0f, askAgain = 0f;
             for (float t = 0f; t < timeout; t += Time.deltaTime)
             {
                 if (abort != null && abort()) break;
                 if (!agent.isOnNavMesh) break;
-                if (!agent.pathPending && agent.remainingDistance <= stopAt + 0.05f) break;
+                if (!agent.pathPending && agent.remainingDistance <= stopAt + 0.05f)
+                {
+                    // At the end of the route. If the route was only partial (a door on the way
+                    // still shut, its carving not yet lifted) this is not the goal: ask again in
+                    // a moment instead of standing there as if arrived.
+                    Vector3 left = target.position - transform.position;
+                    left.y = 0f;
+                    if (agent.pathStatus == NavMeshPathStatus.PathComplete || left.magnitude <= stopAt + 0.35f) break;
+                    askAgain -= Time.deltaTime;
+                    if (askAgain <= 0f)
+                    {
+                        askAgain = 0.4f;
+                        agent.SetDestination(target.position);
+                    }
+                    yield return null;
+                    continue;
+                }
                 OpenDoorsAhead();
                 bool stalled = !agent.pathPending && agent.velocity.sqrMagnitude < 0.01f && agent.remainingDistance > stopAt + 0.3f;
                 stuck = stalled ? stuck + Time.deltaTime : 0f;
@@ -342,6 +593,16 @@ namespace Yanki.World
             agent.speed = WalkSpeed;
             agent.stoppingDistance = 0.12f;
             SetSpeed(0f);
+        }
+
+        /// <summary>Outside the entrance door, near it (the porch, the steps): not in the tower.</summary>
+        private static bool OnPorch(Vector3 feet)
+        {
+            Door entrance = Door.Find("entrance");
+            if (entrance == null) return false;
+            Vector3 frame = entrance.FramePosition;
+            Vector2 flat = new Vector2(feet.x - frame.x, feet.z - frame.z);
+            return entrance.SideOf(feet) < 0.15f && flat.magnitude < 7f && Mathf.Abs(feet.y - frame.y) < 2.5f;
         }
 
         private static bool Indoors(Vector3 feet) => Yanki.Atmosphere.InteriorVolume.InsulationAt(feet + Vector3.up) > 0.3f;
@@ -641,6 +902,14 @@ namespace Yanki.World
                 for (float t = 0f, wait = Random.Range(routinePause.x, routinePause.y); t < wait; t += 1f)
                 {
                     yield return new WaitForSeconds(1f);
+                    // A scene that took them somewhere and never let go: after half a minute with
+                    // nothing happening they are free again (and walk back below).
+                    if (Scripted && Time.time - scriptedAt > ForgottenAfter && walk == null && following == null && chatPartner == null
+                        && HeldByStory != null && !HeldByStory(this) && CanGoHomeNow() && !IsRoomHome(home))
+                    {
+                        Debug.Log($"[ResidentBrain] {residentId}: left behind by a scene, going back to the guest room.", this);
+                        Scripted = false;
+                    }
                     // A home a scene left them with out in a corridor (by a door, at the stairs) is
                     // no place to stay: they go back to the guest room and take a free seat there.
                     if (!Scripted && walk == null && following == null && !IsRoomHome(home) && CanGoHomeNow())
@@ -714,7 +983,9 @@ namespace Yanki.World
         /// <summary>Seats and windows of the guest room (and the small room's window): where they live by day.</summary>
         private static bool IsRoomHome(Transform spot)
         {
-            if (spot == null || GuestCast.Instance == null) return true;
+            if (GuestCast.Instance == null) return true;
+            // A spot a scene made for the moment and threw away: nowhere to stay.
+            if (spot == null) return false;
             foreach (string n in DaySeats) if (GuestCast.Instance.SpotPoint(n) == spot) return true;
             foreach (string n in WindowSpots) if (GuestCast.Instance.SpotPoint(n) == spot) return true;
             for (int i = 0; i < 8; i++) if (GuestCast.Instance.SpotPoint("guest" + i) == spot) return true;
@@ -890,9 +1161,10 @@ namespace Yanki.World
 
         // ------------------------------------------------------------------ eyes and glances
 
-        private const float SightRange = 4f;
+        private const float SightRange = 7f;
         private const float SightHalfAngle = 62f;
-        private const float NoticeRange = 2f;
+        // Within this they notice the player even behind them, and turn round to face them.
+        private const float NoticeRange = 4f;
         private const float GlanceRange = 3f;
 
         private LookAtPlayer look;
@@ -1323,6 +1595,10 @@ namespace Yanki.World
                 if (door == null || door.IsOpen || door == KeepShut) continue;
                 // Residents never go out on their own: only a scene (or following the player out) opens the entrance.
                 if (door.DoorId == "entrance" && (KeepEntranceShut || (!Scripted && following == null))) continue;
+                // A hand on the handle as it swings open (never a door opening by itself).
+                var hand = GetComponent<GuestActing>();
+                if (hand == null && GetComponent<Animator>() != null && GetComponent<Animator>().isHuman) hand = gameObject.AddComponent<GuestActing>();
+                if (hand != null) hand.TouchHandle(door, 0.8f);
                 door.SetOpen(true);
                 // Room doors they open on their own they close again behind them (not the
                 // entrance, and not while following the player or in a scene).

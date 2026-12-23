@@ -66,9 +66,13 @@ namespace Yanki.UI
 
             while (true)
             {
-                bool ready = canPress == null || canPress();
+                // The hint sits where the subtitles are: it gives way to any line on screen and
+                // comes back once the box is clear, so the two never print over each other.
+                bool clear = Yanki.Core.Game.Dialogue == null || !Yanki.Core.Game.Dialogue.TextOnScreen;
+                bool ready = clear && (canPress == null || canPress());
                 // A slow pulse so it is not missed.
-                group.alpha = ready ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 3f) : 0.35f;
+                float want = !clear ? 0f : ready ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 3f) : 0.35f;
+                group.alpha = !clear ? Mathf.MoveTowards(group.alpha, 0f, Time.unscaledDeltaTime * 4f) : want;
                 Keyboard k = Keyboard.current;
                 if (ready && k != null && k[key].wasPressedThisFrame) break;
                 // Automated test runs (dialogue on auto) do not wait for a key.

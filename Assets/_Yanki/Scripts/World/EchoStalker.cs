@@ -115,12 +115,16 @@ namespace Yanki.World
         {
             PlayerMotor player = Game.Player;
             if (player == null) return;
+            // Onto the NavMesh before it wakes up: an agent switched on off the mesh fails to be created.
+            bool onMesh = NavMesh.SamplePosition(from, out NavMeshHit hit, 6f, NavMesh.AllAreas)
+                          || NavMesh.SamplePosition(from, out hit, 25f, NavMesh.AllAreas);
+            if (onMesh) from = hit.position;
             Vector3 face = player.transform.position - from;
             face.y = 0f;
             transform.SetPositionAndRotation(from, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face.normalized : Vector3.forward));
             gameObject.SetActive(true);
             EnsureAgent();
-            if (NavMesh.SamplePosition(from, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+            if (onMesh)
             {
                 agent.enabled = true;
                 agent.Warp(hit.position);

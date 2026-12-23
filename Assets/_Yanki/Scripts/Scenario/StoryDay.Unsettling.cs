@@ -35,6 +35,9 @@ namespace Yanki.Scenario
             quietScareUsed.Clear();
             chatUsed.Clear();
             mutterUsed.Clear();
+            unsettleUsed.Clear();
+            ResetUnease();
+            lastMissingSpot = null;
         }
 
         /// <summary>Starts waiting (in the background) for the moment of one of the quiet scares.</summary>
@@ -79,11 +82,93 @@ namespace Yanki.Scenario
             return false;
         }
 
+        // ------------------------------------------------------------------ one thing at a time
+
+        // Main beats (a visitor at the door, a radio call, the big man) and asides (the stove
+        // going out, a knock from below, someone missing) never run at once: an aside waits for
+        // the scene to end, and a scene waits (a while) for a running aside to finish.
+        private static int sceneDepth;
+        private static int asidesRunning;
+
+        /// <summary>True while a main scene (door visit, radio call...) is running.</summary>
+        protected static bool InScene => sceneDepth > 0;
+
+        /// <summary>A new day: nothing left marked as running from a coroutine that was stopped.</summary>
+        protected static void ResetSceneGate()
+        {
+            sceneDepth = 0;
+            asidesRunning = 0;
+        }
+
+        /// <summary>Runs a main scene: waits for a running aside to finish first, holds asides back during it.</summary>
+        protected IEnumerator Scene(IEnumerator body)
+        {
+            // A short aside finishes first; one waiting on the player (go and check the basement)
+            // is called off: its task goes, and it says nothing more once the scene has begun.
+            for (float t = 0f; asidesRunning > 0 && t < 6f; t += Time.deltaTime) yield return null;
+            sceneDepth++;
+            if (asidesRunning > 0 && Game.Tasks != null)
+                foreach (var task in Game.Tasks.Active.ToArray())
+                    if (task.Definition.id.StartsWith("unease_")) Game.Tasks.CancelTask(task.Definition.id);
+            try
+            {
+                yield return body;
+            }
+            finally
+            {
+                sceneDepth = Mathf.Max(0, sceneDepth - 1);
+            }
+        }
+
+        /// <summary>
+        /// Before a task of the day: a small event under way finishes first (up to a while: one
+        /// waiting on the player gives way), and someone gone missing is looked for first.
+        /// </summary>
+        protected override IEnumerator BeforeTask()
+        {
+            for (float t = 0f; asidesRunning > 0 && t < 25f; t += Time.deltaTime) yield return null;
+            if (AnyoneMissing && !InScene) yield return FinishSearchFirst();
+        }
+
+        /// <summary>Runs an aside (a small unsettling event); scenes wait for it.</summary>
+        protected IEnumerator Aside(IEnumerator body)
+        {
+            asidesRunning++;
+            try
+            {
+                yield return body;
+            }
+            finally
+            {
+                asidesRunning = Mathf.Max(0, asidesRunning - 1);
+            }
+        }
+
+        /// <summary>
+        /// Whether the story still needs a resident where a scene left them. Visitors and the dead
+        /// are not the guest room's business; during a scene, an aside, the evening, or while
+        /// they are the one gone missing, they stay put.
+        /// </summary>
+        private bool HeldByStory(ResidentBrain brain)
+        {
+            if (brain == null || World == null || !brain.enabled) return true;
+            if (sceneDepth > 0 || asidesRunning > 0) return true;
+            if (Game.Flow != null && Game.Flow.Phase != GamePhase.Day) return true;
+            if (IsMissing(brain.Id)) return true;
+            return !Residents.Contains(brain.Id);
+        }
+
+        /// <summary>For things in the world that happen on their own (the radio): only at a calm moment, with nothing to do.</summary>
+        public static bool CalmForSmallScare => QuietMoment() && (Game.Tasks == null || Game.Tasks.Active.Count == 0);
+
         /// <summary>A calm moment: daytime, nobody talking, nothing scripted going on.</summary>
         private static bool QuietMoment()
         {
+            if (sceneDepth > 0 || asidesRunning > 0) return false;
             if (Game.Flow != null && Game.Flow.Phase != GamePhase.Day) return false;
             if (Game.Dialogue != null && Game.Dialogue.IsBusy) return false;
+            // Someone at the door is a conversation, even between the lines.
+            if (Door.VisitorWaiting || Door.EntranceHeldOpen) return false;
             return Game.Player != null;
         }
 

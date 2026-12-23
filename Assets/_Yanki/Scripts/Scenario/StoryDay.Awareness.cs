@@ -176,6 +176,58 @@ namespace Yanki.Scenario
             yield return Lines(id, DialogueMode.Radio, NameOrIt(id, line));
         }
 
+        // ------------------------------------------------------------------ hard to trust
+
+        private static readonly HashSet<string> unsettleUsed = new HashSet<string>();
+
+        // People with nothing to hide, saying things that sound like they do.
+        private static readonly string[] DoorOddHuman =
+        {
+            "Arkamda kimse yok. ...Neden öyle baktın? Arkamda kimse yok dedim.",
+            "Ellerime bakma. Soğuktan böyle. Herkesin elleri böyle olur bu havada.",
+            "Yolda biriyle karşılaştım. Bana bu kuleyi o söyledi. Adını sormadım.",
+            "Benden önce gelen oldu mu? ...Hiç. Merak ettim sadece.",
+            "Açarsan hemen girmem. Bir dakika kapıda dururum. Alışkanlık.",
+        };
+
+        // The Echo: one detail it should not have, said like nothing.
+        private static readonly string[] DoorOddEcho =
+        {
+            "Sobanın yanındaki sandalye hâlâ boş mu? Orası sıcak.",
+            "Telsizin sesini kısmışsın. Dün daha yüksekti.",
+            "Merdivenin üçüncü basamağı gıcırdıyor. Dikkat et, düşme.",
+            "Yalnız mısın? ...Hayır. Değilsin. İçeride sesler var.",
+        };
+
+        private static readonly string[] RadioOddHuman =
+        {
+            "Bu kanalı bana biri verdi. Kim olduğunu hatırlamıyorum. Önemli mi?",
+            "Arka planda bir ses var, değil mi? Rüzgâr. Sadece rüzgâr.",
+            "Size gelmeden önce bir kulübede kaldım. Orada kimse yoktu. Yemek sıcaktı ama.",
+        };
+
+        private static readonly string[] RadioOddEcho =
+        {
+            "Sesin yorgun geliyor, operatör. Dün gece pencerenin önünde uzun durdun.",
+            "Kanal temiz. Senin nefesini bile duyuyorum. [Bir an, kendi nefesin geri gelir gibi.]",
+            "Bu frekansı biliyorum. Daha önce de konuştuk. ...Hatırlamıyor musun?",
+        };
+
+        /// <summary>
+        /// Now and then, after the opening lines at the door or over the radio, one line that
+        /// makes them hard to trust. A person's sounds worse than it is; the Echo's knows too much.
+        /// </summary>
+        protected IEnumerator HardToTrust(string id, bool echo, bool radio)
+        {
+            if (Random.value > (echo ? 0.5f : 0.35f)) yield break;
+            string[] pool = radio ? (echo ? RadioOddEcho : RadioOddHuman) : (echo ? DoorOddEcho : DoorOddHuman);
+            var free = pool.Where(l => !unsettleUsed.Contains(l)).ToList();
+            if (free.Count == 0) yield break;
+            string line = free[Random.Range(0, free.Count)];
+            unsettleUsed.Add(line);
+            yield return Lines(id, radio ? DialogueMode.Radio : DialogueMode.Face, line);
+        }
+
         private static readonly string[] RadioWhyAsk =
         {
             "Neden soruyorsun? Ben yardım istiyorum, sınav değil!",
@@ -220,7 +272,7 @@ namespace Yanki.Scenario
             string speaker = people[Random.Range(0, people.Count)];
             string other = people.Where(p => p != speaker).OrderBy(_ => Random.value).First();
             string[] pool = Awareness >= 2 ? LegendGossipLate : LegendGossipEarly;
-            string line = NameOrIt(speaker, pool[Random.Range(0, pool.Length)]);
+            string line = NameOrIt(speaker, pool[Random.Range(0, pool.Length)]).Replace("{other}'a", NameDat(other));
             Director.StartCoroutine(GossipLater(speaker, other, line));
         }
 

@@ -12,6 +12,11 @@
     "truth": "İki sıra halinde on altı dipol. Peter dördüncüsünü kar çökertince baştan kurmuştu."
   },
   "lines": {
+    "thought.radio.after": [
+      "Meslektaşı dönmemiş. Bunu söylerken durakladı.",
+      "Rakımı biliyor ama yolu bilmiyor. Bilim insanı işte.",
+      "Altı kilometre batı. Orada alıcı istasyonu olduğunu hiç duymadım."
+    ],
     "vote.against_player.direct": [
       "Bu kulede en çok yayın yapan sensin. En çok konuşan, en çok dinleyen. O şey öğrenmek için tam olarak senin gibi birini arar.",
       "Belki önceki operatör sinyale cevap verdi. Ve cevap verilen şey şimdi karşımda, o koltukta oturuyor."

@@ -47,7 +47,7 @@ namespace Yanki.Scenario
             List<string> residents = Residents;
             if (residents.Count == 0) yield break;
             yield return Lines(DialogueRunner.OperatorId, DialogueMode.Thought,
-                residents.Count == 1 ? "Yatmadan önce onunla konuşmalıyım. Yüzüne bakarak." : "Yatmadan önce hepsiyle tek tek konuşmalıyım. Biri yalan söylüyor.");
+                residents.Count == 1 ? "Yatmadan önce onunla konuşmalıyım. Yüzüne bakarak." : "Yatmadan önce hepsiyle tek tek konuşmalıyım. Soracağım şeyler var.");
             yield return Yanki.UI.KeyPrompt.WaitFor(Key.G, "[G]   Akşam sorgusunu başlat",
                 () => (Game.Dialogue == null || !Game.Dialogue.IsBusy) && !BinocularView.Active);
 
@@ -56,6 +56,8 @@ namespace Yanki.Scenario
             Vector3 returnLook = player != null ? player.transform.position + player.transform.forward * 3f : Vector3.forward;
             var hold = new object();
             GameObject stage = EnsureStage();
+            Camera cam = Camera.main;
+            float baseFov = cam != null ? cam.fieldOfView : 60f;
 
             for (int i = 0; i < residents.Count; i++)
             {
@@ -65,14 +67,17 @@ namespace Yanki.Scenario
                 {
                     stage.SetActive(true);
                     foreach (string other in residents) if (other != id && Cast != null) Cast.Hide(other);
-                    StandOnStage(id, StageOrigin + new Vector3(0f, 0f, 1.3f));
-                    PlacePlayer(StageOrigin + new Vector3(0f, 0f, -0.85f), StageOrigin + new Vector3(0f, 1.55f, 1.3f));
+                    // The player first, so the eyes of the one questioned are on them from the first frame.
+                    PlacePlayer(StageOrigin + new Vector3(0f, 0f, -0.45f), StageOrigin + new Vector3(0f, 1.55f, 1.0f));
+                    StandOnStage(id, StageOrigin + new Vector3(0f, 0f, 1.0f));
+                    FrameInterrogation(player, cam, baseFov, 0f);
                 }, 0.4f);
                 if (player != null) player.AddLock(hold, PlayerLock.Move);
                 yield return Wait(0.6f);
                 // The evening a body was found: they talk first, and longer.
-                if (DeathToday) yield return AfterDeathTalk(id);
-                yield return Interrogate(id, QuestionsPerEvening + (DeathToday ? 2 : 0));
+                if (KnowsDeathToday(id)) yield return AfterDeathTalk(id);
+                else if (DeathToday) yield return NewcomerAfterDeath(id);
+                yield return Interrogate(id, QuestionsPerEvening + (KnowsDeathToday(id) ? 2 : 0));
                 if (player != null) player.RemoveLock(hold);
             }
 
@@ -80,9 +85,10 @@ namespace Yanki.Scenario
             List<string> row = Residents;
             yield return BlackCut(() =>
             {
-                float half = (row.Count - 1) * 0.55f;
-                for (int i = 0; i < row.Count; i++) StandOnStage(row[i], StageOrigin + new Vector3(-half + i * 1.1f, 0f, 1.45f));
-                PlacePlayer(StageOrigin + new Vector3(0f, 0f, -1.9f), StageOrigin + new Vector3(0f, 1.45f, 1.45f));
+                float half = (row.Count - 1) * 0.5f;
+                PlacePlayer(StageOrigin + new Vector3(0f, 0f, -1.0f), StageOrigin + new Vector3(0f, 1.45f, 1.3f));
+                for (int i = 0; i < row.Count; i++) StandOnStage(row[i], StageOrigin + new Vector3(-half + i * 1.0f, 0f, 1.3f));
+                FrameInterrogation(player, cam, baseFov, half);
             }, 0.4f);
             if (player != null) player.AddLock(hold, PlayerLock.Move);
             yield return Wait(0.8f);
@@ -107,6 +113,8 @@ namespace Yanki.Scenario
                     if (look != null) look.ClearLook();
                 }
                 if (!string.IsNullOrEmpty(chosen.Value) && Cast != null) Cast.Hide(chosen.Value);
+                if (player != null) player.ClearLookLimit();
+                if (cam != null) cam.fieldOfView = baseFov;
                 PlacePlayer(returnFeet, returnLook);
             }, 0.5f);
 
@@ -115,6 +123,27 @@ namespace Yanki.Scenario
                 string other = Residents.FirstOrDefault(r => r != chosen.Value);
                 yield return BanishedAtDoor(chosen.Value, other);
             }
+        }
+
+        /// <summary>Let in after today's death came to light: they only know the faces are wrong.</summary>
+        private IEnumerator NewcomerAfterDeath(string id)
+        {
+            bool echo = IsEcho(id);
+            if (Cast != null) Cast.SetTalking(id, true);
+            yield return Lines(id, DialogueMode.Face, echo
+                ? "Herkes bana bakıyor. Bir şey mi oldu ben gelmeden önce? Anlat. Dinliyorum."
+                : "Ben bugün geldim. Burada bir şey olmuş, değil mi? Kimse söylemiyor ama yüzlerinden belli.");
+            if (Cast != null) Cast.SetTalking(id, false);
+        }
+
+        /// <summary>
+        /// The questioning is close: a narrower view, and the head kept on the people in front
+        /// (enough to look along the row, not round at the dark).
+        /// </summary>
+        private static void FrameInterrogation(PlayerMotor player, Camera cam, float baseFov, float rowHalfWidth)
+        {
+            if (cam != null) cam.fieldOfView = baseFov - 8f;
+            if (player != null) player.LimitLook(rowHalfWidth > 0.1f ? 42f : 30f, 22f);
         }
 
         /// <summary>Puts a resident on the stage, facing the player's spot, out of their routine.</summary>
@@ -135,11 +164,28 @@ namespace Yanki.Scenario
             }
             else body.transform.SetPositionAndRotation(feet, anchor.rotation);
             Object.Destroy(anchor.gameObject);
+            // Eyes on the player from the first frame, not swinging round from where they last looked.
+            LookAtPlayer look = body.GetComponent<LookAtPlayer>();
+            if (look != null)
+            {
+                look.ClearLook();
+                look.Snap();
+            }
             // No NavMesh down here: nothing else holds them to the floor, so their soles are put on it.
             var agent = body.GetComponent<UnityEngine.AI.NavMeshAgent>();
             if (agent != null) agent.enabled = false;
             var animator = body.GetComponent<Animator>();
-            if (animator != null) animator.applyRootMotion = false;
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                // Standing still: no walk left over from before the cut, no talking gestures.
+                if (animator.runtimeAnimatorController != null)
+                    foreach (AnimatorControllerParameter p in animator.parameters)
+                    {
+                        if (p.type == AnimatorControllerParameterType.Float) animator.SetFloat(p.nameHash, 0f);
+                        else if (p.type == AnimatorControllerParameterType.Bool) animator.SetBool(p.nameHash, false);
+                    }
+            }
             Director.StartCoroutine(GroundFeet(body, feet.y));
         }
 
@@ -156,21 +202,25 @@ namespace Yanki.Scenario
             if (left == null || right == null) yield break;
             var end = new WaitForEndOfFrame();
             Vector3 home = body.transform.position;
-            for (int frame = 0; body != null && body.activeInHierarchy && body.transform.position.y < StageOrigin.y + 50f; frame++)
+            // Measured once over a few frames of the standing pose, then set and left alone:
+            // chasing the feet every frame made the body bob with the idle animation.
+            float sum = 0f;
+            int samples = 0;
+            for (int frame = 0; frame < 8 && body != null && body.activeInHierarchy; frame++)
             {
                 yield return end;
                 if (body == null || (body.transform.position - home).sqrMagnitude > 0.5f) yield break; // moved on by a scene
+                if (frame < 3) continue;
                 // The ankle sits about 8 cm above the sole.
-                float sole = Mathf.Min(left.position.y, right.position.y) - 0.08f;
-                float error = floorY - sole;
-                if (Mathf.Abs(error) < 0.01f) continue;
-                Vector3 p = body.transform.position;
-                p.x = home.x;
-                p.z = home.z;
-                p.y += Mathf.Clamp(error, -0.5f, 0.5f);
-                body.transform.position = p;
-                home = p;
+                sum += Mathf.Min(left.position.y, right.position.y) - 0.08f;
+                samples++;
             }
+            if (body == null || samples == 0) yield break;
+            float error = floorY - sum / samples;
+            if (Mathf.Abs(error) < 0.01f) yield break;
+            Vector3 p = home;
+            p.y += Mathf.Clamp(error, -0.5f, 0.5f);
+            body.transform.position = p;
         }
 
         /// <summary>
@@ -302,9 +352,11 @@ namespace Yanki.Scenario
                 if (Residents.Count > 1 && !World.HasFlag("trustround:" + id + ":" + day))
                     Offer(6, "\"Burada kime güveniyorsun?\"");
                 // The evening a body was found: the questions are about that.
-                if (DeathToday)
+                if (KnowsDeathToday(id))
                     for (int d = 0; d < DeathQuestions.Length; d++)
                         if (!World.HasFlag("deathq:" + id + ":" + d + ":" + day)) Offer(400 + d, DeathQuestions[d]);
+                // What they did today, what was found on them.
+                foreach ((int action, string label) in TrackQuestions(id, day)) Offer(action, label);
                 for (int q = 0; q < FixedKeys.Length; q++)
                     if (!World.HasFlag(AskedFlag(id, q))) Offer(q, FixedLabels[q]);
                 if (record == null || record.storyHeard < 3) Offer(4, record != null && record.storyHeard > 0 ? "\"Dün yarım kalan şeyi anlat.\"" : "\"Bir şey anlat.\"");
@@ -391,6 +443,10 @@ namespace Yanki.Scenario
                 {
                     World.SetFlag("deathq:" + id + ":" + (pick - 400) + ":" + day);
                     yield return DeathAnswer(id, pick - 400);
+                }
+                else if (pick >= 500 && pick < 520)
+                {
+                    yield return TrackAnswer(id, pick, day);
                 }
                 else if (pick == 300)
                 {

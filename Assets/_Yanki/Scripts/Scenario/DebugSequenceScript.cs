@@ -67,8 +67,9 @@ namespace Yanki.Scenario
                 case "scare_treefigure":
                     yield return Think("debug.treefigure.go");
                     yield return DoTask("go_yard");
-                    if (Scares != null) yield return Scares.TreeFigure(30f, true, "wood.shadow.hint", null);
-                    yield return Think("wood.shadow.alone");
+                    var runnerSeen = new Ref<bool>();
+                    if (Scares != null) yield return Scares.RustleAndRunner(20f, runnerSeen);
+                    if (runnerSeen.Value) yield return Think("wood.shadow.alone");
                     break;
 
                 case "scare_glass":

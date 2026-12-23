@@ -54,6 +54,9 @@ namespace Yanki.EditorTools
 
         private static AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/My Audios/SFX/" + file);
 
+        /// <summary>From the CC0 wood and door set (ThirdParty/WoodAudio, see its CREDITS.md).</summary>
+        private static AudioClip WoodClip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Yanki/ThirdParty/WoodAudio/" + file);
+
         private static void Window(ScareDirector director, Transform parent, string name, Vector3 at, Vector3 outward)
         {
             Point(director, parent, name, at, outward);

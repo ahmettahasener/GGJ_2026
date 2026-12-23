@@ -96,12 +96,23 @@ namespace Yanki.World
         /// </summary>
         public static void SetVisitorWaiting(bool waiting) => visitorWaiting = waiting;
 
+        /// <summary>Someone is at the entrance waiting to be answered.</summary>
+        public static bool VisitorWaiting => visitorWaiting;
+
+        /// <summary>True while someone is walking in through the entrance (the player cannot shut it).</summary>
+        public static bool EntranceHeldOpen { get; set; }
+
+        // Domain reload is off in the editor: a visit cut short by stopping Play would leave the
+        // entrance "waiting" into the next run (and hold every quiet-moment event back).
+        static Door() => Yanki.Core.SessionBoot.ResetStatics += ResetLocks;
+
         /// <summary>Drops scripted unlocks (scene reload, new run).</summary>
         public static void ResetLocks()
         {
             entranceUnlocks.Clear();
             entranceBars.Clear();
             visitorWaiting = false;
+            EntranceHeldOpen = false;
         }
 
         private void Awake()
@@ -109,7 +120,13 @@ namespace Yanki.World
             if (hinge == null) hinge = transform;
             closedRotation = hinge.localRotation;
             openAmount = target = startOpen ? 1f : 0f;
-            if (isEntrance) MakeBlocker();
+            if (isEntrance)
+            {
+                MakeBlocker();
+                // A fresh scene: nobody is at the door yet, whatever a stopped run left behind.
+                visitorWaiting = false;
+                EntranceHeldOpen = false;
+            }
             Apply();
             if (!string.IsNullOrEmpty(doorId)) registry[doorId] = this;
         }
@@ -155,6 +172,8 @@ namespace Yanki.World
 
             if (IsOpen)
             {
+                // Someone is on their way in through the entrance: it cannot be shut on them.
+                if (isEntrance && EntranceHeldOpen) return;
                 SetOpen(false);
                 return;
             }
@@ -174,7 +193,10 @@ namespace Yanki.World
             }
 
             SetOpen(true);
-            if (Game.Tasks != null && !string.IsNullOrEmpty(doorId)) Game.Tasks.Report(TaskCompletion.Interact, doorId);
+            // Only the entrance is ever a task target. The other doors share their names with the
+            // things behind them (the radio, the generator): opening the radio-room door must not
+            // count as using the radio.
+            if (isEntrance && Game.Tasks != null && !string.IsNullOrEmpty(doorId)) Game.Tasks.Report(TaskCompletion.Interact, doorId);
         }
 
         public void SetOpen(bool open)
@@ -198,6 +220,24 @@ namespace Yanki.World
         }
 
         private float slowSwing;
+
+        /// <summary>
+        /// Swings shut on its own, slowly (a scare): the caller plays the creak; the leaf meets the
+        /// frame with its own soft knock at the end.
+        /// </summary>
+        public void CloseBySelf(float seconds)
+        {
+            if (target < 0.5f) return;
+            slowSwing = Mathf.Max(0.1f, seconds);
+            target = 0f;
+            StartCoroutine(SlowShutKnock(slowSwing));
+        }
+
+        private System.Collections.IEnumerator SlowShutKnock(float seconds)
+        {
+            yield return new WaitForSeconds(seconds * 0.95f);
+            if (target < 0.5f) Play(closeClip != null ? closeClip : openClip, Random.Range(0.9f, 0.98f), 0.55f);
+        }
 
         /// <summary>Snaps without animation (day resets).</summary>
         public void SetOpenImmediate(bool open)
@@ -297,6 +337,18 @@ namespace Yanki.World
         }
 
         /// <summary>Someone knocking on this door (from outside). False if the door has no knock sound.</summary>
+        /// <summary>When the last rap of a knock sounded (a knocking hand meets the wood then).</summary>
+        public float LastRap { get; private set; } = -99f;
+
+        /// <summary>One rap of a knuckle on this door, now (a knocking hand is touching it this frame).</summary>
+        public bool PlayRap(float volume = 1f)
+        {
+            if (knockClip == null || audioSource == null) return false;
+            Play(knockClip, Random.Range(0.94f, 1.06f), volume);
+            LastRap = Time.time;
+            return true;
+        }
+
         public bool PlayKnock(float volume = 1f)
         {
             if (knockClip == null || audioSource == null) return false;
@@ -311,16 +363,18 @@ namespace Yanki.World
             {
                 bool last = i == raps - 1;
                 Play(knockClip, Random.Range(0.94f, 1.06f), volume * (last ? 1.15f : Random.Range(0.85f, 1f)));
+                LastRap = Time.time;
                 yield return new WaitForSeconds(Random.Range(0.22f, 0.3f));
             }
         }
 
         private System.Collections.IEnumerator CloseThud()
         {
-            // The latch catches when the leaf reaches the frame, not when it starts to swing.
-            Play(openClip, 0.75f, 0.35f);
+            // A soft hinge sound as it swings, then one knock of the leaf into the frame when it
+            // gets there (the latch catching), never the locked-handle rattle.
+            Play(openClip, Random.Range(1.02f, 1.1f), 0.18f);
             yield return new WaitForSeconds(swingSeconds * 0.85f);
-            Play(closeClip != null ? closeClip : lockedClip, Random.Range(0.95f, 1.05f), 0.9f);
+            Play(closeClip != null ? closeClip : openClip, Random.Range(0.92f, 1.04f), 0.85f);
         }
 
         private void Play(AudioClip clip, float pitch, float volume)

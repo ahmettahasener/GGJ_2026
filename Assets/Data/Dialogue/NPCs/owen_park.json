@@ -149,6 +149,11 @@
     }
   ],
   "lines": {
+    "thought.radio.after": [
+      "Bir yön istedi, o kadar. Hiç ad vermedi ekibinden.",
+      "Çocuk gibi konuşuyordu. Sakin. Fazla sakin.",
+      "Liard'ın yukarısı. Orası çok uzak."
+    ],
     "story.1.echo": [
       "Annem Busan'dan geldi. Kar görmemişti. İlk karda balkonda bütün gece durdu."
     ],
@@ -236,6 +241,13 @@
     ],
     "wood.shadow": [
       "Kar ayakkabısı yoktu. Gördün mü? Yoktu."
+    ],
+    "double.door": [
+      "Kapıyı aç! Owen! Örnek almaya çıktım, karda kayboldum!",
+      "İçerideki ben değilim! Taş çekicim bende, bak!"
+    ],
+    "double.inside": [
+      "O benim sesim. Açma. Lütfen açma."
     ],
     "bark.echo.slip": [
       "Taşlar. Taş topluyorduk. Taşlar.",

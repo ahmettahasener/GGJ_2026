@@ -12,6 +12,11 @@
     "truth": "Whitehorse'tan, üstünde dans eden bir ayı olan bir müzik kutusu. Kamyonda kaldı."
   },
   "lines": {
+    "thought.radio.after": [
+      "Kızının doğum günü... Bunu neden iki kere söyledi?",
+      "Kafası yarılmış bir adama göre çok konuşkan.",
+      "Kırk yedinci kilometre. Oradan buraya gece yürünür mü?"
+    ],
     "vote.against_player.direct": [
       "Bak, ben herkesi severim. Seni de. Ama sen her gece telsizin başındasın. CB'de ne oldu biliyorsun. Söylediğin her şeyi bir şey duyuyor.",
       "Belki sen bile bilmiyorsun kendine ne olduğunu. Belki sen de bir zamanlar sadece bir operatördün."

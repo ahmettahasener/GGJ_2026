@@ -426,10 +426,101 @@ namespace Yanki.EditorTools
                 "Çakmak", "Benzinli eski bir çakmak. Hâlâ yanıyor.");
             Effect(items, "cigarette_pack", new Vector3(-0.95f, workDesk, -2.3f), -25f, 1.1f, 0.22f,
                 "Sigara paketi", "Yarısı dolu. Birkaç tanesi yakılıp hemen söndürülmüş.");
-            Effect(items, "vintage_flashlight", L(-5.38f, RoofTop + 11 * 0.19f + 0.75f, -2.62f), 10f, 1f, 0.3f,
+            Effect(items, "vintage_flashlight", L(-5.7f, RoofTop + 11 * 0.19f + 0.55f, -3.14f), 35f, 1f, 0.3f,
                 "El feneri", "Pili bitmiş. Camında kurumuş, kahverengi lekeler var.");
             Effect(items, "old_gas_mask", new Vector3(2.15f, BasementFloor + 0.85f, 1.45f), -100f, 0.7f, 0.4f,
                 "Gaz maskesi", "Soğuk Savaş'tan kalma. Filtresi sökülmüş, içi buz tutmuş.");
+            BuildShelfAndRoomDressing(items);
+        }
+
+        // ------------------------------------------------------------------ the hall bookshelf, the rooms
+
+        // Shelf tops of wooden_bookshelf_worn as placed in the guest room (measured off its mesh).
+        private static readonly float[] ShelfTops = { 0.108f, 0.392f, 0.672f, 0.96f, 1.277f, 1.663f };
+        private const float ShelfX0 = 1.78f, ShelfX1 = 2.92f, ShelfFront = -0.02f;
+
+        /// <summary>
+        /// The hall bookshelf filled (rows of old books, a few things in the gaps, some of them to
+        /// pick up) and more lived-in clutter in the guest room and the bedrooms.
+        /// </summary>
+        private static void BuildShelfAndRoomDressing(Transform items)
+        {
+            Transform dressing = Group("Dressing", items.parent);
+            var rng = new System.Random(2026);
+            Color[] coverColors =
+            {
+                new Color(0.32f, 0.12f, 0.1f), new Color(0.14f, 0.2f, 0.28f), new Color(0.18f, 0.24f, 0.14f),
+                new Color(0.42f, 0.34f, 0.22f), new Color(0.12f, 0.11f, 0.1f), new Color(0.5f, 0.44f, 0.36f)
+            };
+            var covers = new Material[coverColors.Length];
+            for (int i = 0; i < covers.Length; i++) covers[i] = Lit("M_ShelfBook" + i, coverColors[i], texFabric, 6f, 0f);
+            float gf = GroundFloor;
+            float S(int shelf) => gf + ShelfTops[shelf];
+            float Room(int shelf) => shelf + 1 < ShelfTops.Length ? ShelfTops[shelf + 1] - ShelfTops[shelf] - 0.04f : 0.3f;
+
+            // Bottom shelf: a full row of big books, the first-aid box at the end.
+            BookRow(dressing, rng, covers, ShelfX0, 2.5f, S(0), Room(0), 0.2f);
+            Prop("medical_box", dressing, new Vector3(2.72f, S(0), 0.1f), 170f, 1f, false);
+            // Second: books with a gap, one fallen over across the gap.
+            BookRow(dressing, rng, covers, ShelfX0, 2.3f, S(1), Room(1), 0.17f);
+            Box("BookFallen", dressing, new Vector3(2.34f, S(1), ShelfFront + 0.01f), new Vector3(2.56f, S(1) + 0.035f, ShelfFront + 0.17f), covers[1], false);
+            BookRow(dressing, rng, covers, 2.6f, ShelfX1, S(1), Room(1), 0.17f);
+            // Third: half a row, and an almanac lying flat to read.
+            BookRow(dressing, rng, covers, ShelfX0, 2.4f, S(2), Room(2), 0.17f);
+            Book(items, "Book_Almanac", new Vector3(2.68f, S(2), 0.07f), 180f, new Color(0.38f, 0.3f, 0.16f),
+                "Çiftçi Almanağı 1968",
+                "Sayfa kenarları kıvrılmış. Kış bölümünde biri kurşun kalemle notlar almış.",
+                "ARALIK — Uzun gece ayı.\n\nKenar notu, kurşun kalemle:\n\"Kar üç gün dinmezse yoldan kimse gelmez.\nGelen olursa, kimin geldiğine iyi bak.\"");
+            // Fourth: photographs and the postcards.
+            Prop("standing_picture_frame_01", dressing, new Vector3(1.95f, S(3), 0.1f), 165f, 1f, false);
+            Effect(items, "postcard_set_01", new Vector3(2.36f, S(3), 0.05f), 190f, 0.42f, 0.3f,
+                "Kartpostallar", "Hepsi aynı kasabadan, hepsi boş. Hiçbiri gönderilmemiş.");
+            BookRow(dressing, rng, covers, 2.62f, ShelfX1, S(3), Room(3), 0.16f);
+            // Fifth: a row and the notepads.
+            BookRow(dressing, rng, covers, ShelfX0, 2.55f, S(4), Room(4), 0.17f);
+            Prop("office_notepads", dressing, new Vector3(2.75f, S(4), 0.1f), 200f, 0.24f, false);
+            // Top shelf: the tower's old maintenance binder.
+            BookRow(dressing, rng, covers, 2.36f, ShelfX1, S(5), Room(5), 0.17f);
+            Effect(items, "binder_notebook", new Vector3(2.08f, S(5), 0.1f), 175f, 0.8f, 0.34f,
+                "Bakım defteri",
+                "Kulenin bakım kayıtları. Son sayfada aynı cümle, farklı tarihlerle üç kez yazılmış: 'Jeneratör gece kendiliğinden durdu.'");
+
+            // Guest room table: the guest book and a deck of cards left mid-game.
+            Effect(items, "clipboard", new Vector3(-1.3f, gf + 0.76f, -3.1f), -15f, 1f, 0.32f,
+                "Misafir listesi",
+                "Fırtınada mahsur kalanların adları, yıllara göre. 1974 kışında altı ad yazılmış, beşinin üstü çizilmiş.");
+            for (int i = 0; i < 5; i++)
+                Box("Card", dressing, new Vector3(-2.45f + i * 0.07f, gf + 0.79f, -2.45f - (i % 2) * 0.03f),
+                    new Vector3(-2.39f + i * 0.07f, gf + 0.792f, -2.36f - (i % 2) * 0.03f), matPaper, false);
+            Box("CardDeck", dressing, new Vector3(-2.05f, gf + 0.785f, -2.5f), new Vector3(-1.99f, gf + 0.815f, -2.41f), covers[0], false);
+            // Someone's suitcase against the wall between the sofas.
+            Box("Suitcase", dressing, new Vector3(-5.2f, gf, -5.75f), new Vector3(-4.65f, gf + 0.38f, -5.55f), Lit("M_Suitcase", new Color(0.3f, 0.2f, 0.13f), texFabric, 4f, 0f));
+
+            // Small bedroom: a framed photo on the tall chest, a folded blanket and a book on the bed.
+            Prop("fancy_picture_frame_01", dressing, new Vector3(-7.55f, gf + 1.88f, 1.35f), 90f, 1f, false);
+            Box("BedBlanket", dressing, new Vector3(-7.7f, gf + 0.62f, 5.3f), new Vector3(-6.9f, gf + 0.68f, 5.75f), matFabricGreen, false);
+            Book(items, "Book_Prayer", new Vector3(-7.4f, gf + 0.62f, 4.0f), 200f, new Color(0.1f, 0.1f, 0.12f),
+                "Cep İncili",
+                "Çok okunmuş, sırtı kırık. Bir sayfanın köşesi kıvrılmış.",
+                "Kıvrılmış sayfada, altı çizili:\n\n\"Kapıyı çalanın sesini tanımıyorsan,\nkapıyı açma.\"\n\nAltında, mürekkeple: Bu ayet değil. Bunu kim yazdı?");
+            // Radio room: a photo on the nightstand by the cot, a blanket folded at its foot.
+            Prop("standing_picture_frame_01", dressing, new Vector3(4.5f, gf + 0.81f, 6.3f), 250f, 1f, false);
+            Box("CotBlanket", dressing, new Vector3(3.6f, gf + 0.62f, 6.3f), new Vector3(4.1f, gf + 0.68f, 7.05f), matFabricGreen, false);
+        }
+
+        /// <summary>Books standing in a row on a shelf, spines out towards -z (the room).</summary>
+        private static void BookRow(Transform parent, System.Random rng, Material[] covers, float x0, float x1, float y, float room, float depth)
+        {
+            float x = x0;
+            while (true)
+            {
+                float w = 0.025f + (float)rng.NextDouble() * 0.035f;
+                if (x + w > x1) break;
+                float h = Mathf.Min(room, 0.15f + (float)rng.NextDouble() * 0.09f);
+                float d = depth - (float)rng.NextDouble() * 0.03f;
+                Box("ShelfBook", parent, new Vector3(x, y, ShelfFront + 0.01f), new Vector3(x + w, y + h, ShelfFront + 0.01f + d), covers[rng.Next(covers.Length)], false);
+                x += w + 0.002f;
+            }
         }
 
         private static GameObject Effect(Transform parent, string id, Vector3 position, float yaw, float scale, float viewDistance,
